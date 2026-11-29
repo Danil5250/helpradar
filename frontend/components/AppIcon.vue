@@ -107,6 +107,14 @@
     <template v-else-if="name === 'chat'">
       <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z" />
     </template>
+    <template v-else-if="name === 'wallet'">
+      <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" />
+      <path d="M21 12h-4a2 2 0 0 0 0 4h4" />
+    </template>
+    <template v-else-if="name === 'check-circle'">
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="8 12 11 15 16 9" />
+    </template>
     <template v-else-if="name === 'crosshair'">
       <circle cx="12" cy="12" r="10" />
       <line x1="22" y1="12" x2="18" y2="12" />
@@ -144,6 +152,8 @@ defineProps<{
     | 'clip'
     | 'send'
     | 'chat'
+    | 'wallet'
+    | 'check-circle'
     | 'crosshair';
 }>();
 </script>

@@ -9,6 +9,7 @@ describe('ChatService', () => {
   let query: any;
   let announcement: any;
   let partner: any;
+  let gathering: any;
   const user: any = {
     id: 9,
     firstName: 'Taras',
@@ -32,6 +33,7 @@ describe('ChatService', () => {
       role: Role.PersonInNeed,
       blockedUntil: null,
     };
+    gathering = { id: 4, userId: 2, title: 'A car', status: 'Active' };
     query = {
       innerJoin: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
@@ -49,6 +51,7 @@ describe('ChatService', () => {
       } as never,
       { createQueryBuilder: () => query } as never,
       { findOneBy: async () => partner } as never,
+      { findOneBy: async () => gathering } as never,
       gateway,
     );
   });
@@ -98,6 +101,21 @@ describe('ChatService', () => {
     await expect(service.context({ ...user, id: 3 }, id)).rejects.toMatchObject(
       { code: 'CHAT_NOT_ALLOWED' },
     );
+  });
+
+  it('lets anyone ask the author of a gathering, and only the author', async () => {
+    query.getExists.mockResolvedValue(false);
+    const ask = () => service.open(user, { gatheringId: 4, userId: 2 });
+    expect(await ask()).toEqual({ channelId: 'gathering-4-2-9' });
+    expect(await service.context(user, 'gathering-4-2-9')).toMatchObject({
+      type: 'gathering',
+      isOwner: false,
+      exactLocation: null,
+    });
+    gathering.userId = 5;
+    await expect(ask()).rejects.toMatchObject({ code: 'CHAT_NOT_ALLOWED' });
+    gathering = { ...gathering, userId: 2, status: 'Deleted' };
+    await expect(ask()).rejects.toMatchObject({ code: 'CHAT_NOT_ALLOWED' });
   });
 
   it('builds and parses channel ids', () => {

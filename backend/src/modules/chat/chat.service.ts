@@ -5,6 +5,10 @@ import { AppException } from '../../common/errors';
 import { Announcement } from '../announcement/entities/announcement.entity';
 import { AnnouncementStatus } from '../announcement/enums/announcement-status.enum';
 import type { AuthUser } from '../auth/auth-user';
+import {
+  Gathering,
+  GatheringStatus,
+} from '../gatherings/entities/gathering.entity';
 import { HelpResponse } from '../help/entities/help-response.entity';
 import { User } from '../users/entities/user.entity';
 import { isBlocked } from '../users/users.service';
@@ -17,7 +21,7 @@ import {
 import { OpenChatRequestDto } from './dto/open-chat.request.dto';
 import { ChatUser, StreamGateway } from './stream-gateway.service';
 
-/** SRS 3.2.16: dialogues between the two sides of a help response. */
+/** SRS 3.2.16: dialogues of a help response, and questions to the author of a gathering. */
 @Injectable()
 export class ChatService {
   constructor(
@@ -26,6 +30,8 @@ export class ChatService {
     @InjectRepository(HelpResponse)
     private readonly responses: Repository<HelpResponse>,
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(Gathering)
+    private readonly gatherings: Repository<Gathering>,
     private readonly gateway: StreamGateway,
   ) {}
 
@@ -40,29 +46,23 @@ export class ChatService {
     const partner = await this.users.findOneBy({ id: dto.userId });
     if (!partner || partner.id === user.id || isBlocked(partner))
       throw new AppException('CHAT_NOT_ALLOWED');
-    const announcement = await this.announcements.findOneBy({
-      id: dto.announcementId,
-    });
-    if (
-      !announcement ||
-      !(await this.haveResponse(announcement.id, user.id, partner.id))
-    )
-      throw new AppException('CHAT_NOT_ALLOWED');
-
+    const subject = dto.gatheringId
+      ? await this.gatheringSubject(dto.gatheringId, partner.id)
+      : await this.announcementSubject(
+          dto.announcementId ?? 0,
+          user.id,
+          partner.id,
+        );
     const id = channelId({
-      subject: 'announcement',
-      subjectId: announcement.id,
+      subject: subject.type,
+      subjectId: subject.id,
       userIds: [user.id, partner.id],
     });
     await this.gateway.openChannel({
       id,
       users: [this.toChatUser(user), this.toChatUser(partner)],
       createdBy: chatUserId(user.id),
-      subject: {
-        type: 'announcement',
-        id: announcement.id,
-        title: announcement.title ?? '',
-      },
+      subject,
     });
     return { channelId: id };
   }
@@ -71,6 +71,18 @@ export class ChatService {
     const ref = parseChannelId(id);
     if (!ref || !ref.userIds.includes(user.id))
       throw new AppException('CHAT_NOT_ALLOWED');
+    if (ref.subject === 'gathering') {
+      const gathering = await this.gatherings.findOneBy({ id: ref.subjectId });
+      if (!gathering) throw new AppException('CHAT_NOT_ALLOWED');
+      return {
+        type: 'gathering',
+        id: gathering.id,
+        title: gathering.title,
+        available: gathering.status !== GatheringStatus.Deleted,
+        isOwner: gathering.userId === user.id,
+        exactLocation: null,
+      };
+    }
     const announcement = await this.announcements.findOne({
       where: { id: ref.subjectId },
       relations: { volunteerWhoComplete: true },
@@ -92,6 +104,37 @@ export class ChatService {
       exactLocation: open
         ? { latitude: announcement.latitude, longitude: announcement.longitude }
         : null,
+    };
+  }
+
+  /** Anyone signed in can ask the author about a gathering. */
+  private async gatheringSubject(id: number, authorId: number) {
+    const gathering = await this.gatherings.findOneBy({ id });
+    if (
+      !gathering ||
+      gathering.status === GatheringStatus.Deleted ||
+      gathering.userId !== authorId
+    )
+      throw new AppException('CHAT_NOT_ALLOWED');
+    return {
+      type: 'gathering' as const,
+      id: gathering.id,
+      title: gathering.title,
+    };
+  }
+
+  private async announcementSubject(
+    id: number,
+    userId: number,
+    partnerId: number,
+  ) {
+    const announcement = await this.announcements.findOneBy({ id });
+    if (!announcement || !(await this.haveResponse(id, userId, partnerId)))
+      throw new AppException('CHAT_NOT_ALLOWED');
+    return {
+      type: 'announcement' as const,
+      id: announcement.id,
+      title: announcement.title ?? '',
     };
   }
 

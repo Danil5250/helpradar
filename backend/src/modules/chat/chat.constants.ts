@@ -21,7 +21,7 @@ export const CHAT_FILE_EXTENSIONS = [
 export const chatUserId = (id: number): string => `user-${id}`;
 
 export interface ChatChannelRef {
-  subject: 'announcement';
+  subject: 'announcement' | 'gathering';
   subjectId: number;
   userIds: [number, number];
 }
@@ -37,7 +37,9 @@ export function channelId({
 }
 
 export function parseChannelId(id: string): ChatChannelRef | null {
-  const match = /^(announcement)-(\d{1,9})-(\d{1,9})-(\d{1,9})$/.exec(id);
+  const match = /^(announcement|gathering)-(\d{1,9})-(\d{1,9})-(\d{1,9})$/.exec(
+    id,
+  );
   if (!match) return null;
   return {
     subject: match[1] as ChatChannelRef['subject'],

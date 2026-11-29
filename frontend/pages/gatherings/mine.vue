@@ -1,0 +1,81 @@
+<template>
+  <div class="w-full mt-[2vh] px-4">
+    <GatheringHeader v-model="sort" :title="t('gathering.mine')" :active-count="activeCount" />
+    <LoadingSpinner v-if="loading" />
+    <div v-else-if="loadError" class="my-10 text-center" role="alert">
+      <p class="inline-block mb-4 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2">
+        {{ errorText(loadError, 'errors.GATHERINGS_UNAVAILABLE') }}
+      </p>
+      <div>
+        <AppButton has-outline @click="load">{{ t('try_again') }}</AppButton>
+      </div>
+    </div>
+    <div v-else-if="!items.length" class="flex flex-col items-center my-[8%] text-center" data-test="gatherings-empty">
+      <img src="~/assets/images/NothingFound.png" alt="" class="xl:w-[20vw] sm:w-[50vw] md:w-[20vw] h-auto mb-4" />
+      <p class="font-montserratMedium">{{ t('gathering.mine_empty') }}</p>
+    </div>
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-6 xl:gap-10 max-w-5xl mx-auto mt-8" data-test="gatherings">
+      <GatheringCard v-for="item in sorted" :key="item.id" :gathering="item" manage @updated="updated" @deleted="removed(item.id)" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+// Imports
+import type { ApiError } from '~/composables/useApi';
+import type { Gathering, GatheringSort } from '~/types/gathering';
+
+// Composables
+const { sessionEnded } = useAuth();
+const gatherings = useGatherings();
+
+// Utils
+const { t } = useI18n();
+const errorText = useApiErrorText();
+definePageMeta({ middleware: 'auth' });
+useHead({ title: computed(() => `${t('gathering.mine')} - HelpRadar`) });
+
+// Data
+const items = ref<Gathering[]>([]);
+const sort = ref<GatheringSort>('newest');
+const loading = ref(true);
+const loadError = ref<ApiError | null>(null);
+
+// Computed
+const activeCount = computed(() => items.value.filter((item) => item.status === 'Active').length);
+const sorted = computed(() =>
+  sort.value === 'urgent'
+    ? [...items.value].sort((a, b) => Number(b.isUrgent && b.status === 'Active') - Number(a.isUrgent && a.status === 'Active'))
+    : items.value
+);
+
+// Methods
+async function load() {
+  loading.value = true;
+  loadError.value = null;
+  try {
+    items.value = await gatherings.mine();
+  } catch (error) {
+    const apiError = toApiError(error);
+    if (apiError.status === 401) {
+      sessionEnded();
+      await navigateTo('/login');
+      return;
+    }
+    loadError.value = apiError;
+  } finally {
+    loading.value = false;
+  }
+}
+
+function updated(gathering: Gathering) {
+  items.value = items.value.map((item) => (item.id === gathering.id ? gathering : item));
+}
+
+function removed(id: number) {
+  items.value = items.value.filter((item) => item.id !== id);
+}
+
+// Lifecycle
+onMounted(load);
+</script>

@@ -110,6 +110,8 @@ export const useChat = () => {
     dialogs,
     dialog,
     upload,
+    askAuthor: async (gatheringId: number, userId: number): Promise<string> =>
+      (await apiFetch<{ channelId: string }>('/chat/channels', { method: 'POST', body: { gatheringId, userId } })).channelId,
     open: async (announcementId: number, userId: number): Promise<string> =>
       (await apiFetch<{ channelId: string }>('/chat/channels', { method: 'POST', body: { announcementId, userId } })).channelId,
     context: (id: string): Promise<ChatContext> => apiFetch(`/chat/channels/${id}`),

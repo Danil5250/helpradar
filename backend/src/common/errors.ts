@@ -182,6 +182,27 @@ export const ERR = {
     status: 409,
     message: 'This action is no longer available. Refresh the page.',
   },
+  // SRS 3.2.25 - 3.2.27 gatherings
+  GATHERING_UNAVAILABLE: {
+    status: 404,
+    message: 'This gathering is no longer available.',
+  },
+  GATHERING_NOT_AUTHOR: {
+    status: 403,
+    message: 'You do not have permission to change this gathering.',
+  },
+  GATHERING_ROLE_NOT_ALLOWED: {
+    status: 403,
+    message: 'Only Persons in Need and Volunteers can create gatherings.',
+  },
+  GATHERING_LIMIT_REACHED: {
+    status: 409,
+    message: 'You already have 10 active gatherings.',
+  },
+  GATHERING_ACTION_UNAVAILABLE: {
+    status: 409,
+    message: 'This action is no longer available. Refresh the page.',
+  },
   // SRS 3.2.16 chat
   CHAT_UNAVAILABLE: {
     status: 503,

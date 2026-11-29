@@ -17,6 +17,8 @@ export const LIMITS = {
   expiryDefault: 14,
   maxPhotos: 5,
   aboutMax: 500,
+  gatheringTextMax: 225,
+  goalMax: 100_000_000,
   streetMax: 255,
   commentMax: 1000,
 } as const;
@@ -115,6 +117,47 @@ export function validatePhoto(file: { name: string; type: string; size: number }
 
 export function validateAvatar(file: { name: string; type: string; size: number }): string | null {
   return uploadProblem(file, 'avatar') ? 'AVATAR_INVALID' : null;
+}
+
+export const JAR_URL_REGEX = /^https:\/\/send\.monobank\.ua\/jar\/[A-Za-z0-9]{5,30}$/;
+
+/** Authors paste the link in different forms: without the protocol, with a slash or parameters at the end. */
+export function normalizeJarUrl(value: string): string {
+  const url = value
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/[?#].*$/, '')
+    .replace(/\/$/, '');
+  return url ? `https://${url}` : '';
+}
+
+export interface GatheringFormValues {
+  title: string;
+  description: string;
+  whoNeedsHelp: string;
+  whereSpent: string;
+  categoryId: number | null;
+  goal: number | '';
+  collected: number | '';
+  jarUrl: string;
+  isUrgent: boolean;
+}
+
+export type GatheringField = keyof GatheringFormValues;
+
+export function validateGathering(form: GatheringFormValues): Errors<GatheringField> {
+  const errors: Errors<GatheringField> = {};
+  const between = (value: string, min: number, max: number) => value.trim().length >= min && value.trim().length <= max;
+  const sum = (value: number | '', min: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= LIMITS.goalMax;
+  if (!between(form.title, LIMITS.titleMin, LIMITS.titleMax)) errors.title = 'TITLE_INVALID';
+  if (!between(form.description, LIMITS.descriptionMin, LIMITS.descriptionMax)) errors.description = 'DESCRIPTION_INVALID';
+  if (!between(form.whoNeedsHelp, 2, LIMITS.gatheringTextMax)) errors.whoNeedsHelp = 'WHO_NEEDS_HELP_INVALID';
+  if (!between(form.whereSpent, 2, LIMITS.gatheringTextMax)) errors.whereSpent = 'WHERE_SPENT_INVALID';
+  if (!form.categoryId) errors.categoryId = 'CATEGORY_INVALID';
+  if (!sum(form.goal, 1)) errors.goal = 'GOAL_INVALID';
+  if (form.collected !== '' && !sum(form.collected, 0)) errors.collected = 'COLLECTED_INVALID';
+  if (!JAR_URL_REGEX.test(normalizeJarUrl(form.jarUrl))) errors.jarUrl = 'JAR_URL_INVALID';
+  return errors;
 }
 
 export interface ProfileForm {

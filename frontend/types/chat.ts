@@ -9,7 +9,7 @@ export interface ChatSession {
 }
 
 export interface ChatContext {
-  type: 'announcement';
+  type: 'announcement' | 'gathering';
   id: number;
   title: string;
   available: boolean;

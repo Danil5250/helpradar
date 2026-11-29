@@ -10,6 +10,8 @@ import { EmailOutbox } from '../modules/email/entities/email-outbox.entity';
 import { PersonInNeed } from '../modules/users/entities/person-in-need.entity';
 import { User } from '../modules/users/entities/user.entity';
 import { Volunteer } from '../modules/users/entities/volunteer.entity';
+import { GatheringPhoto } from '../modules/gatherings/entities/gathering-photo.entity';
+import { Gathering } from '../modules/gatherings/entities/gathering.entity';
 import { HelpResponse } from '../modules/help/entities/help-response.entity';
 import { AnnouncementShare } from '../modules/sharing/entities/announcement-share.entity';
 
@@ -27,5 +29,7 @@ export const ALL_ENTITIES = [
   LoginAttempt,
   EmailOutbox,
   HelpResponse,
+  Gathering,
+  GatheringPhoto,
   AnnouncementShare,
 ];

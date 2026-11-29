@@ -44,7 +44,7 @@
         :to="subjectLink"
         class="rounded-full border-2 border-sand bg-almost-white px-4 py-1 font-montserratRegular font-bold hover:border-sage"
         data-test="chat-subject"
-        >{{ t('chat.subject_details') }}</NuxtLink
+        >{{ t(context.type === 'gathering' ? 'gathering.details' : 'chat.subject_details') }}</NuxtLink
       >
     </div>
 
@@ -135,7 +135,7 @@ const typing = computed(() => {
   void version.value;
   return Object.keys(props.channel.state.typing).includes(props.dialog.partnerId);
 });
-const subjectLink = computed(() => `/main/announcement/${context.value?.id}`);
+const subjectLink = computed(() => (context.value?.type === 'gathering' ? `/gatherings/${context.value.id}` : `/main/announcement/${context.value?.id}`));
 const place = computed(() => {
   const point = context.value?.exactLocation;
   const distance = point && position.value ? straightDistanceKm(position.value, { lat: point.latitude, lng: point.longitude }) : null;

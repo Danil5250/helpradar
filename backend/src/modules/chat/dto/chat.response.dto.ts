@@ -10,9 +10,9 @@ export class OpenChatResponseDto {
   channelId: string;
 }
 
-/** The announcement shown above the messages. */
+/** The announcement or the gathering shown above the messages. */
 export class ChatContextResponseDto {
-  type: 'announcement';
+  type: 'announcement' | 'gathering';
   id: number;
   title: string;
   available: boolean;
