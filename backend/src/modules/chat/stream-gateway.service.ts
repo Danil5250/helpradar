@@ -8,7 +8,9 @@ import {
   CHAT_MEMBER_GRANTS,
   CHATS_PAGE_SIZE,
   CHAT_FILE_EXTENSIONS,
+  CHAT_FILE_TYPES,
   CHAT_IMAGE_EXTENSIONS,
+  CHAT_IMAGE_TYPES,
   CHAT_TOKEN_TTL_SECONDS,
   MAX_CHAT_FILE_BYTES,
   MAX_MESSAGE_LENGTH,
@@ -186,6 +188,7 @@ export class StreamGateway {
     await client.updateAppSettings({
       image_upload_config: {
         allowed_file_extensions: CHAT_IMAGE_EXTENSIONS,
+        allowed_mime_types: CHAT_IMAGE_TYPES,
         size_limit: MAX_CHAT_FILE_BYTES,
       },
       file_upload_config: {
@@ -193,6 +196,7 @@ export class StreamGateway {
           ...CHAT_IMAGE_EXTENSIONS,
           ...CHAT_FILE_EXTENSIONS,
         ],
+        allowed_mime_types: [...CHAT_IMAGE_TYPES, ...CHAT_FILE_TYPES],
         size_limit: MAX_CHAT_FILE_BYTES,
       },
     });

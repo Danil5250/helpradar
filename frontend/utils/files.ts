@@ -55,6 +55,14 @@ export function uploadProblem(file: { name: string; type: string; size: number }
   return file.size > rule.maxBytes ? 'FILE_TOO_LARGE' : null;
 }
 
+/** Some systems report no type for office documents, and the server refuses a file without one. */
+export function withKnownType(file: File): File {
+  if (file.type) return file;
+  const formats = Object.values(UPLOAD_RULES).flatMap((rule) => rule.formats);
+  const type = formats.find((format) => format.extension === extensionOf(file.name))?.types[0];
+  return type ? new File([file], file.name, { type }) : file;
+}
+
 /** Value of the `accept` attribute: extensions and types, because pickers differ in which of them they respect. */
 export function acceptOf(kind: UploadKind): string {
   const { formats } = UPLOAD_RULES[kind];

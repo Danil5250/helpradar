@@ -43,6 +43,26 @@ export const CHAT_FILE_EXTENSIONS = [
   '.mp3',
 ];
 
+export const CHAT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+/** Stream finds the type by the content and ignores the one the browser sent. */
+export const CHAT_FILE_TYPES = [
+  'video/mp4',
+  'video/webm',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  // how Stream sees real .doc and .xls files; they share one container format
+  'application/x-ole-storage',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+  // a .txt note with commas or tabs; the .csv extension itself is not allowed
+  'text/csv',
+  'text/tab-separated-values',
+  'audio/mpeg',
+  'audio/mp3',
+];
+
 export const chatUserId = (id: number): string => `user-${id}`;
 
 export interface ChatChannelRef {

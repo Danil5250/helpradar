@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptOf, formatFileSize, formatNames, maxMegabytes, uploadProblem } from '../utils/files';
+import { acceptOf, formatFileSize, formatNames, maxMegabytes, uploadProblem, withKnownType } from '../utils/files';
 
 describe('allowed upload formats', () => {
   const pdf = { name: 'list.PDF', type: 'application/pdf', size: 1000 };
@@ -18,6 +18,12 @@ describe('allowed upload formats', () => {
     expect(uploadProblem({ ...pdf, size: 0 }, 'chatFile')).toBe('FILE_EMPTY');
     expect(uploadProblem({ ...pdf, size: 10 * 1024 * 1024 }, 'chatFile')).toBeNull();
     expect(uploadProblem({ ...pdf, size: 10 * 1024 * 1024 + 1 }, 'chatFile')).toBe('FILE_TOO_LARGE');
+  });
+
+  it('restores a type that the system did not report', () => {
+    expect(withKnownType(new File(['x'], 'list.DOCX')).type).toContain('wordprocessingml');
+    expect(withKnownType(new File(['x'], 'list.pdf', { type: 'text/html' })).type).toBe('text/html');
+    expect(withKnownType(new File(['x'], 'a.exe')).type).toBe('');
   });
 
   it('describes the rules to the picker and to the user', () => {

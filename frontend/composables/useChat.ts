@@ -1,5 +1,6 @@
 import type { Channel, Event, StreamChat } from 'stream-chat';
 import type { ChatBlockState, ChatContext, ChatList, ChatSession } from '~/types/chat';
+import { withKnownType } from '~/utils/files';
 import { CHAT_CHANNEL_TYPE, withoutMetadata } from '~/utils/chat';
 
 // the connection is shared by the page and the header, and is not reactive itself: `version` marks its changes.
@@ -92,7 +93,8 @@ export const useChat = () => {
   }
 
   /** Photos lose their metadata here, so the original never leaves the device. */
-  async function upload(channel: Channel, file: File, onProgress: (percent: number) => void): Promise<Record<string, unknown>> {
+  async function upload(channel: Channel, source: File, onProgress: (percent: number) => void): Promise<Record<string, unknown>> {
+    const file = withKnownType(source);
     const image = file.type.startsWith('image/');
     const ready = image ? await withoutMetadata(file) : file;
     const config = { onUploadProgress: ({ loaded, total }: { loaded: number; total?: number }) => onProgress(total ? Math.round((loaded / total) * 100) : 0) };
