@@ -65,7 +65,7 @@ export class Announcement {
   @Column({ type: 'int', default: 0 })
   viewsCount: number;
 
-  /** Address text entered by the author; the exact address is only shown to the author. */
+  /** Address text entered by the author; only the author and the confirmed volunteer see it. */
   @Column({ type: 'varchar', length: 255, nullable: true })
   currentLocation: string | null;
 

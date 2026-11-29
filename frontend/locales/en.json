@@ -438,5 +438,28 @@
     "avatar": "Avatar",
     "chatMedia": "Photos and videos",
     "chatFile": "Files"
+  },
+  "route": {
+    "title": "Route to the place of help",
+    "build": "Build a route",
+    "rebuild": "Update the route",
+    "clear": "Clear the route",
+    "mode": "Travel mode",
+    "car": "Car",
+    "bike": "Bicycle",
+    "foot": "On foot",
+    "distance": "Distance",
+    "time": "Travel time",
+    "steps": "Step-by-step directions",
+    "minutes": "{m} min",
+    "hours": "{h} h {m} min",
+    "from_here": "You are here",
+    "unavailable": "The route could not be built. Please try again.",
+    "location_denied": "Access to your location is denied. Allow it in the browser to build a route from where you are.",
+    "location_unknown": "Your location could not be determined. Click the map to choose the start of the route.",
+    "pick_start": "Click the map to change the start of the route.",
+    "straight": "{distance} from you in a straight line",
+    "exact_location_open": "The exact address is open",
+    "exact_location_open_hint": "The exact place is open to you as the confirmed volunteer while help is in progress."
   }
 }

@@ -4,7 +4,7 @@ import { AnnouncementType } from '../enums/announcement-type.enum';
 import { AnnouncementAuthorResponseDto } from './announcement-author.response.dto';
 import { AnnouncementPhotoResponseDto } from './announcement-photo.response.dto';
 
-/** Announcement page (SRS 3.2.7.4). The exact location is returned to the author only. */
+/** Announcement page (SRS 3.2.7.4). The exact location is returned to the author and the confirmed volunteer. */
 export class AnnouncementDetailsResponseDto {
   id: number;
   type: AnnouncementType;
@@ -27,6 +27,8 @@ export class AnnouncementDetailsResponseDto {
     longitude: number;
     address: string | null;
   } | null;
+  /** SRS 3.2.20: the confirmed volunteer can build a route while help is in progress. */
+  canBuildRoute: boolean;
   allowedActions: AnnouncementAction[];
   deleteBlockedByOngoingHelp: boolean;
   republishUntil: string | null;

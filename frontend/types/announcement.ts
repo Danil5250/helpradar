@@ -66,6 +66,7 @@ export interface AnnouncementDetails {
   approxLocation: GeoPoint;
   isOwner: boolean;
   exactLocation: (GeoPoint & { address: string | null }) | null;
+  canBuildRoute: boolean;
   allowedActions: AnnouncementAction[];
   deleteBlockedByOngoingHelp: boolean;
   republishUntil: string | null;

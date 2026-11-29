@@ -374,7 +374,12 @@ export class AnnouncementService {
   ): Promise<AnnouncementDetailsResponseDto> {
     const entity = await this.announcements.findOne({
       where: { id },
-      relations: { category: true, user: { volunteer: true }, photos: true },
+      relations: {
+        category: true,
+        user: { volunteer: true },
+        photos: true,
+        volunteerWhoComplete: true,
+      },
       order: { photos: { position: 'ASC', id: 'ASC' } },
     });
     if (!entity || entity.status === AnnouncementStatus.Deleted)
@@ -391,6 +396,11 @@ export class AnnouncementService {
       await this.announcements.increment({ id }, 'viewsCount', 1);
       entity.viewsCount += 1;
     }
+    // 3.2.20: the exact place is open to the confirmed volunteer, but only while help is in progress
+    const isConfirmedVolunteer =
+      viewer !== undefined &&
+      entity.status === AnnouncementStatus.InProgress &&
+      entity.volunteerWhoComplete?.userId === viewer.id;
     const deleteBlockedByOngoingHelp =
       isOwner &&
       entity.type === AnnouncementType.HelpOffer &&
@@ -400,6 +410,7 @@ export class AnnouncementService {
     return this.toDetails(
       entity,
       isOwner,
+      isConfirmedVolunteer,
       await this.comments.canReview(entity, viewer),
       deleteBlockedByOngoingHelp,
     );
@@ -964,6 +975,7 @@ export class AnnouncementService {
   private toDetails(
     entity: Announcement,
     isOwner: boolean,
+    isConfirmedVolunteer: boolean,
     canReview: boolean,
     deleteBlockedByOngoingHelp: boolean,
   ): AnnouncementDetailsResponseDto {
@@ -995,13 +1007,15 @@ export class AnnouncementService {
         longitude: entity.approxLongitude,
       },
       isOwner,
-      exactLocation: isOwner
-        ? {
-            latitude: entity.latitude,
-            longitude: entity.longitude,
-            address: entity.currentLocation,
-          }
-        : null,
+      exactLocation:
+        isOwner || isConfirmedVolunteer
+          ? {
+              latitude: entity.latitude,
+              longitude: entity.longitude,
+              address: entity.currentLocation,
+            }
+          : null,
+      canBuildRoute: isConfirmedVolunteer,
       allowedActions: isOwner
         ? this.allowedActions(entity, deleteBlockedByOngoingHelp)
         : [],

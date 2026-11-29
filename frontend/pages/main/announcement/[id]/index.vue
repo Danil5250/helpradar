@@ -73,7 +73,12 @@
             </div>
           </template>
           <div class="mt-6">
-            <AnnouncementLocationMap :approx="details.approxLocation" :exact="details.exactLocation" />
+            <AnnouncementLocationMap
+              :approx="details.approxLocation"
+              :exact="details.exactLocation"
+              :is-owner="details.isOwner"
+              :can-build-route="details.canBuildRoute"
+            />
             <p v-if="details.exactLocation?.address" class="mt-2 font-montserratMedium flex items-center gap-2" data-test="exact-address">
               <AppIcon name="pin" class="text-forest" />{{ details.exactLocation.address }}
             </p>
@@ -110,7 +115,9 @@
 
           <div class="flex items-center pl-[2vw] mt-4">
             <AppIcon name="pin" class="mr-2 text-forest" />
-            <p class="font-montserratRegular font-semibold">{{ details.exactLocation ? t('exact_location') : t('approximate_area') }}</p>
+            <p class="font-montserratRegular font-semibold">
+              {{ t(details.exactLocation ? (details.isOwner ? 'exact_location' : 'route.exact_location_open') : 'approximate_area') }}
+            </p>
           </div>
 
           <div class="flex items-center pl-[2vw] mt-4">
