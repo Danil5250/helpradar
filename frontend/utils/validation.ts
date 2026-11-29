@@ -1,3 +1,5 @@
+import { uploadProblem } from './files';
+
 // use server error codes for translated validation messages.
 
 export const LIMITS = {
@@ -14,19 +16,15 @@ export const LIMITS = {
   expiryMax: 30,
   expiryDefault: 14,
   maxPhotos: 5,
-  maxPhotoBytes: 10 * 1024 * 1024,
   aboutMax: 500,
   streetMax: 255,
   commentMax: 1000,
-  maxAvatarBytes: 5 * 1024 * 1024,
 } as const;
 
 export const NAME_REGEX = /^(?=.*\p{L})[\p{L} '’ʼ-]{2,50}$/u;
 export const PASSWORD_REGEX = /^(?=.*\p{L})(?=.*\d).{8,64}$/u;
 export const PHONE_REGEX = /^\+[1-9]\d{7,14}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export type Errors<K extends string> = Partial<Record<K, string>>;
 
@@ -111,14 +109,12 @@ export function validateAnnouncement(form: AnnouncementFormValues, isHelpRequest
   return errors;
 }
 
-export function validatePhoto(file: { type: string; size: number }): string | null {
-  if (!PHOTO_TYPES.includes(file.type) || file.size <= 0 || file.size > LIMITS.maxPhotoBytes) return 'PHOTO_INVALID';
-  return null;
+export function validatePhoto(file: { name: string; type: string; size: number }): string | null {
+  return uploadProblem(file, 'photo') ? 'PHOTO_INVALID' : null;
 }
 
-export function validateAvatar(file: { type: string; size: number }): string | null {
-  if (!PHOTO_TYPES.includes(file.type) || file.size <= 0 || file.size > LIMITS.maxAvatarBytes) return 'AVATAR_INVALID';
-  return null;
+export function validateAvatar(file: { name: string; type: string; size: number }): string | null {
+  return uploadProblem(file, 'avatar') ? 'AVATAR_INVALID' : null;
 }
 
 export interface ProfileForm {

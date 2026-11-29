@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UPLOAD_RULES } from '../utils/files';
 import {
   LIMITS,
   NAME_REGEX,
@@ -130,12 +131,12 @@ describe('announcement rules (SRS 3.2.4.2)', () => {
   });
 
   it('accepts JPEG, PNG and WebP up to 10 MB only', () => {
-    expect(validatePhoto({ type: 'image/jpeg', size: 1000 })).toBeNull();
-    expect(validatePhoto({ type: 'image/png', size: LIMITS.maxPhotoBytes })).toBeNull();
-    expect(validatePhoto({ type: 'image/webp', size: 5 })).toBeNull();
-    expect(validatePhoto({ type: 'image/gif', size: 1000 })).toBe('PHOTO_INVALID');
-    expect(validatePhoto({ type: 'application/pdf', size: 1000 })).toBe('PHOTO_INVALID');
-    expect(validatePhoto({ type: 'image/jpeg', size: LIMITS.maxPhotoBytes + 1 })).toBe('PHOTO_INVALID');
-    expect(validatePhoto({ type: 'image/jpeg', size: 0 })).toBe('PHOTO_INVALID');
+    expect(validatePhoto({ name: 'file.jpg', type: 'image/jpeg', size: 1000 })).toBeNull();
+    expect(validatePhoto({ name: 'file.png', type: 'image/png', size: UPLOAD_RULES.photo.maxBytes })).toBeNull();
+    expect(validatePhoto({ name: 'file.webp', type: 'image/webp', size: 5 })).toBeNull();
+    expect(validatePhoto({ name: 'file.gif', type: 'image/gif', size: 1000 })).toBe('PHOTO_INVALID');
+    expect(validatePhoto({ name: 'file.pdf', type: 'application/pdf', size: 1000 })).toBe('PHOTO_INVALID');
+    expect(validatePhoto({ name: 'file.jpg', type: 'image/jpeg', size: UPLOAD_RULES.photo.maxBytes + 1 })).toBe('PHOTO_INVALID');
+    expect(validatePhoto({ name: 'file.jpg', type: 'image/jpeg', size: 0 })).toBe('PHOTO_INVALID');
   });
 });

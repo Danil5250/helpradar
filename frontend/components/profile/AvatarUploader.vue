@@ -14,15 +14,16 @@
         <AppIcon v-else name="camera" />
       </button>
     </div>
-    <input ref="input" type="file" :accept="PHOTO_TYPES.join(',')" class="hidden" data-test="avatar-input" @change="onSelect" />
-    <p class="text-xs text-sage mt-2 text-center">{{ t('avatar_hint') }}</p>
+    <input ref="input" type="file" :accept="acceptOf('avatar')" class="hidden" data-test="avatar-input" @change="onSelect" />
+    <FileFormatsHint :kinds="['avatar']" class="mt-2 text-center" />
     <FieldError :text="error" />
   </div>
 </template>
 
 <script setup lang="ts">
 // Imports
-import { PHOTO_TYPES, validateAvatar } from '~/utils/validation';
+import { acceptOf } from '~/utils/files';
+import { validateAvatar } from '~/utils/validation';
 
 // Props
 defineProps<{ url: string }>();

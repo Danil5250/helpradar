@@ -4,6 +4,7 @@
       <span class="font-montserratRegular"
         >{{ t('add_photo') }} <span class="text-sage text-sm">({{ t('optional') }}, {{ t('photos_limit', { max: LIMITS.maxPhotos }) }})</span></span
       >
+      <FileFormatsHint :kinds="['photo']" />
       <button
         type="button"
         class="w-52 mb-2 mt-2 p-2 uppercase text-center border-2 rounded-lg outline-none border-sage text-forest font-bold hover:border-olive disabled:opacity-50"
@@ -13,7 +14,7 @@
       >
         {{ t('add') }}
       </button>
-      <input ref="input" type="file" multiple :accept="PHOTO_TYPES.join(',')" class="hidden" data-test="photo-input" @change="onSelect" />
+      <input ref="input" type="file" multiple :accept="acceptOf('photo')" class="hidden" data-test="photo-input" @change="onSelect" />
       <FieldError :text="fieldText(error)" />
 
       <ul class="flex flex-col gap-1">
@@ -44,7 +45,8 @@
 // Imports
 import deleteImg from '~/assets/images/DeleteImg.svg';
 import type { Photo } from '~/types/announcement';
-import { LIMITS, PHOTO_TYPES, validatePhoto } from '~/utils/validation';
+import { acceptOf } from '~/utils/files';
+import { LIMITS, validatePhoto } from '~/utils/validation';
 
 // Props
 const files = defineModel<File[]>({ required: true });
