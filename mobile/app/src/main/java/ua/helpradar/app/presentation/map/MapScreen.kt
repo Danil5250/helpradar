@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.BitmapDrawable
@@ -19,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -33,6 +35,8 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.*
@@ -60,16 +64,20 @@ import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
+import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 import ua.helpradar.app.presentation.feed.AnnouncementItem
 import ua.helpradar.app.presentation.feed.AnnouncementType
 import ua.helpradar.app.presentation.feed.FeedViewModel
 import ua.helpradar.app.ui.theme.*
+import ua.helpradar.app.util.MapNavigationUtils
+import ua.helpradar.app.util.RoutePreviewInfo
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -83,7 +91,6 @@ private data class AnnouncementCluster(
     val items: List<AnnouncementItem>
 )
 
-// Збереження останньої позиції камери та обраного радіуса при переході в деталі оголошення
 private object MapCameraMemory {
     var lastCameraCenter: GeoPoint? = null
     var lastZoom: Double? = null
@@ -143,16 +150,20 @@ fun MapScreen(
 
     var mapViewRef by remember { mutableStateOf<MapView?>(null) }
     var userLocationOverlay by remember { mutableStateOf<MyLocationNewOverlay?>(null) }
+    var liveUserLocation by remember { mutableStateOf<GeoPoint?>(null) }
 
     var selectedCluster by remember { mutableStateOf<List<AnnouncementItem>>(emptyList()) }
     var selectedClusterIndex by remember { mutableIntStateOf(0) }
+
+    // Стан активного маршруту (будується лише за натисканням кнопки "Прокласти шлях")
+    var activeRoute by remember { mutableStateOf<RoutePreviewInfo?>(null) }
+    var isBuildingRoute by remember { mutableStateOf(false) }
 
     var searchCenterPoint by remember { mutableStateOf<GeoPoint?>(MapCameraMemory.lastSearchCenter) }
     var currentZoom by remember {
         mutableDoubleStateOf(MapCameraMemory.lastZoom ?: zoomForRadiusKm(MapCameraMemory.lastRadiusKm))
     }
 
-    // Радіуси пошуку згідно з SRS 3.2.19.2 (null = вся мапа)
     val availableRadii = listOf(null, 1, 3, 5, 10, 25, 50)
     var selectedRadiusKm by remember { mutableStateOf<Int?>(MapCameraMemory.lastRadiusKm) }
 
@@ -176,20 +187,29 @@ fun MapScreen(
         }
     }
 
-    // Конфігурація osmdroid
+    fun fitCameraToRoute(points: List<GeoPoint>) {
+        val mv = mapViewRef ?: return
+        if (points.size < 2) return
+        try {
+            val box = BoundingBox.fromGeoPoints(points)
+            mv.zoomToBoundingBox(box, true, 140)
+        } catch (_: Exception) {
+        }
+    }
+
     LaunchedEffect(Unit) {
         Configuration.getInstance().load(context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
         Configuration.getInstance().userAgentValue = context.packageName
         refreshLocationStatus()
     }
 
-    // Перевірка стану GPS при поверненні з налаштувань
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshLocationStatus()
                 if (hasLocationPermission(context) && isLocationEnabled(context)) {
                     userLocationOverlay?.enableMyLocation()
+                    userLocationOverlay?.myLocation?.let { liveUserLocation = it }
                 }
             }
         }
@@ -199,7 +219,6 @@ fun MapScreen(
         }
     }
 
-    // Запит дозволів на геолокацію
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -212,15 +231,16 @@ fun MapScreen(
                 val loc = userLocationOverlay?.myLocation
                 if (loc != null) {
                     val hadSavedCamera = MapCameraMemory.lastCameraCenter != null
-                    if (searchCenterPoint == null) {
-                        searchCenterPoint = loc
-                        MapCameraMemory.lastSearchCenter = loc
-                    }
-                    if (!hadSavedCamera) {
-                        val targetZoom = zoomForRadiusKm(selectedRadiusKm)
-                        MapCameraMemory.lastCameraCenter = loc
-                        MapCameraMemory.lastZoom = targetZoom
-                        coroutineScope.launch(Dispatchers.Main) {
+                    coroutineScope.launch(Dispatchers.Main) {
+                        liveUserLocation = loc
+                        if (searchCenterPoint == null) {
+                            searchCenterPoint = loc
+                            MapCameraMemory.lastSearchCenter = loc
+                        }
+                        if (!hadSavedCamera) {
+                            val targetZoom = zoomForRadiusKm(selectedRadiusKm)
+                            MapCameraMemory.lastCameraCenter = loc
+                            MapCameraMemory.lastZoom = targetZoom
                             currentZoom = targetZoom
                             mapViewRef?.controller?.animateTo(loc, targetZoom, 900L)
                         }
@@ -246,7 +266,6 @@ fun MapScreen(
         }
     }
 
-    // Звільнення ресурсів osmdroid при закритті екрана мапи (зі збереженням камери)
     DisposableEffect(Unit) {
         onDispose {
             mapViewRef?.let { mv ->
@@ -261,6 +280,66 @@ fun MapScreen(
             userLocationOverlay?.disableFollowLocation()
             mapViewRef?.onPause()
             mapViewRef?.onDetach()
+        }
+    }
+
+    val selectedItem = if (selectedCluster.isNotEmpty()) {
+        selectedCluster[selectedClusterIndex.coerceIn(0, selectedCluster.lastIndex)]
+    } else null
+
+    val effectiveUserPoint = liveUserLocation ?: userLocationOverlay?.myLocation
+    val routeStartPoint = effectiveUserPoint ?: searchCenterPoint
+    val isLiveGpsStart = effectiveUserPoint != null
+
+    val quickPreview = remember(
+        selectedItem?.id,
+        selectedItem?.latitude,
+        selectedItem?.longitude,
+        routeStartPoint?.latitude,
+        routeStartPoint?.longitude,
+        isLiveGpsStart
+    ) {
+        val target = selectedItem
+        val start = routeStartPoint
+        if (target == null || start == null) null
+        else MapNavigationUtils.buildStraightLinePreview(
+            startLat = start.latitude,
+            startLng = start.longitude,
+            destLat = target.latitude,
+            destLng = target.longitude,
+            isFromLiveGps = isLiveGpsStart
+        )
+    }
+
+    fun buildRouteForSelected() {
+        val target = selectedItem ?: return
+        val start = routeStartPoint
+        val destLat = target.latitude
+        val destLng = target.longitude
+
+        if (start == null || destLat == null || destLng == null || (destLat == 0.0 && destLng == 0.0)) {
+            Toast.makeText(
+                context,
+                "Увімкніть GPS або знайдіть стартове місто в пошуку",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        coroutineScope.launch {
+            isBuildingRoute = true
+            val roadRoute = MapNavigationUtils.fetchRoadRoute(
+                startLat = start.latitude,
+                startLng = start.longitude,
+                destLat = destLat,
+                destLng = destLng,
+                isFromLiveGps = isLiveGpsStart
+            )
+            activeRoute = roadRoute
+            isBuildingRoute = false
+            if (roadRoute != null && roadRoute.pathPoints.size >= 2) {
+                fitCameraToRoute(roadRoute.pathPoints)
+            }
         }
     }
 
@@ -295,7 +374,6 @@ fun MapScreen(
         }
     }
 
-    // Фільтрація оголошень за радіусом (SRS 3.2.19)
     val filteredAnnouncements = remember(state.announcements, searchCenterPoint, selectedRadiusKm) {
         val center = searchCenterPoint
         val radius = selectedRadiusKm
@@ -314,7 +392,6 @@ fun MapScreen(
         }
     }
 
-    // Групування маркерів, які візуально зливаються на поточному масштабі
     val clusters = remember(filteredAnnouncements, currentZoom) {
         clusterAnnouncements(filteredAnnouncements, currentZoom)
     }
@@ -403,15 +480,16 @@ fun MapScreen(
                                 val loc = myLocation
                                 if (loc != null) {
                                     val hadSavedCamera = MapCameraMemory.lastCameraCenter != null
-                                    if (searchCenterPoint == null) {
-                                        searchCenterPoint = loc
-                                        MapCameraMemory.lastSearchCenter = loc
-                                    }
-                                    if (!hadSavedCamera) {
-                                        val targetZoom = zoomForRadiusKm(selectedRadiusKm)
-                                        MapCameraMemory.lastCameraCenter = loc
-                                        MapCameraMemory.lastZoom = targetZoom
-                                        coroutineScope.launch(Dispatchers.Main) {
+                                    coroutineScope.launch(Dispatchers.Main) {
+                                        liveUserLocation = loc
+                                        if (searchCenterPoint == null) {
+                                            searchCenterPoint = loc
+                                            MapCameraMemory.lastSearchCenter = loc
+                                        }
+                                        if (!hadSavedCamera) {
+                                            val targetZoom = zoomForRadiusKm(selectedRadiusKm)
+                                            MapCameraMemory.lastCameraCenter = loc
+                                            MapCameraMemory.lastZoom = targetZoom
                                             currentZoom = targetZoom
                                             controller.animateTo(loc, targetZoom, 900L)
                                         }
@@ -430,10 +508,11 @@ fun MapScreen(
                     mapView.overlays.clear()
 
                     if (myLocOverlay != null) {
+                        myLocOverlay.myLocation?.let { liveUserLocation = it }
                         mapView.overlays.add(myLocOverlay)
                     }
 
-                    // Малюємо коло радіуса (SRS 3.2.19.4)
+                    // 1. Малюємо коло радіуса пошуку
                     val center = searchCenterPoint
                     val radius = selectedRadiusKm
                     if (center != null && radius != null) {
@@ -447,7 +526,27 @@ fun MapScreen(
                         mapView.overlays.add(circleOverlay)
                     }
 
-                    // Відображаємо одиничні маркери або кластери об'єднаних оголошень
+                    // 2. Малюємо лінію прокладеного маршруту (лише якщо користувач натиснув "Прокласти шлях")
+                    val route = activeRoute
+                    if (route != null && route.pathPoints.size >= 2) {
+                        val routePolyline = Polyline(mapView).apply {
+                            setPoints(route.pathPoints)
+                            outlinePaint.color = if (route.isRoadRoute) {
+                                android.graphics.Color.parseColor("#1976D2")
+                            } else {
+                                android.graphics.Color.parseColor("#E65100")
+                            }
+                            outlinePaint.strokeWidth = 11f
+                            outlinePaint.strokeCap = Paint.Cap.ROUND
+                            outlinePaint.strokeJoin = Paint.Join.ROUND
+                            if (!route.isRoadRoute) {
+                                outlinePaint.pathEffect = DashPathEffect(floatArrayOf(20f, 14f), 0f)
+                            }
+                        }
+                        mapView.overlays.add(routePolyline)
+                    }
+
+                    // 3. Відображаємо маркери оголошень / кластери
                     clusters.forEach { cluster ->
                         val marker = Marker(mapView).apply {
                             position = cluster.center
@@ -468,6 +567,7 @@ fun MapScreen(
                             setOnMarkerClickListener { _, _ ->
                                 selectedCluster = cluster.items
                                 selectedClusterIndex = 0
+                                activeRoute = null
                                 MapCameraMemory.lastCameraCenter = position
                                 MapCameraMemory.lastZoom = mapView.zoomLevelDouble
                                 mapView.controller.animateTo(position)
@@ -531,7 +631,6 @@ fun MapScreen(
                     }
                 }
 
-                // Вибір радіуса пошуку з автоматичним підлаштуванням масштабу
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -574,7 +673,6 @@ fun MapScreen(
                     }
                 }
 
-                // Попередження/помилка, якщо геолокацію вимкнено або дозвіл не надано
                 locationErrorBanner?.let { errorText ->
                     Card(
                         shape = RoundedCornerShape(10.dp),
@@ -674,6 +772,7 @@ fun MapScreen(
                     }
                     val myLoc = userLocationOverlay?.myLocation
                     if (myLoc != null) {
+                        liveUserLocation = myLoc
                         searchCenterPoint = myLoc
                         MapCameraMemory.lastSearchCenter = myLoc
                         val targetZoom = zoomForRadiusKm(selectedRadiusKm ?: 5)
@@ -695,8 +794,8 @@ fun MapScreen(
                     .padding(
                         end = 16.dp,
                         bottom = when {
-                            selectedCluster.size > 1 -> 255.dp
-                            hasPopup -> 215.dp
+                            selectedCluster.size > 1 -> 310.dp
+                            hasPopup -> 270.dp
                             else -> 24.dp
                         }
                     )
@@ -705,7 +804,7 @@ fun MapScreen(
                 Icon(Icons.Default.MyLocation, contentDescription = "Моє місцезнаходження", tint = OliveGreen)
             }
 
-            // Спливаюча картка вибраного оголошення / групи оголошень (Popup Preview)
+            // Спливаюча картка вибраного оголошення
             AnimatedVisibility(
                 visible = selectedCluster.isNotEmpty(),
                 enter = slideInVertically { it },
@@ -714,23 +813,53 @@ fun MapScreen(
                     .align(Alignment.BottomCenter)
                     .padding(16.dp)
             ) {
-                if (selectedCluster.isNotEmpty()) {
+                if (selectedItem != null) {
                     val safeIndex = selectedClusterIndex.coerceIn(0, selectedCluster.lastIndex)
-                    val currentItem = selectedCluster[safeIndex]
 
                     MapAnnouncementPopupCard(
-                        item = currentItem,
+                        item = selectedItem,
                         currentIndex = safeIndex,
                         totalCount = selectedCluster.size,
+                        routePreview = activeRoute ?: quickPreview,
+                        hasBuiltRoute = activeRoute != null,
+                        isBuildingRoute = isBuildingRoute,
                         onPrevious = {
                             selectedClusterIndex = if (safeIndex - 1 < 0) selectedCluster.lastIndex else safeIndex - 1
+                            activeRoute = null
                         },
                         onNext = {
                             selectedClusterIndex = (safeIndex + 1) % selectedCluster.size
+                            activeRoute = null
                         },
                         onClose = {
                             selectedCluster = emptyList()
                             selectedClusterIndex = 0
+                            activeRoute = null
+                        },
+                        onToggleRouteClick = {
+                            if (activeRoute != null) {
+                                activeRoute = null
+                            } else {
+                                buildRouteForSelected()
+                            }
+                        },
+                        onOpenNavigatorClick = {
+                            val lat = selectedItem.latitude
+                            val lng = selectedItem.longitude
+                            if (lat != null && lng != null && (lat != 0.0 || lng != 0.0)) {
+                                MapNavigationUtils.openExternalNavigation(
+                                    context = context,
+                                    destLat = lat,
+                                    destLng = lng,
+                                    label = selectedItem.title
+                                )
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Координати цього оголошення недоступні",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         },
                         onDetailsClick = {
                             mapViewRef?.let { mv ->
@@ -740,7 +869,7 @@ fun MapScreen(
                             }
                             MapCameraMemory.lastSearchCenter = searchCenterPoint
                             MapCameraMemory.lastRadiusKm = selectedRadiusKm
-                            onAnnouncementClick(currentItem.id)
+                            onAnnouncementClick(selectedItem.id)
                         }
                     )
                 }
@@ -754,9 +883,14 @@ private fun MapAnnouncementPopupCard(
     item: AnnouncementItem,
     currentIndex: Int,
     totalCount: Int,
+    routePreview: RoutePreviewInfo?,
+    hasBuiltRoute: Boolean,
+    isBuildingRoute: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onClose: () -> Unit,
+    onToggleRouteClick: () -> Unit,
+    onOpenNavigatorClick: () -> Unit,
     onDetailsClick: () -> Unit
 ) {
     val isOffer = item.type == AnnouncementType.OFFER
@@ -876,31 +1010,155 @@ private fun MapAnnouncementPopupCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = SelectedRoleBg.copy(alpha = 0.85f),
+                border = BorderStroke(1.dp, BorderSand),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.LocationOn,
+                        imageVector = Icons.Default.Navigation,
                         contentDescription = null,
-                        tint = if (isOffer) OliveGreen else RadarOrange,
-                        modifier = Modifier.size(14.dp)
+                        tint = Color(0xFF1976D2),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    if (routePreview != null) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "${routePreview.distanceLabel} • ${routePreview.estimatedDurationLabel}",
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = CharcoalDark
+                                )
+                                if (isBuildingRoute) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(12.dp),
+                                        strokeWidth = 1.5.dp,
+                                        color = OliveGreen
+                                    )
+                                }
+                            }
+                            Text(
+                                text = buildString {
+                                    append(
+                                        when {
+                                            hasBuiltRoute && routePreview.isRoadRoute -> "Маршрут по дорогах "
+                                            hasBuiltRoute -> "Пряма лінія "
+                                            else -> "Відстань по прямій "
+                                        }
+                                    )
+                                    append(
+                                        if (routePreview.isFromLiveGps) "від вашого GPS"
+                                        else "від обраної точки пошуку"
+                                    )
+                                },
+                                fontFamily = Montserrat,
+                                fontSize = 11.sp,
+                                color = DeepSage,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "Увімкніть GPS або знайдіть місто в пошуку, щоб прокласти маршрут",
+                            fontFamily = Montserrat,
+                            fontSize = 11.sp,
+                            color = DeepSage,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = if (isOffer) OliveGreen else RadarOrange,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "${item.authorName} • приблизна зона",
+                    fontFamily = Montserrat,
+                    fontSize = 11.sp,
+                    color = CharcoalDark.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val routeColor = if (hasBuiltRoute) MaterialTheme.colorScheme.error else Color(0xFF1976D2)
+                OutlinedButton(
+                    onClick = onToggleRouteClick,
+                    enabled = !isBuildingRoute,
+                    border = BorderStroke(1.dp, routeColor),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .weight(1.25f)
+                        .height(40.dp)
+                ) {
+                    Icon(
+                        imageVector = if (hasBuiltRoute) Icons.Default.Close else Icons.Default.Navigation,
+                        contentDescription = null,
+                        tint = routeColor,
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${item.authorName} • приблизна зона",
+                        text = if (hasBuiltRoute) "Скинути" else "Прокласти шлях",
                         fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
-                        color = CharcoalDark.copy(alpha = 0.85f),
+                        color = routeColor,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = false
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onOpenNavigatorClick,
+                    border = BorderStroke(1.dp, OliveGreen),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .height(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.OpenInNew,
+                        contentDescription = null,
+                        tint = OliveGreen,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Навігатор",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = OliveGreen,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
@@ -910,14 +1168,19 @@ private fun MapAnnouncementPopupCard(
                         containerColor = if (isOffer) DeepSage else OliveGreen
                     ),
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .weight(0.8f)
+                        .height(40.dp)
                 ) {
                     Text(
-                        text = "Детальніше",
+                        text = "Деталі",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = Color.White
+                        fontSize = 11.sp,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
