@@ -123,11 +123,11 @@ export const JAR_URL_REGEX = /^https:\/\/send\.monobank\.ua\/jar\/[A-Za-z0-9]{5,
 
 /** Authors paste the link in different forms: without the protocol, with a slash or parameters at the end. */
 export function normalizeJarUrl(value: string): string {
-  const url = value
-    .trim()
-    .replace(/^https?:\/\//i, '')
-    .replace(/[?#].*$/, '')
-    .replace(/\/$/, '');
+  const input = value.trim();
+  if (/[\r\n\u2028\u2029]/.test(input)) return '';
+
+  const [path = ''] = input.split(/[?#]/, 1);
+  const url = path.replace(/^https?:\/\//i, '').replace(/\/$/, '');
   return url ? `https://${url}` : '';
 }
 

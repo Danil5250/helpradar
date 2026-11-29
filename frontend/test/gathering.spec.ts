@@ -38,10 +38,18 @@ describe('gatherings', () => {
 
   it('brings the jar link to one form', () => {
     const url = 'https://send.monobank.ua/jar/3wR9tL5bYz';
-    for (const value of ['send.monobank.ua/jar/3wR9tL5bYz', 'http://send.monobank.ua/jar/3wR9tL5bYz/', ` ${url} `, `${url}?utm=1`, `${url}/?utm=1`])
+    for (const value of [
+      'send.monobank.ua/jar/3wR9tL5bYz',
+      'http://send.monobank.ua/jar/3wR9tL5bYz/',
+      ` ${url} `,
+      `${url}?utm=1`,
+      `${url}/?utm=1`,
+      `${url}/#top?utm=1`,
+    ])
       expect(normalizeJarUrl(value)).toBe(url);
     expect(normalizeJarUrl('  ')).toBe('');
     expect(validateGathering({ ...form, jarUrl: 'send.monobank.ua.evil.test/jar/3wR9tL5bYz' }).jarUrl).toBe('JAR_URL_INVALID');
+    expect(validateGathering({ ...form, jarUrl: `${url}?utm=1\ninvalid` }).jarUrl).toBe('JAR_URL_INVALID');
     expect(jarLabel(url)).toBe('send.monobank.ua/jar/3wR9tL5bYz');
   });
 

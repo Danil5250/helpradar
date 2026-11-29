@@ -14,7 +14,16 @@
       >
         {{ t('add') }}
       </button>
-      <input ref="input" type="file" multiple :accept="acceptOf('photo')" class="hidden" data-test="photo-input" @change="onSelect" />
+      <input
+        ref="input"
+        type="file"
+        multiple
+        :accept="acceptOf('photo')"
+        :aria-label="t('add_photo')"
+        class="hidden"
+        data-test="photo-input"
+        @change="onSelect"
+      />
       <FieldError :text="fieldText(error)" />
 
       <ul class="flex flex-col gap-1">

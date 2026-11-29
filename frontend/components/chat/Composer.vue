@@ -29,6 +29,7 @@
           type="file"
           multiple
           class="hidden"
+          :aria-label="t('upload.chatMedia')"
           :accept="acceptOf('chatMedia')"
           data-test="chat-media-input"
           @change="pick($event, 'chatMedia')"
@@ -38,6 +39,7 @@
           type="file"
           multiple
           class="hidden"
+          :aria-label="t('upload.chatFile')"
           :accept="acceptOf('chatFile')"
           data-test="chat-file-input"
           @change="pick($event, 'chatFile')"
