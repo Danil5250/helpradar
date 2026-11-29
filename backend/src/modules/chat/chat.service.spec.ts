@@ -10,6 +10,11 @@ describe('ChatService', () => {
   let announcement: any;
   let partner: any;
   let gathering: any;
+  let dialogs: any;
+  let manager: any;
+  let blocks: string[];
+  const hasBlock = async (key: any) =>
+    blocks.includes(`${key.blockerId}-${key.blockedId}`);
   const user: any = {
     id: 9,
     firstName: 'Taras',
@@ -40,7 +45,30 @@ describe('ChatService', () => {
       andWhere: jest.fn().mockReturnThis(),
       getExists: jest.fn().mockResolvedValue(true),
     };
+    blocks = [];
+    dialogs = {
+      existsBy: jest.fn(async () => false),
+      query: jest.fn(async () => []),
+    };
+    manager = {
+      query: jest.fn(),
+      getRepository: () => ({ existsBy: hasBlock }),
+      upsert: async (_type: unknown, key: any) =>
+        blocks.push(`${key.blockerId}-${key.blockedId}`),
+      delete: async (_type: unknown, key: any) => {
+        blocks = blocks.filter(
+          (item) => item !== `${key.blockerId}-${key.blockedId}`,
+        );
+      },
+      findBy: async () => [
+        { id: 'announcement-7-2-9' },
+        { id: 'gathering-4-2-9' },
+      ],
+    };
     gateway = {
+      setFrozen: jest.fn(),
+      listChannels: jest.fn(async () => ({ ids: ['x'], hasMore: false })),
+      allChannelIds: jest.fn(async () => ['announcement-7-2-9', 'strange']),
       createSession: jest.fn().mockResolvedValue({ token: 'token' }),
       openChannel: jest.fn(),
     };
@@ -52,6 +80,9 @@ describe('ChatService', () => {
       { createQueryBuilder: () => query } as never,
       { findOneBy: async () => partner } as never,
       { findOneBy: async () => gathering } as never,
+      dialogs,
+      { existsBy: hasBlock } as never,
+      { transaction: async (work: any) => work(manager) } as never,
       gateway,
     );
   });
@@ -116,6 +147,65 @@ describe('ChatService', () => {
     await expect(ask()).rejects.toMatchObject({ code: 'CHAT_NOT_ALLOWED' });
     gathering = { ...gathering, userId: 2, status: 'Deleted' };
     await expect(ask()).rejects.toMatchObject({ code: 'CHAT_NOT_ALLOWED' });
+  });
+
+  it('blocks every dialogue of the pair for both sides until both have unblocked', async () => {
+    const id = 'announcement-7-2-9';
+    dialogs.existsBy.mockResolvedValue(true);
+    const ids = [id, 'gathering-4-2-9'];
+    expect(await service.setBlocked(user, id, true)).toEqual({
+      blockedByMe: true,
+      blockedByPartner: false,
+    });
+    expect(gateway.setFrozen).toHaveBeenLastCalledWith(ids, true);
+    expect(await service.context(partner, id)).toMatchObject({
+      blockedByMe: false,
+      blockedByPartner: true,
+    });
+    await service.setBlocked(partner, id, true);
+    await service.setBlocked(user, id, false);
+    expect(gateway.setFrozen).toHaveBeenLastCalledWith(ids, true);
+    await service.setBlocked(partner, id, false);
+    expect(gateway.setFrozen).toHaveBeenLastCalledWith(ids, false);
+    await expect(
+      service.setBlocked({ ...user, id: 3 }, id, true),
+    ).rejects.toMatchObject({ code: 'CHAT_NOT_ALLOWED' });
+  });
+
+  it('does not let a block be avoided through a new dialogue', async () => {
+    const open = () => service.open(user, { announcementId: 7, userId: 2 });
+    blocks = ['2-9'];
+    await expect(open()).rejects.toMatchObject({ code: 'CHAT_BLOCKED' });
+    blocks = ['9-2'];
+    await expect(open()).rejects.toMatchObject({ code: 'CHAT_BLOCKED' });
+    dialogs.existsBy.mockResolvedValue(true);
+    expect(await open()).toEqual({ channelId: 'announcement-7-2-9' });
+    expect(gateway.openChannel).not.toHaveBeenCalled();
+  });
+
+  it('searches and filters on the server', async () => {
+    expect(await service.list(user, {})).toEqual({
+      ids: ['x'],
+      hasMore: false,
+    });
+    expect(gateway.listChannels).toHaveBeenLastCalledWith('user-9', {
+      ids: undefined,
+      unread: false,
+      page: 1,
+    });
+    expect(await service.list(user, { search: '50%_' })).toEqual({
+      ids: [],
+      hasMore: false,
+    });
+    expect(dialogs.query.mock.calls.at(-1)[1]).toEqual([9, '%50\\%\\_%']);
+    dialogs.query.mockResolvedValueOnce([{ id: 'a' }]);
+    await service.list(user, { search: 'a', unread: 'true', page: 2 });
+    expect(gateway.listChannels).toHaveBeenLastCalledWith('user-9', {
+      ids: ['a'],
+      unread: true,
+      page: 2,
+    });
+    expect(gateway.allChannelIds).toHaveBeenCalledTimes(1);
   });
 
   it('builds and parses channel ids', () => {

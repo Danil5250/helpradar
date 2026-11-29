@@ -208,6 +208,10 @@ export const ERR = {
     status: 503,
     message: 'The chat is temporarily unavailable.',
   },
+  CHAT_BLOCKED: {
+    status: 403,
+    message: 'You cannot write to this user.',
+  },
   CHAT_NOT_ALLOWED: {
     status: 403,
     message: 'You cannot open this chat.',

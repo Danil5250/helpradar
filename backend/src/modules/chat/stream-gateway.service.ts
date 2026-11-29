@@ -5,6 +5,8 @@ import { AppException } from '../../common/errors';
 import appConfig from '../../config/app.config';
 import {
   CHAT_CHANNEL_TYPE,
+  CHAT_MEMBER_GRANTS,
+  CHATS_PAGE_SIZE,
   CHAT_FILE_EXTENSIONS,
   CHAT_IMAGE_EXTENSIONS,
   CHAT_TOKEN_TTL_SECONDS,
@@ -73,6 +75,74 @@ export class StreamGateway {
     });
   }
 
+  /** Nobody can write, react or call in a frozen dialogue; only the API can freeze and unfreeze it. */
+  async setFrozen(ids: string[], frozen: boolean): Promise<void> {
+    await this.run(async (client) => {
+      for (const id of ids)
+        await client.channel(CHAT_CHANNEL_TYPE, id).updatePartial({
+          set: {
+            frozen,
+            // a frozen channel still lets people edit old messages, which would carry new text past a block
+            config_overrides: frozen
+              ? { grants: { channel_member: ['!update-message-owner'] } }
+              : {},
+          },
+        } as never);
+    });
+  }
+
+  /** Ids of the dialogues of the user, the latest message first; `ids` narrows them down. */
+  async listChannels(
+    userId: string,
+    options: { ids?: string[]; unread: boolean; page: number },
+  ): Promise<{ ids: string[]; hasMore: boolean }> {
+    return this.run(async (client) => {
+      const channels = await client.queryChannelsRequest(
+        {
+          type: CHAT_CHANNEL_TYPE,
+          members: { $in: [userId] },
+          ...(options.ids ? { id: { $in: options.ids } } : {}),
+          ...(options.unread ? { has_unread: true } : {}),
+        } as never,
+        [{ last_message_at: -1 }, { created_at: -1 }],
+        {
+          user_id: userId,
+          state: false,
+          watch: false,
+          presence: false,
+          limit: CHATS_PAGE_SIZE,
+          offset: (options.page - 1) * CHATS_PAGE_SIZE,
+        },
+      );
+      return {
+        ids: channels.map(({ channel }) => channel.id),
+        hasMore: channels.length === CHATS_PAGE_SIZE,
+      };
+    });
+  }
+
+  /** Every dialogue of the application, for rebuilding the index in the database. */
+  async allChannelIds(): Promise<string[]> {
+    return this.run(async (client) => {
+      const ids: string[] = [];
+      for (;;) {
+        const channels = await client.queryChannelsRequest(
+          { type: CHAT_CHANNEL_TYPE },
+          [{ created_at: 1 }],
+          {
+            state: false,
+            watch: false,
+            presence: false,
+            limit: CHATS_PAGE_SIZE,
+            offset: ids.length,
+          },
+        );
+        ids.push(...channels.map(({ channel }) => channel.id));
+        if (channels.length < CHATS_PAGE_SIZE) return ids;
+      }
+    });
+  }
+
   private async run<T>(work: (client: StreamChat) => Promise<T>): Promise<T> {
     const { apiKey, apiSecret, baseUrl } = this.config.stream;
     if (!apiKey || !apiSecret) throw new AppException('CHAT_UNAVAILABLE');
@@ -108,11 +178,11 @@ export class StreamGateway {
         uploads: true,
         commands: [],
       });
-      // without grants on the type itself, outsiders can neither read nor create dialogues
-      await client.updateChannelType(CHAT_CHANNEL_TYPE, {
-        grants: { user: [] },
-      });
     }
+    // outsiders can neither read nor create dialogues; participants get an explicit list of rights
+    await client.updateChannelType(CHAT_CHANNEL_TYPE, {
+      grants: { user: [], channel_member: CHAT_MEMBER_GRANTS },
+    });
     await client.updateAppSettings({
       image_upload_config: {
         allowed_file_extensions: CHAT_IMAGE_EXTENSIONS,

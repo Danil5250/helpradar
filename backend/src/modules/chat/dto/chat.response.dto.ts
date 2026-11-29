@@ -17,6 +17,19 @@ export class ChatContextResponseDto {
   title: string;
   available: boolean;
   isOwner: boolean;
+  blockedByMe: boolean;
+  blockedByPartner: boolean;
   /** Only for the author and the confirmed volunteer. */
   exactLocation: { latitude: number; longitude: number } | null;
+}
+
+/** A page of dialogues, the latest message first. */
+export class ChatListResponseDto {
+  ids: string[];
+  hasMore: boolean;
+}
+
+export class ChatBlockResponseDto {
+  blockedByMe: boolean;
+  blockedByPartner: boolean;
 }
