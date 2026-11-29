@@ -36,6 +36,9 @@
       >
         <AppIcon v-if="action === 'accept' || action === 'complete'" name="check" class="inline mr-1" />{{ t(`help.action.${action}`) }}
       </AppButton>
+      <AppButton has-outline :loading="opening" :data-test="`help-chat-${connection.id}`" @click="openChat">
+        <AppIcon name="chat" class="inline mr-1 h-4 w-4" />{{ t('chat.write') }}
+      </AppButton>
       <NuxtLink v-if="connection.canReview && showReviewLink" :to="`/main/announcement/${connection.request.id}#review`"
         ><AppButton is-filled>{{ t('leave_review') }}</AppButton></NuxtLink
       >
@@ -67,6 +70,7 @@ const emit = defineEmits<{ updated: [] }>();
 // Composables
 const { user } = useAuth();
 const help = useHelp();
+const chat = useChat();
 const { show } = useFlash();
 
 // Utils
@@ -76,6 +80,7 @@ const errorText = useApiErrorText();
 // Data
 const busy = ref<HelpAction | null>(null);
 const confirming = ref<'complete' | 'cancel' | null>(null);
+const opening = ref(false);
 const error = ref('');
 
 // Computed
@@ -110,6 +115,19 @@ async function confirm() {
   const action = confirming.value;
   confirming.value = null;
   if (action) await run(action);
+}
+async function openChat() {
+  opening.value = true;
+  error.value = '';
+  try {
+    const channel = await chat.open(props.connection.request.id, partner.value.id);
+    await navigateTo({ path: '/chat', query: { channel } });
+  } catch (failure) {
+    const apiError = toApiError(failure);
+    error.value = errorText(apiError, apiError.code === 'CHAT_UNAVAILABLE' ? 'errors.CHAT_UNAVAILABLE' : 'errors.SERVER_ERROR');
+  } finally {
+    opening.value = false;
+  }
 }
 async function run(action: HelpAction) {
   if (busy.value) return;

@@ -8,8 +8,14 @@
           <li>
             <NuxtLink to="/main" class="hover:underline">{{ t('advertisement') }}</NuxtLink>
           </li>
+          <li>
+            <NuxtLink to="/gatherings" class="hover:underline">{{ t('gathering.title') }}</NuxtLink>
+          </li>
           <li v-if="isAuthenticated">
             <NuxtLink to="/my-announcements" class="hover:underline">{{ t('my_announcements') }}</NuxtLink>
+          </li>
+          <li v-if="isAuthenticated">
+            <NuxtLink to="/chat" class="hover:underline">{{ t('chat.title') }}</NuxtLink>
           </li>
           <li v-if="isAuthenticated">
             <NuxtLink to="/add-announcement" class="hover:underline">{{ t('add_announcement') }}</NuxtLink>

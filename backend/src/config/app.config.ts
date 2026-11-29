@@ -42,6 +42,8 @@ export interface AppConfig {
     accessKeyId: string;
     secretAccessKey: string;
   };
+  /** Stream Chat; without a key the chat answers CHAT_UNAVAILABLE. `baseUrl` is only for another Stream region. */
+  stream: { apiKey: string; apiSecret: string; baseUrl: string };
   geocoder: { baseUrl: string; userAgent: string; countryCodes: string };
   /** Extra stop words (comma separated STOP_WORDS) on top of the built-in list. */
   extraStopWords: string[];
@@ -161,6 +163,11 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       bucket: env.AWS_S3_BUCKET?.trim() || '',
       accessKeyId: env.AWS_ACCESS_KEY_ID?.trim() || '',
       secretAccessKey: env.AWS_SECRET_ACCESS_KEY?.trim() || '',
+    },
+    stream: {
+      apiKey: env.STREAM_API_KEY?.trim() || '',
+      apiSecret: env.STREAM_API_SECRET?.trim() || '',
+      baseUrl: env.STREAM_BASE_URL?.trim() || '',
     },
     geocoder: {
       baseUrl: (

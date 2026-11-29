@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   modules: ['@nuxtjs/tailwindcss', '@nuxt/eslint'],
   devServer: { port: 5173 },
 
-  css: ['normalize.css', 'leaflet/dist/leaflet.css', '~/assets/css/main.css'],
+  css: ['normalize.css', 'leaflet/dist/leaflet.css', '@fontsource-variable/inter', '~/assets/css/main.css'],
   tailwindcss: { cssPath: '~/assets/css/main.css', configPath: '~/tailwind.config.ts' },
 
   imports: {
@@ -33,6 +33,8 @@ export default defineNuxtConfig({
     public: {
       mapTileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       mapAttribution: '&copy; OpenStreetMap contributors',
+      // OSRM server; {mode} is car, bike or foot (NUXT_PUBLIC_OSRM_URL overrides it).
+      osrmUrl: 'https://routing.openstreetmap.de/routed-{mode}/route/v1',
     },
   },
 
@@ -41,7 +43,7 @@ export default defineNuxtConfig({
 
   vite: {
     // prebundle Leaflet to avoid a stale dependency response on first load.
-    optimizeDeps: { include: ['leaflet'] },
+    optimizeDeps: { include: ['leaflet', 'leaflet-routing-machine', 'stream-chat', '@stream-io/video-client'] },
   },
 
   typescript: { strict: true },

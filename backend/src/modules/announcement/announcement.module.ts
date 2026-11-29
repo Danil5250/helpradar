@@ -25,6 +25,6 @@ import { ModerationService } from './moderation.service';
   ],
   controllers: [AnnouncementController],
   providers: [AnnouncementService, AnnouncementTasks, ModerationService],
-  exports: [AnnouncementService],
+  exports: [AnnouncementService, ModerationService],
 })
 export class AnnouncementModule {}

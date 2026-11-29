@@ -1,3 +1,5 @@
+import { uploadProblem } from './files';
+
 // use server error codes for translated validation messages.
 
 export const LIMITS = {
@@ -14,19 +16,17 @@ export const LIMITS = {
   expiryMax: 30,
   expiryDefault: 14,
   maxPhotos: 5,
-  maxPhotoBytes: 10 * 1024 * 1024,
   aboutMax: 500,
+  gatheringTextMax: 225,
+  goalMax: 100_000_000,
   streetMax: 255,
   commentMax: 1000,
-  maxAvatarBytes: 5 * 1024 * 1024,
 } as const;
 
 export const NAME_REGEX = /^(?=.*\p{L})[\p{L} '’ʼ-]{2,50}$/u;
 export const PASSWORD_REGEX = /^(?=.*\p{L})(?=.*\d).{8,64}$/u;
 export const PHONE_REGEX = /^\+[1-9]\d{7,14}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export type Errors<K extends string> = Partial<Record<K, string>>;
 
@@ -111,14 +111,53 @@ export function validateAnnouncement(form: AnnouncementFormValues, isHelpRequest
   return errors;
 }
 
-export function validatePhoto(file: { type: string; size: number }): string | null {
-  if (!PHOTO_TYPES.includes(file.type) || file.size <= 0 || file.size > LIMITS.maxPhotoBytes) return 'PHOTO_INVALID';
-  return null;
+export function validatePhoto(file: { name: string; type: string; size: number }): string | null {
+  return uploadProblem(file, 'photo') ? 'PHOTO_INVALID' : null;
 }
 
-export function validateAvatar(file: { type: string; size: number }): string | null {
-  if (!PHOTO_TYPES.includes(file.type) || file.size <= 0 || file.size > LIMITS.maxAvatarBytes) return 'AVATAR_INVALID';
-  return null;
+export function validateAvatar(file: { name: string; type: string; size: number }): string | null {
+  return uploadProblem(file, 'avatar') ? 'AVATAR_INVALID' : null;
+}
+
+export const JAR_URL_REGEX = /^https:\/\/send\.monobank\.ua\/jar\/[A-Za-z0-9]{5,30}$/;
+
+/** Authors paste the link in different forms: without the protocol, with a slash or parameters at the end. */
+export function normalizeJarUrl(value: string): string {
+  const input = value.trim();
+  if (/[\r\n\u2028\u2029]/.test(input)) return '';
+
+  const [path = ''] = input.split(/[?#]/, 1);
+  const url = path.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  return url ? `https://${url}` : '';
+}
+
+export interface GatheringFormValues {
+  title: string;
+  description: string;
+  whoNeedsHelp: string;
+  whereSpent: string;
+  categoryId: number | null;
+  goal: number | '';
+  collected: number | '';
+  jarUrl: string;
+  isUrgent: boolean;
+}
+
+export type GatheringField = keyof GatheringFormValues;
+
+export function validateGathering(form: GatheringFormValues): Errors<GatheringField> {
+  const errors: Errors<GatheringField> = {};
+  const between = (value: string, min: number, max: number) => value.trim().length >= min && value.trim().length <= max;
+  const sum = (value: number | '', min: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= LIMITS.goalMax;
+  if (!between(form.title, LIMITS.titleMin, LIMITS.titleMax)) errors.title = 'TITLE_INVALID';
+  if (!between(form.description, LIMITS.descriptionMin, LIMITS.descriptionMax)) errors.description = 'DESCRIPTION_INVALID';
+  if (!between(form.whoNeedsHelp, 2, LIMITS.gatheringTextMax)) errors.whoNeedsHelp = 'WHO_NEEDS_HELP_INVALID';
+  if (!between(form.whereSpent, 2, LIMITS.gatheringTextMax)) errors.whereSpent = 'WHERE_SPENT_INVALID';
+  if (!form.categoryId) errors.categoryId = 'CATEGORY_INVALID';
+  if (!sum(form.goal, 1)) errors.goal = 'GOAL_INVALID';
+  if (form.collected !== '' && !sum(form.collected, 0)) errors.collected = 'COLLECTED_INVALID';
+  if (!JAR_URL_REGEX.test(normalizeJarUrl(form.jarUrl))) errors.jarUrl = 'JAR_URL_INVALID';
+  return errors;
 }
 
 export interface ProfileForm {

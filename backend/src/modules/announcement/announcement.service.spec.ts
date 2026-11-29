@@ -241,6 +241,24 @@ describe('AnnouncementService', () => {
     expect(publicView.author.name).toBe('Anna T.');
     expect(repo.increment).toHaveBeenCalledWith({ id: 7 }, 'viewsCount', 1);
   });
+  it('opens the exact place and the route to the confirmed volunteer while help is in progress', async () => {
+    const confirmed = {
+      volunteerWhoCompleteId: 3,
+      volunteerWhoComplete: { id: 3, userId: 2 },
+    };
+    const volunteer: any = { id: 2, role: Role.Volunteer };
+    const view = async (status: AnnouncementStatus, viewer?: any) => {
+      repo.findOne.mockResolvedValueOnce(entity({ ...confirmed, status }));
+      const details = await service.getDetails(7, viewer);
+      return [details.exactLocation !== null, details.canBuildRoute];
+    };
+    const { InProgress, Completed } = AnnouncementStatus;
+    expect(await view(InProgress, volunteer)).toEqual([true, true]);
+    expect(await view(InProgress, { id: 5 })).toEqual([false, false]);
+    expect(await view(InProgress)).toEqual([false, false]);
+    expect(await view(InProgress, actor)).toEqual([true, false]);
+    expect(await view(Completed, volunteer)).toEqual([false, false]);
+  });
   it('hides deleted and moderated announcements from other users', async () => {
     repo.findOne
       .mockResolvedValueOnce(null)

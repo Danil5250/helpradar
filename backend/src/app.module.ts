@@ -16,6 +16,8 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { HealthController } from './modules/health/health.controller';
 import { HelpModule } from './modules/help/help.module';
 import { SharingModule } from './modules/sharing/sharing.module';
+import { ChatModule } from './modules/chat/chat.module';
+import { GatheringsModule } from './modules/gatherings/gatherings.module';
 
 @Module({
   imports: [
@@ -48,6 +50,8 @@ import { SharingModule } from './modules/sharing/sharing.module';
     ProfileModule,
     HelpModule,
     SharingModule,
+    ChatModule,
+    GatheringsModule,
   ],
   controllers: [HealthController],
 })
