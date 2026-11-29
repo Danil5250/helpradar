@@ -8,9 +8,9 @@
         <HelpRadarLogo class="xl:mr-10 md:mr-14" />
       </NuxtLink>
       <nav class="flex-grow hidden xl:flex xl:space-x-6 items-center" :aria-label="t('navigationUPPER')">
-        <NavItem v-for="item in navItems" :key="item.to" :text="item.text" :to="item.to" is-last />
+        <NavItem v-for="item in navItems" :key="item.to" :text="item.text" :to="item.to" :badge="item.badge" is-last />
       </nav>
-      <div class="hidden xl:flex items-center space-x-5">
+      <div class="hidden xl:flex items-center space-x-5 shrink-0">
         <LanguageSelector />
         <template v-if="isAuthenticated && user">
           <NuxtLink to="/profile" class="font-montserratMedium flex items-center gap-2 hover:text-forest" :aria-label="t('my_profile')" data-test="user-name">
@@ -47,6 +47,7 @@
 // Composables
 const { user, isAuthenticated, logout: doLogout } = useAuth();
 const { show } = useFlash();
+const { unread } = useChat();
 
 // Utils
 const { t } = useI18n();
@@ -62,6 +63,7 @@ const navItems = computed(() => [
   { text: t('advertisementUPPER'), to: '/main' },
   ...(isAuthenticated.value ? [{ text: t('my_announcementsUPPER'), to: '/my-announcements' }] : []),
   ...(isAuthenticated.value ? [{ text: t('help.my_help'), to: '/my-help' }] : []),
+  ...(isAuthenticated.value ? [{ text: t('chat.title'), to: '/chat', badge: unread.value }] : []),
 ]);
 
 // Methods

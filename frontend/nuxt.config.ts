@@ -43,7 +43,7 @@ export default defineNuxtConfig({
 
   vite: {
     // prebundle Leaflet to avoid a stale dependency response on first load.
-    optimizeDeps: { include: ['leaflet', 'leaflet-routing-machine'] },
+    optimizeDeps: { include: ['leaflet', 'leaflet-routing-machine', 'stream-chat', '@stream-io/video-client'] },
   },
 
   typescript: { strict: true },

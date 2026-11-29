@@ -1,0 +1,79 @@
+<template>
+  <li class="flex flex-col group" :class="message.mine ? 'items-end' : 'items-start'" :data-test="`message-${message.id}`">
+    <div
+      class="max-w-[85%] rounded-xl border-2 px-4 py-3 break-words"
+      :class="[message.mine ? 'bg-forest border-forest text-almost-white' : 'bg-almost-white border-sand', { 'opacity-60': message.sending }]"
+    >
+      <p v-if="message.deleted" class="italic text-sm" :class="{ 'text-sage': !message.mine }">{{ t('chat.deleted') }}</p>
+      <template v-else>
+        <blockquote v-if="message.quoted" class="border-l-4 border-radar pl-2 mb-2 text-sm">
+          <b class="block">{{ message.quoted.author }}</b
+          ><span class="line-clamp-2">{{ message.quoted.text }}</span>
+        </blockquote>
+        <p v-if="message.text" class="whitespace-pre-line">{{ message.text }}</p>
+        <div v-if="message.attachments.length" class="flex flex-col gap-2" :class="{ 'mt-2': message.text }">
+          <ChatAttachment v-for="(attachment, index) in message.attachments" :key="index" :attachment="attachment" @join="emit('join', $event)" />
+        </div>
+      </template>
+    </div>
+    <div v-if="message.reactions.length" class="flex gap-1 mt-1">
+      <button
+        v-for="reaction in message.reactions"
+        :key="reaction.type"
+        type="button"
+        class="rounded-full border-2 bg-almost-white px-2 text-sm"
+        :class="reaction.mine ? 'border-forest' : 'border-sand'"
+        :aria-pressed="reaction.mine"
+        @click="emit('react', reaction.type, reaction.mine)"
+      >
+        {{ REACTIONS[reaction.type] }} {{ reaction.count }}
+      </button>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-3 mt-1 max-w-full text-xs text-sage min-h-[1.5rem]">
+      <span>{{ chatTime(message.createdAt, locale) }}</span>
+      <span v-if="message.edited && !message.deleted">{{ t('chat.edited') }}</span>
+      <span v-if="message.mine && !message.failed && !message.sending" data-test="message-read">{{ t(message.read ? 'chat.read' : 'chat.sent') }}</span>
+      <button v-if="message.failed" type="button" class="font-bold text-charcoal underline" @click="emit('retry')">{{ t('chat.retry') }}</button>
+      <span
+        v-else-if="!message.deleted && !message.sending"
+        class="flex flex-wrap items-center gap-2 xl:opacity-0 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100 transition-opacity"
+      >
+        <button
+          v-for="(emoji, type) in REACTIONS"
+          :key="type"
+          type="button"
+          :aria-label="t('chat.react', { emoji })"
+          :data-test="`react-${type}`"
+          @click="emit('react', type, isMine(type))"
+        >
+          {{ emoji }}
+        </button>
+        <button type="button" class="underline hover:text-forest" data-test="message-reply" @click="emit('reply')">{{ t('chat.reply') }}</button>
+        <template v-if="message.mine">
+          <button type="button" class="underline hover:text-forest" data-test="message-edit" @click="emit('edit')">{{ t('edit') }}</button>
+          <button type="button" class="underline hover:text-forest" data-test="message-delete" @click="emit('remove')">{{ t('delete') }}</button>
+        </template>
+      </span>
+    </div>
+  </li>
+</template>
+
+<script setup lang="ts">
+// Imports
+import type { ChatMessageView } from '~/types/chat';
+import { chatTime, REACTIONS } from '~/utils/chat';
+
+// Props
+const props = defineProps<{ message: ChatMessageView }>();
+
+// Emits
+const emit = defineEmits<{ react: [type: string, mine: boolean]; reply: []; edit: []; remove: []; retry: []; join: [callId: string] }>();
+
+// Utils
+const { t, locale } = useI18n();
+
+// Methods
+function isMine(type: string): boolean {
+  return props.message.reactions.some((reaction) => reaction.type === type && reaction.mine);
+}
+</script>

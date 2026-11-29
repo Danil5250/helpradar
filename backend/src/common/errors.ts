@@ -182,6 +182,15 @@ export const ERR = {
     status: 409,
     message: 'This action is no longer available. Refresh the page.',
   },
+  // SRS 3.2.16 chat
+  CHAT_UNAVAILABLE: {
+    status: 503,
+    message: 'The chat is temporarily unavailable.',
+  },
+  CHAT_NOT_ALLOWED: {
+    status: 403,
+    message: 'You cannot open this chat.',
+  },
 } as const;
 
 export type ErrorCode = keyof typeof ERR;

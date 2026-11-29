@@ -5,7 +5,7 @@
     :inert="!isOpen"
   >
     <nav class="h-full flex flex-col my-10 sm:mx-5 md:mx-20 space-y-5 text-lg box-border w-[90%]">
-      <NavItem v-for="(item, index) in navItems" :key="item.to" :text="item.text" :to="item.to" :is-last="index === navItems.length - 1" />
+      <NavItem v-for="(item, index) in navItems" :key="item.to" :text="item.text" :to="item.to" :badge="item.badge" :is-last="index === navItems.length - 1" />
 
       <div class="flex flex-col space-y-5 md:mr-14 sm:mr-0 mt-auto pb-24">
         <LanguageSelector />
@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 // Props
-defineProps<{ isOpen: boolean; navItems: { text: string; to: string }[] }>();
+defineProps<{ isOpen: boolean; navItems: { text: string; to: string; badge?: number }[] }>();
 
 // Emits
 const emit = defineEmits<{ logout: [] }>();

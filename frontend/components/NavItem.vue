@@ -4,7 +4,15 @@
       class="xl:text-pl md:text-pxl sm:text-ps uppercase cursor-pointer hover:text-forest"
       :class="route.path === to ? 'font-bold text-forest' : 'text-charcoal'"
     >
-      <div class="my-2">{{ text }}</div>
+      <div class="my-2">
+        {{ text
+        }}<span
+          v-if="badge"
+          class="ml-1 inline-block min-w-[1.25rem] rounded-full bg-radar px-1 text-center text-xs font-bold text-charcoal"
+          data-test="nav-badge"
+          >{{ badge }}</span
+        >
+      </div>
     </span>
     <div v-if="!isLast" class="xl:mt-0 md:mt-3 md:w-[90%] md:border-b sm:mt-0 sm:w-[100%] sm:border-b xl:border-0 md:border-sand-dark sm:border-sand-dark" />
     <span
@@ -17,5 +25,5 @@
 <script setup lang="ts">
 // Utils
 const route = useRoute();
-withDefaults(defineProps<{ text?: string; to: string; isLast?: boolean }>(), { text: '', isLast: false });
+withDefaults(defineProps<{ text?: string; to: string; isLast?: boolean; badge?: number }>(), { text: '', isLast: false, badge: 0 });
 </script>

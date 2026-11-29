@@ -31,6 +31,17 @@
 $ npm install
 ```
 
+## Chat (Stream)
+
+The chat and video calls work through [Stream](https://getstream.io). Put the keys of a Stream app into `.env`;
+without them the chat answers `CHAT_UNAVAILABLE` and everything else keeps working. The channel type `helpradar`
+and the allowed file formats are configured by the API on the first connection.
+
+```bash
+STREAM_API_KEY=
+STREAM_API_SECRET=
+```
+
 ## Compile and run the project
 
 ```bash
