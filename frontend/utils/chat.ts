@@ -110,3 +110,8 @@ export async function withoutMetadata(file: File): Promise<File> {
   const name = blob.type === file.type ? file.name : file.name.replace(/\.[^.]+$/, '.png');
   return new File([blob], name, { type: blob.type });
 }
+
+/** Order of the dialogue list; a dialogue without messages goes last. */
+export function latestFirst(a: Pick<ChatDialog, 'updatedAt'>, b: Pick<ChatDialog, 'updatedAt'>): number {
+  return (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '');
+}

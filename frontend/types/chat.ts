@@ -8,7 +8,17 @@ export interface ChatSession {
   token: string;
 }
 
-export interface ChatContext {
+export interface ChatBlockState {
+  blockedByMe: boolean;
+  blockedByPartner: boolean;
+}
+
+export interface ChatList {
+  ids: string[];
+  hasMore: boolean;
+}
+
+export interface ChatContext extends ChatBlockState {
   type: 'announcement' | 'gathering';
   id: number;
   title: string;

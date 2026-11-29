@@ -248,7 +248,8 @@
     "GATHERING_ROLE_NOT_ALLOWED": "Only volunteers and people in need can create gatherings.",
     "GATHERING_LIMIT_REACHED": "You already have 10 active gatherings.",
     "GATHERING_ACTION_UNAVAILABLE": "This action is no longer available. Refresh the page.",
-    "GATHERINGS_UNAVAILABLE": "Gatherings could not be loaded. Please try again."
+    "GATHERINGS_UNAVAILABLE": "Gatherings could not be loaded. Please try again.",
+    "CHAT_BLOCKED": "You cannot write to this user."
   },
   "category": {
     "1": "Food & Water",
@@ -515,8 +516,8 @@
     "camera_off": "Turn off camera",
     "block": "Block",
     "unblock": "Unblock",
-    "block_confirm": "{name} will not be able to message you. Block?",
-    "blocked_hint": "You have blocked this user. Unblock to continue.",
+    "block_confirm": "You and {name} will no longer be able to message or call each other. Block?",
+    "blocked_hint": "You have blocked this user. Neither of you can write until you unblock them.",
     "delete_title": "Delete the message",
     "delete_confirm": "The message will disappear for both of you. Delete?",
     "deleted": "Message deleted",
@@ -532,7 +533,14 @@
     "load_failed": "Messages could not be loaded.",
     "action_failed": "The action failed. Please try again.",
     "upload_failed": "{name} could not be uploaded.",
-    "attachments_limit": "Up to {max} files can be added to one message."
+    "attachments_limit": "Up to {max} files can be added to one message.",
+    "no_unread": "There are no unread messages.",
+    "blocked_by_partner": "This user has restricted communication with you. You cannot send messages.",
+    "camera_is_off": "{name}: the camera is off",
+    "own_camera_off": "Your camera is off",
+    "device_denied": "The browser denied access to the camera or microphone. Allow it next to the address bar (incognito has its own permission) and press “Turn on”.",
+    "device_busy": "The camera or microphone is used by another application or browser.",
+    "device_missing": "No camera or microphone was found."
   },
   "gathering": {
     "title": "Gatherings",

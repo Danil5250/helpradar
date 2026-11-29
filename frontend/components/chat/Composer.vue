@@ -1,5 +1,5 @@
 <template>
-  <form class="border-t-2 border-sand p-3" novalidate data-test="chat-composer" @submit.prevent="submit">
+  <form class="border-t border-sand-dark px-4 xl:px-6 pt-5 pb-2" novalidate data-test="chat-composer" @submit.prevent="submit">
     <div v-if="mode" class="flex items-start gap-3 border-l-4 border-radar pl-3 mb-2 text-sm">
       <span class="flex-1 min-w-0">
         <b class="block">{{ t(editing ? 'chat.editing' : 'chat.replying') }}</b
@@ -8,7 +8,7 @@
       <button type="button" :aria-label="t('close')" data-test="chat-cancel-mode" @click="emit('cancel')"><AppIcon name="close" /></button>
     </div>
     <ul v-if="uploads.length" class="flex flex-col gap-1 mb-2">
-      <li v-for="item in uploads" :key="item.key" class="flex items-center gap-3 rounded-lg border-2 border-sand bg-almost-white px-3 py-1 text-sm">
+      <li v-for="item in uploads" :key="item.key" class="flex items-center gap-3 rounded-lg border border-sand-dark bg-almost-white px-3 py-1 text-sm">
         <AppIcon :name="item.file.type.startsWith('image/') ? 'image' : 'file'" class="text-forest" />
         <span class="flex-1 truncate">{{ item.file.name }} · {{ formatFileSize(item.file.size, locale) }}</span>
         <span v-if="!item.attachment" class="text-sage">{{ item.percent }}%</span>
@@ -16,7 +16,7 @@
       </li>
     </ul>
     <FieldError :text="problem" class="mb-2" />
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-1">
       <template v-if="!editing">
         <button type="button" :class="toolClass" data-test="chat-add-media" @click="mediaInput?.click()">
           <AppIcon name="image" class="h-4 w-4" />{{ t('photo') }}
@@ -47,7 +47,7 @@
         ref="field"
         v-model="text"
         rows="1"
-        class="flex-1 min-w-[10rem] max-h-40 placeholder:whitespace-nowrap placeholder:text-ellipsis placeholder:overflow-hidden resize-none rounded-3xl border-2 border-sage bg-almost-white px-4 py-2 outline-none focus:border-forest"
+        class="flex-1 min-w-[10rem] mx-1 max-h-40 placeholder:whitespace-nowrap placeholder:text-ellipsis placeholder:overflow-hidden resize-none rounded-3xl border border-[#8C8C84] bg-almost-white px-3.5 py-2 placeholder:text-[#73736B] outline-none focus:border-forest"
         :placeholder="t('chat.placeholder')"
         :aria-label="t('chat.placeholder')"
         :maxlength="CHAT_MESSAGE_MAX"
@@ -55,9 +55,14 @@
         @input="emit('typing')"
         @keydown.enter.exact="onEnter"
       />
-      <AppButton type="submit" is-filled class="!bg-forest !text-almost-white !px-4" :disabled="!canSend" data-test="chat-send">
-        <span class="inline-flex items-center gap-2"><AppIcon name="send" class="h-4 w-4" />{{ t(editing ? 'save_changes' : 'chat.send') }}</span>
-      </AppButton>
+      <button
+        type="submit"
+        class="inline-flex items-center gap-2 h-[43px] rounded-full bg-forest text-almost-white px-4 md:px-5 text-sm font-bold hover:bg-forest-dark disabled:opacity-60 disabled:cursor-not-allowed"
+        :disabled="!canSend"
+        data-test="chat-send"
+      >
+        <AppIcon name="send" class="!h-4 !w-4" /><span class="sr-only md:not-sr-only">{{ t(editing ? 'save_changes' : 'chat.send') }}</span>
+      </button>
     </div>
     <FileFormatsHint v-if="!editing" :kinds="['chatMedia', 'chatFile']" class="mt-2 !text-xs hidden md:block" />
   </form>
@@ -99,8 +104,7 @@ const mediaInput = ref<HTMLInputElement | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
 
 // Constants
-const toolClass =
-  'inline-flex items-center gap-2 rounded-full border-2 border-sand bg-sand/40 px-3 py-2 text-sm font-montserratRegular font-bold hover:border-sage';
+const toolClass = 'inline-flex items-center gap-2 h-9 rounded-full border border-sand-dark bg-chat-surface px-3.5 text-sm font-bold hover:border-sage';
 let nextKey = 0;
 
 // Computed
@@ -191,6 +195,6 @@ watch(text, async () => {
   if (!field.value) return;
   field.value.style.height = 'auto';
   // an empty field keeps one row, whatever the length of the placeholder
-  if (text.value) field.value.style.height = `${field.value.scrollHeight + 4}px`;
+  if (text.value) field.value.style.height = `${field.value.scrollHeight + 2}px`;
 });
 </script>

@@ -1,5 +1,5 @@
 import type { Channel, Event, StreamChat } from 'stream-chat';
-import type { ChatContext, ChatSession } from '~/types/chat';
+import type { ChatBlockState, ChatContext, ChatList, ChatSession } from '~/types/chat';
 import { CHAT_CHANNEL_TYPE, withoutMetadata } from '~/utils/chat';
 
 // the connection is shared by the page and the header, and is not reactive itself: `version` marks its changes.
@@ -70,9 +70,14 @@ export const useChat = () => {
     await current?.disconnectUser().catch(() => undefined);
   }
 
-  async function dialogs(): Promise<Channel[]> {
+  /** The search and the filter are done by the API; the dialogues themselves come from Stream with live updates. */
+  const list = (query: { search?: string; unread?: boolean; page: number }, signal?: AbortSignal): Promise<ChatList> =>
+    apiFetch('/chat/channels', { query: { ...query, search: query.search || undefined, unread: query.unread ? 'true' : undefined }, signal });
+
+  async function dialogs(ids: string[]): Promise<Channel[]> {
     const stream = await connect();
-    return stream.queryChannels({ type: CHAT_CHANNEL_TYPE, members: { $in: [stream.userID ?? ''] } }, [{ last_message_at: -1 }], {
+    if (!ids.length) return [];
+    return stream.queryChannels({ type: CHAT_CHANNEL_TYPE, id: { $in: ids }, members: { $in: [stream.userID ?? ''] } }, [{ last_message_at: -1 }], {
       watch: true,
       state: true,
       presence: true,
@@ -107,9 +112,11 @@ export const useChat = () => {
     session,
     connect,
     disconnect,
+    list,
     dialogs,
     dialog,
     upload,
+    setBlocked: (id: string, blocked: boolean): Promise<ChatBlockState> => apiFetch(`/chat/channels/${id}/block`, { method: blocked ? 'POST' : 'DELETE' }),
     askAuthor: async (gatheringId: number, userId: number): Promise<string> =>
       (await apiFetch<{ channelId: string }>('/chat/channels', { method: 'POST', body: { gatheringId, userId } })).channelId,
     open: async (announcementId: number, userId: number): Promise<string> =>

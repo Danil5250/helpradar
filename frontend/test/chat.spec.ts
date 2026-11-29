@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attachmentView, chatTime, initials, messageView, safeUrl } from '../utils/chat';
+import { attachmentView, chatTime, initials, latestFirst, messageView, safeUrl } from '../utils/chat';
 
 describe('chat', () => {
   it('lets only web links through', () => {
@@ -25,6 +25,11 @@ describe('chat', () => {
     expect(chatTime(new Date(2026, 10, 29, 10, 21).toISOString(), 'uk', now)).toBe('10:21');
     expect(chatTime(new Date(2026, 10, 28, 18, 2).toISOString(), 'uk', now)).toBe('Учора, 18:02');
     expect(chatTime(new Date(2026, 10, 20, 18, 2).toISOString(), 'uk', now)).toBe('20.11.2026');
+  });
+
+  it('puts the latest dialogue first', () => {
+    const list = [{ updatedAt: null }, { updatedAt: '2026-11-28T10:00:00Z' }, { updatedAt: '2026-11-29T10:00:00Z' }];
+    expect([...list].sort(latestFirst).map((item) => item.updatedAt)).toEqual(['2026-11-29T10:00:00Z', '2026-11-28T10:00:00Z', null]);
   });
 
   it('marks own, read and deleted messages', () => {

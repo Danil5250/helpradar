@@ -19,10 +19,14 @@ export default {
         olive: '#6B8E23',
         radar: '#FF8C00',
         'almost-white': '#FFFFFF',
+        'chat-surface': '#F3F0E7',
+        'chat-online': '#2E6B34',
+        'chat-danger': '#B3261E',
       },
       fontFamily: {
         kharkiv: ['Kharkiv Tone', 'sans-serif'],
         montserratMedium: ['Montserrat-Medium', 'sans-serif'],
+        chat: ['Inter Variable', 'sans-serif'],
         montserratRegular: ['Montserrat-Regular', 'sans-serif'],
       },
       fontSize: {

@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   modules: ['@nuxtjs/tailwindcss', '@nuxt/eslint'],
   devServer: { port: 5173 },
 
-  css: ['normalize.css', 'leaflet/dist/leaflet.css', '~/assets/css/main.css'],
+  css: ['normalize.css', 'leaflet/dist/leaflet.css', '@fontsource-variable/inter', '~/assets/css/main.css'],
   tailwindcss: { cssPath: '~/assets/css/main.css', configPath: '~/tailwind.config.ts' },
 
   imports: {
