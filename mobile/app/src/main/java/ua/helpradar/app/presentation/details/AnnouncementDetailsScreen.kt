@@ -3,6 +3,7 @@ package ua.helpradar.app.presentation.details
 import android.content.Intent
 import android.location.Geocoder
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,12 +36,16 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
+import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.HelpConnectionDto
+import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.ui.theme.*
+import ua.helpradar.app.util.MapNavigationUtils
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,11 +54,34 @@ fun AnnouncementDetailsScreen(
     announcementId: Int,
     onNavigateBack: () -> Unit,
     onAuthorClick: (Int) -> Unit = {},
+    onOpenChat: (String) -> Unit = {},
     viewModel: AnnouncementDetailsViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val chatRepository = remember { ChatRepository() }
+
     var fullScreenPhotoUrl by remember { mutableStateOf<String?>(null) }
+    var isOpeningChat by remember { mutableStateOf(false) }
+
+    fun openDialogueWithUser(targetUserId: Int) {
+        if (isOpeningChat) return
+        coroutineScope.launch {
+            isOpeningChat = true
+            when (
+                val res = chatRepository.openDialogue(
+                    announcementId = announcementId,
+                    otherUserId = targetUserId
+                )
+            ) {
+                is Resource.Success -> onOpenChat(res.data)
+                is Resource.Error -> Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                else -> {}
+            }
+            isOpeningChat = false
+        }
+    }
 
     LaunchedEffect(announcementId) {
         viewModel.loadDetails(announcementId)
@@ -164,10 +192,11 @@ fun AnnouncementDetailsScreen(
                 }
                 state.announcement != null -> {
                     val item = state.announcement!!
-
                     val isOffer = item.type.equals("help_offer", ignoreCase = true) ||
                             item.type.equals("HelpOffer", ignoreCase = true) ||
                             item.type.equals("offer", ignoreCase = true)
+                    val isCurrentAuthor = item.isOwner ||
+                            (SessionManager.currentUserId != null && SessionManager.currentUserId == item.author.id)
 
                     var authorRating by remember(item.author.id, item.author.rating) {
                         mutableStateOf(
@@ -387,6 +416,7 @@ fun AnnouncementDetailsScreen(
                                 }
 
                                 Spacer(modifier = Modifier.width(12.dp))
+
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = item.author.name,
@@ -491,9 +521,12 @@ fun AnnouncementDetailsScreen(
                             OutlinedButton(
                                 onClick = {
                                     if (targetLat != null && targetLng != null) {
-                                        val geoUri = Uri.parse("geo:$targetLat,$targetLng?q=$targetLat,$targetLng(${Uri.encode(item.title)})")
-                                        val mapIntent = Intent(Intent.ACTION_VIEW, geoUri)
-                                        context.startActivity(mapIntent)
+                                        MapNavigationUtils.openExternalNavigation(
+                                            context = context,
+                                            destLat = targetLat,
+                                            destLng = targetLng,
+                                            label = item.title
+                                        )
                                     }
                                 },
                                 shape = RoundedCornerShape(10.dp),
@@ -522,17 +555,18 @@ fun AnnouncementDetailsScreen(
                         }
 
                         // 7. Панель взаємодії / відгуків на допомогу
-                        val isCurrentAuthor = item.isOwner || (SessionManager.currentUserId != null && SessionManager.currentUserId == item.author.id)
                         if (SessionManager.isLoggedIn) {
                             HelpInteractionSection(
                                 isCurrentAuthor = isCurrentAuthor,
                                 isOffer = isOffer,
                                 state = state,
+                                isOpeningChat = isOpeningChat,
                                 onSelectRequest = viewModel::onSelectUserRequest,
                                 onRespondToRequest = viewModel::respondToRequest,
                                 onReceiveOffer = viewModel::receiveOffer,
                                 onAction = viewModel::performConnectionAction,
                                 onParticipantClick = onAuthorClick,
+                                onChatParticipantClick = ::openDialogueWithUser,
                                 onReviewRatingChange = viewModel::onReviewRatingChange,
                                 onReviewTextChange = viewModel::onReviewTextChange,
                                 onSubmitReview = viewModel::submitReview
@@ -552,11 +586,13 @@ private fun HelpInteractionSection(
     isCurrentAuthor: Boolean,
     isOffer: Boolean,
     state: AnnouncementDetailsUiState,
+    isOpeningChat: Boolean,
     onSelectRequest: (Int?) -> Unit,
     onRespondToRequest: () -> Unit,
     onReceiveOffer: () -> Unit,
     onAction: (Int, String) -> Unit,
     onParticipantClick: (Int) -> Unit,
+    onChatParticipantClick: (Int) -> Unit,
     onReviewRatingChange: (Int) -> Unit,
     onReviewTextChange: (String) -> Unit,
     onSubmitReview: (Int?) -> Unit
@@ -618,6 +654,7 @@ private fun HelpInteractionSection(
                             connection = connection,
                             currentUserId = currentUserId,
                             isActionLoading = state.actionInProgressId == connection.id,
+                            isOpeningChat = isOpeningChat,
                             reviewRating = state.reviewRating,
                             reviewText = state.reviewText,
                             isSubmittingReview = state.isSubmittingReview,
@@ -628,6 +665,7 @@ private fun HelpInteractionSection(
                             onSubmitReview = { onSubmitReview(connection.volunteer.id) },
                             onAction = { action -> onAction(connection.id, action) },
                             onParticipantClick = onParticipantClick,
+                            onChatClick = onChatParticipantClick,
                             onCallClick = { phone ->
                                 val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
                                 context.startActivity(dialIntent)
@@ -691,7 +729,6 @@ private fun HelpInteractionSection(
                             }
                         }
                     }
-
                     HelpSubmitButton(
                         text = "Зв'язатися з волонтером",
                         containerColor = DeepSage,
@@ -721,6 +758,7 @@ private fun HelpConnectionCard(
     connection: HelpConnectionDto,
     currentUserId: Int?,
     isActionLoading: Boolean,
+    isOpeningChat: Boolean,
     reviewRating: Int,
     reviewText: String,
     isSubmittingReview: Boolean,
@@ -731,6 +769,7 @@ private fun HelpConnectionCard(
     onSubmitReview: () -> Unit,
     onAction: (String) -> Unit,
     onParticipantClick: (Int) -> Unit,
+    onChatClick: (Int) -> Unit,
     onCallClick: (String) -> Unit
 ) {
     val normalizedStatus = connection.status.lowercase(Locale.US)
@@ -743,13 +782,11 @@ private fun HelpConnectionCard(
         "cancelled", "canceled" -> "Скасовано"
         else -> connection.status
     }
-
     val statusColor = when (normalizedStatus) {
         "pending" -> RadarOrange
         "accepted", "in_progress", "inprogress", "completed" -> OliveGreen
         else -> DeepSage
     }
-
     val otherPerson = if (currentUserId != null && connection.requester.id == currentUserId) {
         connection.volunteer
     } else {
@@ -788,19 +825,46 @@ private fun HelpConnectionCard(
                         color = DeepSage
                     )
                 }
-
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = statusColor.copy(alpha = 0.15f)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = statusLabel,
-                        fontFamily = Montserrat,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                    OutlinedButton(
+                        onClick = { onChatClick(otherPerson.id) },
+                        enabled = !isOpeningChat,
+                        border = BorderStroke(1.dp, OliveGreen),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Chat,
+                            contentDescription = "Відкрити чат",
+                            tint = OliveGreen,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Чат",
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = OliveGreen
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = statusColor.copy(alpha = 0.15f)
+                    ) {
+                        Text(
+                            text = statusLabel,
+                            fontFamily = Montserrat,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = statusColor,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
 
@@ -858,7 +922,6 @@ private fun HelpConnectionCard(
                         fontSize = 15.sp,
                         color = CharcoalDark
                     )
-
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -885,7 +948,6 @@ private fun HelpConnectionCard(
                             color = CharcoalDark
                         )
                     }
-
                     OutlinedTextField(
                         value = reviewText,
                         onValueChange = onReviewTextChange,
@@ -908,7 +970,6 @@ private fun HelpConnectionCard(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
-
                     if (reviewError != null) {
                         Text(
                             text = reviewError,
@@ -917,7 +978,6 @@ private fun HelpConnectionCard(
                             color = MaterialTheme.colorScheme.error
                         )
                     }
-
                     Button(
                         onClick = onSubmitReview,
                         enabled = !isSubmittingReview,
@@ -975,7 +1035,6 @@ private fun HelpConnectionCard(
                             "cancel" -> Triple("Скасувати", false, true)
                             else -> Triple(action, false, false)
                         }
-
                         ConnectionActionButton(
                             label = label,
                             isPrimary = isPrimary,

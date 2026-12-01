@@ -7,15 +7,9 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import ua.helpradar.app.data.network.api.AnnouncementApiService
-import ua.helpradar.app.data.network.api.AuthApiService
-import ua.helpradar.app.data.network.api.GeocodingApiService
-import ua.helpradar.app.data.network.api.HelpApiService
-import ua.helpradar.app.data.network.api.ProfileApiService
+import ua.helpradar.app.data.network.api.*
 
 object ApiClient {
-    // Якщо запускаєте на Android емуляторі, використовуйте 10.0.2.2 замість localhost,
-    // оскільки localhost всередині емулятора вказує на сам віртуальний телефон.
     private const val BASE_URL = "http://10.0.2.2:3000/"
 
     private val cookieStore = mutableMapOf<String, List<Cookie>>()
@@ -70,7 +64,12 @@ object ApiClient {
     val profileService: ProfileApiService by lazy {
         retrofit.create(ProfileApiService::class.java)
     }
+
     val helpService: HelpApiService by lazy {
         retrofit.create(HelpApiService::class.java)
+    }
+
+    val chatService: ChatApiService by lazy {
+        retrofit.create(ChatApiService::class.java)
     }
 }

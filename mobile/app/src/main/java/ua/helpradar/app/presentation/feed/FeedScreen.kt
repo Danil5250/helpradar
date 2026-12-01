@@ -67,6 +67,7 @@ fun FeedScreen(
     onCreateRequestClick: () -> Unit,
     onProfileClick: () -> Unit,
     onMapClick: () -> Unit = {},
+    onChatClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onAnnouncementClick: (Int) -> Unit = {},
     onEditClick: (AnnouncementItem) -> Unit = {},
@@ -519,6 +520,7 @@ fun FeedScreen(
                             onClick = {
                                 selectedDrawerItem = "Chat"
                                 isDrawerOpen = false
+                                onChatClick()
                             }
                         )
 

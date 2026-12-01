@@ -82,4 +82,8 @@ dependencies {
 
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("org.osmdroid:osmdroid-android:6.1.18")
+
+    // Stream Chat Android SDK (Client + Offline state & WebSockets)
+    implementation("io.getstream:stream-chat-android-client:6.4.3")
+    implementation("io.getstream:stream-chat-android-offline:6.4.3")
 }

@@ -1,5 +1,6 @@
 package ua.helpradar.app.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -9,9 +10,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.repository.AuthRepository
+import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.presentation.auth.ForgotPasswordScreen
 import ua.helpradar.app.presentation.auth.LoginScreen
 import ua.helpradar.app.presentation.auth.RegisterScreen
+import ua.helpradar.app.presentation.chat.ChatListScreen
+import ua.helpradar.app.presentation.chat.ChatRoomScreen
 import ua.helpradar.app.presentation.details.AnnouncementDetailsScreen
 import ua.helpradar.app.presentation.feed.FeedScreen
 import ua.helpradar.app.presentation.map.MapScreen
@@ -31,6 +35,10 @@ fun AppNavHost(
         } else {
             navController.navigate(Screen.PublicProfile.createRoute(targetUserId))
         }
+    }
+
+    val navigateToChatRoom: (String) -> Unit = { channelId ->
+        navController.navigate("chat_room/${Uri.encode(channelId)}")
     }
 
     NavHost(
@@ -107,7 +115,11 @@ fun AppNavHost(
                 onProfileClick = {
                     navController.navigate(Screen.Profile.route)
                 },
+                onChatClick = {
+                    navController.navigate("chat_list")
+                },
                 onSignOutClick = {
+                    ChatRepository.disconnect()
                     AuthRepository().logout()
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }
@@ -173,7 +185,30 @@ fun AppNavHost(
             AnnouncementDetailsScreen(
                 announcementId = id,
                 onNavigateBack = { navController.popBackStack() },
-                onAuthorClick = navigateToUserProfile
+                onAuthorClick = navigateToUserProfile,
+                onOpenChat = navigateToChatRoom
+            )
+        }
+
+        composable("chat_list") {
+            ChatListScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onChannelClick = navigateToChatRoom
+            )
+        }
+
+        composable(
+            route = "chat_room/{channelId}",
+            arguments = listOf(navArgument("channelId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val rawId = backStackEntry.arguments?.getString("channelId") ?: return@composable
+            val channelId = Uri.decode(rawId)
+            ChatRoomScreen(
+                channelId = channelId,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenAnnouncement = { announcementId ->
+                    navController.navigate("announcement_details/$announcementId")
+                }
             )
         }
     }
