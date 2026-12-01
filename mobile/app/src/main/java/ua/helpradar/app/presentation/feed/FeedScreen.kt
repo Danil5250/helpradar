@@ -60,6 +60,7 @@ import ua.helpradar.app.util.ShareUtils.shareAnnouncement
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
+import ua.helpradar.app.data.repository.ChatRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +76,16 @@ fun FeedScreen(
     viewModel: FeedViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val unreadChatCount by ChatRepository.unreadCount.collectAsState()
+    val badgeBlue = Color(0xFF2563EB)
+
+    // Підключаємо Stream-сесію при старті головного екрану, щоб отримувати лічильник непрочитаних у реальному часі
+    LaunchedEffect(SessionManager.currentUserId) {
+        if (SessionManager.isLoggedIn) {
+            ChatRepository().ensureConnected(context)
+        }
+    }
     var isDrawerOpen by remember { mutableStateOf(false) }
     val drawerProgress by animateFloatAsState(
         targetValue = if (isDrawerOpen) 1f else 0f,
@@ -126,11 +137,23 @@ fun FeedScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 IconButton(onClick = { isDrawerOpen = true }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Menu,
-                                        contentDescription = "Меню",
-                                        tint = CharcoalDark
-                                    )
+                                    Box(contentAlignment = Alignment.TopEnd) {
+                                        Icon(
+                                            imageVector = Icons.Default.Menu,
+                                            contentDescription = "Меню",
+                                            tint = CharcoalDark
+                                        )
+                                        if (unreadChatCount > 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .offset(x = 2.dp, y = (-2).dp)
+                                                    .size(9.dp)
+                                                    .clip(CircleShape)
+                                                    .background(badgeBlue)
+                                                    .border(1.5.dp, DesertSand, CircleShape)
+                                            )
+                                        }
+                                    }
                                 }
 
                                 Image(
@@ -517,6 +540,8 @@ fun FeedScreen(
                             icon = Icons.AutoMirrored.Filled.Chat,
                             title = "Чат",
                             isSelected = selectedDrawerItem == "Chat",
+                            badgeCount = unreadChatCount,
+                            badgeColor = badgeBlue,
                             onClick = {
                                 selectedDrawerItem = "Chat"
                                 isDrawerOpen = false
@@ -611,6 +636,8 @@ private fun DrawerItem(
     icon: ImageVector,
     title: String,
     isSelected: Boolean,
+    badgeCount: Int = 0,
+    badgeColor: Color = Color(0xFF2563EB),
     onClick: () -> Unit
 ) {
     NavigationDrawerItem(
@@ -629,6 +656,23 @@ private fun DrawerItem(
                 color = if (isSelected) Color.White else CharcoalDark
             )
         },
+        badge = if (badgeCount > 0) {
+            {
+                Surface(
+                    shape = CircleShape,
+                    color = badgeColor
+                ) {
+                    Text(
+                        text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        } else null,
         selected = isSelected,
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),

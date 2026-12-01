@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LocationOn
@@ -80,13 +81,13 @@ fun ChatRoomScreen(
     var isUploadingAttachment by remember { mutableStateOf(false) }
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
     var showMenu by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val currentStreamUserId = SessionManager.currentUserId?.let { "user-$it" }
     val cleanChannelId = remember(channelId) {
         ChatRepository.stripChannelPrefix(channelId)
     }
 
-    // Завантаження історії повідомлень та контексту діалогу
     LaunchedEffect(cleanChannelId) {
         isLoading = true
         errorMessage = null
@@ -106,7 +107,6 @@ fun ChatRoomScreen(
                 var resolvedAvatar = otherMemberUser?.image?.takeIf { it.isNotBlank() }
                     ?: otherMsgUser?.image?.takeIf { it.isNotBlank() }
 
-                // Підтягуємо ім'я (якщо порожнє) та аватарку співрозмовника з публічного профілю
                 val parts = cleanChannelId.split("-")
                 val myId = SessionManager.currentUserId
                 val partnerNumericId = parts.takeLast(2)
@@ -146,14 +146,12 @@ fun ChatRoomScreen(
         }
     }
 
-    // Автоскрол до останнього повідомлення
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.lastIndex)
         }
     }
 
-    // Real-time підписка на вхідні повідомлення в поточному каналі
     DisposableEffect(cleanChannelId) {
         var sub: Disposable? = null
         if (ChatClient.isInitialized) {
@@ -167,6 +165,7 @@ fun ChatRoomScreen(
                     coroutineScope.launch(Dispatchers.IO) {
                         try {
                             channelClient.markRead().execute()
+                            ChatRepository.refreshUnreadCountFromServer()
                         } catch (_: Exception) {
                         }
                     }
@@ -178,7 +177,6 @@ fun ChatRoomScreen(
         }
     }
 
-    // Вибір фото або документа (PDF / зображення)
     val attachmentPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -202,7 +200,6 @@ fun ChatRoomScreen(
         }
     }
 
-    // Повноекранний перегляд зображення з повідомлення
     fullScreenImageUrl?.let { imgUrl ->
         Dialog(
             onDismissRequest = { fullScreenImageUrl = null },
@@ -234,6 +231,50 @@ fun ChatRoomScreen(
                 }
             }
         }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = {
+                Text("Видалити чат?", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    "Діалог та історію повідомлень буде видалено лише у вас. У співрозмовника чат залишиться.",
+                    fontFamily = Montserrat,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        coroutineScope.launch {
+                            when (val res = repository.hideChannelForMe(cleanChannelId)) {
+                                is Resource.Success -> {
+                                    Toast.makeText(context, "Чат видалено у вас", Toast.LENGTH_SHORT).show()
+                                    onNavigateBack()
+                                }
+                                is Resource.Error -> {
+                                    Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Видалити", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Скасувати", color = CharcoalDark)
+                }
+            },
+            containerColor = DesertSand,
+            shape = RoundedCornerShape(14.dp)
+        )
     }
 
     val isBlocked = channelContext?.blockedByMe == true || channelContext?.blockedByPartner == true
@@ -325,15 +366,15 @@ fun ChatRoomScreen(
                             }
                         }
 
-                        if (channelContext != null) {
-                            Box {
-                                IconButton(onClick = { showMenu = true }) {
-                                    Icon(Icons.Default.MoreVert, contentDescription = "Меню", tint = CharcoalDark)
-                                }
-                                DropdownMenu(
-                                    expanded = showMenu,
-                                    onDismissRequest = { showMenu = false }
-                                ) {
+                        Box {
+                            IconButton(onClick = { showMenu = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "Меню", tint = CharcoalDark)
+                            }
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false }
+                            ) {
+                                if (channelContext != null) {
                                     val blockedByMe = channelContext?.blockedByMe == true
                                     DropdownMenuItem(
                                         text = {
@@ -369,11 +410,31 @@ fun ChatRoomScreen(
                                         }
                                     )
                                 }
+
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Видалити чат у себе",
+                                            fontFamily = Montserrat,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.DeleteOutline,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    },
+                                    onClick = {
+                                        showMenu = false
+                                        showDeleteConfirm = true
+                                    }
+                                )
                             }
                         }
                     }
 
-                    // Плашка контексту (перехід до оголошення та точні координати для підтвердженого волонтера)
                     channelContext?.let { ctx ->
                         Surface(
                             color = SelectedRoleBg.copy(alpha = 0.9f),

@@ -5,13 +5,27 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.models.QueryChannelRequest
+import io.getstream.chat.android.client.events.ChatEvent
+import io.getstream.chat.android.client.events.ConnectedEvent
+import io.getstream.chat.android.client.events.MarkAllReadEvent
+import io.getstream.chat.android.client.events.MessageReadEvent
+import io.getstream.chat.android.client.events.NewMessageEvent
+import io.getstream.chat.android.client.events.NotificationMarkReadEvent
+import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.logger.ChatLogLevel
+import io.getstream.chat.android.client.utils.observable.Disposable
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.offline.plugin.factory.StreamOfflinePluginFactory
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -28,16 +42,24 @@ class ChatRepository(
 ) {
     companion object {
         private val connectMutex = Mutex()
+        private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private var initializedApiKey: String? = null
         private var connectedUserId: String? = null
         private var tokenExpiresAtMs: Long = 0L
+        private var globalEventSub: Disposable? = null
+
         const val CHANNEL_TYPE = "helpradar"
+
+        private val _unreadCount = MutableStateFlow(0)
+        val unreadCount: StateFlow<Int> = _unreadCount.asStateFlow()
 
         fun stripChannelPrefix(rawId: String): String =
             rawId.removePrefix("helpradar:").removePrefix("messaging:")
 
         fun disconnect() {
             try {
+                globalEventSub?.dispose()
+                globalEventSub = null
                 if (ChatClient.isInitialized) {
                     ChatClient.instance().disconnect(flushPersistence = true).execute()
                 }
@@ -45,6 +67,62 @@ class ChatRepository(
             }
             connectedUserId = null
             tokenExpiresAtMs = 0L
+            _unreadCount.value = 0
+        }
+
+        private fun attachGlobalUnreadListener(client: ChatClient) {
+            globalEventSub?.dispose()
+            globalEventSub = client.subscribe { event: ChatEvent ->
+                when (event) {
+                    is ConnectedEvent -> {
+                        _unreadCount.value = event.me.totalUnreadCount
+                    }
+                    is NotificationMessageNewEvent -> {
+                        _unreadCount.value = event.totalUnreadCount
+                    }
+                    is NotificationMarkReadEvent -> {
+                        _unreadCount.value = event.totalUnreadCount
+                    }
+                    is MarkAllReadEvent -> {
+                        _unreadCount.value = 0
+                    }
+                    is NewMessageEvent, is MessageReadEvent -> {
+                        refreshUnreadCountFromServer(client)
+                    }
+                    else -> {}
+                }
+            }
+        }
+
+        fun refreshUnreadCountFromServer(client: ChatClient? = if (ChatClient.isInitialized) ChatClient.instance() else null) {
+            val activeClient = client ?: return
+            repoScope.launch {
+                try {
+                    val listResp = ApiClient.chatService.getChannels(unread = "true")
+                    if (listResp.isSuccessful) {
+                        val ids = listResp.body()?.ids.orEmpty().map { stripChannelPrefix(it) }
+                        if (ids.isEmpty()) {
+                            _unreadCount.value = 0
+                            return@launch
+                        }
+                        val myId = activeClient.getCurrentUser()?.id
+                        var total = 0
+                        for (id in ids) {
+                            val req = QueryChannelRequest().withState().withMessages(1)
+                            val res = activeClient.channel(CHANNEL_TYPE, id).query(req).execute()
+                            if (res.isSuccess) {
+                                val ch = res.getOrThrow()
+                                @Suppress("DEPRECATION")
+                                val count = ch.read.firstOrNull { it.user.id == myId }?.unreadMessages
+                                    ?: ch.unreadCount
+                                total += if (count > 0) count else 1
+                            }
+                        }
+                        _unreadCount.value = total
+                    }
+                } catch (_: Exception) {
+                }
+            }
         }
     }
 
@@ -95,6 +173,8 @@ class ChatRepository(
                     val alreadyConnectedId = client.getCurrentUser()?.id
                     if (alreadyConnectedId == session.userId && now < tokenExpiresAtMs - 60_000L) {
                         connectedUserId = session.userId
+                        attachGlobalUnreadListener(client)
+                        refreshUnreadCountFromServer(client)
                         return@withContext Resource.Success(client)
                     }
 
@@ -110,6 +190,9 @@ class ChatRepository(
                     if (connectResult.isSuccess) {
                         connectedUserId = session.userId
                         tokenExpiresAtMs = System.currentTimeMillis() + 50 * 60_000L
+                        _unreadCount.value = connectResult.getOrNull()?.user?.totalUnreadCount ?: 0
+                        attachGlobalUnreadListener(client)
+                        refreshUnreadCountFromServer(client)
                         Resource.Success(client)
                     } else {
                         Resource.Error(
@@ -123,9 +206,6 @@ class ChatRepository(
             }
         }
 
-    /**
-     * Відкриває або створює діалог за оголошенням або збором (POST /api/chat/channels).
-     */
     suspend fun openDialogue(
         announcementId: Int? = null,
         gatheringId: Int? = null,
@@ -156,9 +236,6 @@ class ChatRepository(
         }
     }
 
-    /**
-     * Завантажує список каналів користувача з бекенду та деталі каналів зі Stream.
-     */
     suspend fun loadChannels(
         context: Context,
         query: String? = null,
@@ -184,10 +261,13 @@ class ChatRepository(
                 )
             }
             if (ids.isEmpty()) {
+                if (unreadOnly) _unreadCount.value = 0
                 return Resource.Success(emptyList())
             }
 
             withContext(Dispatchers.IO) {
+                val myId = client.getCurrentUser()?.id
+                var totalUnread = 0
                 val loaded = ids.mapNotNull { id ->
                     try {
                         val req = QueryChannelRequest()
@@ -196,15 +276,56 @@ class ChatRepository(
                             .withMembers(10, 0)
                             .withMessages(5)
                         val res = client.channel(CHANNEL_TYPE, id).query(req).execute()
-                        if (res.isSuccess) res.getOrNull() else null
+                        if (res.isSuccess) {
+                            val ch = res.getOrThrow()
+                            if (ch.hidden == true) {
+                                null
+                            } else {
+                                @Suppress("DEPRECATION")
+                                val count = ch.read.firstOrNull { it.user.id == myId }?.unreadMessages
+                                    ?: ch.unreadCount
+                                totalUnread += count
+                                ch
+                            }
+                        } else null
                     } catch (_: Exception) {
                         null
                     }
+                }
+                if (query.isNullOrBlank()) {
+                    _unreadCount.value = totalUnread
                 }
                 Resource.Success(loaded)
             }
         } catch (_: Exception) {
             Resource.Error("Помилка завантаження діалогів")
+        }
+    }
+
+    /**
+     * Видаляє (приховує) діалог лише для поточного користувача.
+     * У співрозмовника діалог та історія повідомлень залишаються.
+     */
+    suspend fun hideChannelForMe(channelId: String): Resource<Unit> {
+        if (!ChatClient.isInitialized) return Resource.Error("Чат не підключено")
+        val cleanChannelId = stripChannelPrefix(channelId)
+        return withContext(Dispatchers.IO) {
+            try {
+                val channelClient = ChatClient.instance().channel(CHANNEL_TYPE, cleanChannelId)
+                try {
+                    channelClient.markRead().execute()
+                } catch (_: Exception) {
+                }
+                val res = channelClient.hide(clearHistory = true).execute()
+                if (res.isSuccess) {
+                    refreshUnreadCountFromServer()
+                    Resource.Success(Unit)
+                } else {
+                    Resource.Error(res.errorOrNull()?.message ?: "Не вдалося видалити чат")
+                }
+            } catch (e: Exception) {
+                Resource.Error("Помилка видалення чату: ${e.localizedMessage ?: ""}")
+            }
         }
     }
 
@@ -275,6 +396,7 @@ class ChatRepository(
                 val res = channelClient.query(queryReq).execute()
                 if (res.isSuccess) {
                     channelClient.markRead().execute()
+                    refreshUnreadCountFromServer(client)
                     Resource.Success(res.getOrThrow())
                 } else {
                     Resource.Error(
