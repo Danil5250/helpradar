@@ -57,6 +57,7 @@ import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import ua.helpradar.app.ui.theme.*
 import java.util.Locale
+import ua.helpradar.app.util.CategoryLocalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -240,7 +241,7 @@ fun CreateRequestScreen(
                 onExpandedChange = { isCategoryDropdownExpanded = !isCategoryDropdownExpanded }
             ) {
                 OutlinedTextField(
-                    value = state.selectedCategory?.name ?: "",
+                    value = state.selectedCategory?.let { CategoryLocalization.localize(it.name, it.id) } ?: "",
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Категорія допомоги *") },
@@ -266,7 +267,7 @@ fun CreateRequestScreen(
                 ) {
                     state.categories.forEach { category ->
                         DropdownMenuItem(
-                            text = { Text(category.name) },
+                            text = { Text(CategoryLocalization.localize(category.name, category.id)) },
                             onClick = {
                                 viewModel.onCategorySelect(category)
                                 isCategoryDropdownExpanded = false
