@@ -47,6 +47,7 @@ import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.MapNavigationUtils
 import java.util.Locale
+import ua.helpradar.app.util.CategoryLocalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -279,7 +280,7 @@ fun AnnouncementDetailsScreen(
                                 color = DeepSage.copy(alpha = 0.12f)
                             ) {
                                 Text(
-                                    text = item.category.name,
+                                    text = CategoryLocalization.localize(item.category.name, item.category.id),
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
@@ -429,7 +430,7 @@ fun AnnouncementDetailsScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        if (authorRating != null) {
+                                        if (isOffer && authorRating != null) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Icon(
                                                     imageVector = Icons.Default.Star,
@@ -540,7 +541,10 @@ fun AnnouncementDetailsScreen(
                                 onClick = {
                                     val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND
-                                        putExtra(Intent.EXTRA_TEXT, "HelpRadar: ${item.title}\nКатегорія: ${item.category.name}\nМісце: ${resolvedAddress ?: ""}\nДолучайтеся до взаємодопомоги!")
+                                        putExtra(
+                                            Intent.EXTRA_TEXT,
+                                            "HelpRadar: ${item.title}\nКатегорія: ${CategoryLocalization.localize(item.category.name, item.category.id)}\nМісце: ${resolvedAddress ?: ""}\nДолучайтеся до взаємодопомоги!"
+                                        )
                                         type = "text/plain"
                                     }
                                     context.startActivity(Intent.createChooser(sendIntent, "Поділитися оголошенням"))

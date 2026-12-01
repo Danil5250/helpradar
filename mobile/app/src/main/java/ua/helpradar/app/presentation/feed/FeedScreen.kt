@@ -61,6 +61,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import ua.helpradar.app.data.repository.ChatRepository
+import ua.helpradar.app.util.CategoryLocalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -325,7 +326,13 @@ fun FeedScreen(
                         FilterChip(
                             selected = isSelected,
                             onClick = { viewModel.onCategorySelect(category.name) },
-                            label = { Text(category.name, fontFamily = Montserrat, fontSize = 13.sp) },
+                            label = {
+                                Text(
+                                    text = CategoryLocalization.localize(category.name, category.id),
+                                    fontFamily = Montserrat,
+                                    fontSize = 13.sp
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = OliveGreen,
                                 selectedLabelColor = Color.White,
@@ -847,7 +854,7 @@ fun AnnouncementCard(
                         color = DeepSage.copy(alpha = 0.12f)
                     ) {
                         Text(
-                            text = item.categoryName,
+                            text = CategoryLocalization.localize(item.categoryName),
                             fontFamily = Montserrat,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -1005,20 +1012,22 @@ fun AnnouncementCard(
                         fontWeight = FontWeight.Medium,
                         color = if (item.authorId != null) OliveGreen else CharcoalDark
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        tint = RadarOrange,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = String.format(Locale.US, "%.1f", authorRating),
-                        fontFamily = Montserrat,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = CharcoalDark
-                    )
+                    if (isOffer) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = null,
+                            tint = RadarOrange,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = String.format(Locale.US, "%.1f", authorRating),
+                            fontFamily = Montserrat,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CharcoalDark
+                        )
+                    }
                 }
             }
 

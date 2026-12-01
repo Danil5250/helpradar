@@ -85,6 +85,7 @@ import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.tan
+import ua.helpradar.app.util.CategoryLocalization
 
 private data class AnnouncementCluster(
     val center: GeoPoint,
@@ -973,7 +974,7 @@ private fun MapAnnouncementPopupCard(
                         color = DeepSage.copy(alpha = 0.12f)
                     ) {
                         Text(
-                            text = item.categoryName,
+                            text = CategoryLocalization.localize(item.categoryName),
                             fontFamily = Montserrat,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,

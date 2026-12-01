@@ -63,23 +63,21 @@ class AuthRepository(
     suspend fun forgotPassword(email: String): Resource<String> {
         return try {
             val response = api.forgotPassword(ForgotPasswordRequest(email = email))
-            val body = response.body()
-
             if (response.isSuccessful) {
-                val message = body?.message
-                    ?: "Якщо ця пошта зареєстрована, ми надіслали інструкції для відновлення пароля."
-                Resource.Success(message)
+                Resource.Success(
+                    "Якщо ця пошта зареєстрована, ми надіслали інструкції для відновлення пароля."
+                )
             } else {
                 val errorMsg = when (response.code()) {
                     400 -> "Введіть дійсну адресу електронної пошти."
                     429 -> "Забагато спроб відновлення. Спробуйте пізніше."
                     503 -> "Поштовий сервіс тимчасово недоступний. Спробуйте через кілька хвилин."
-                    else -> "Помилка надсилання запиту (${response.code()})"
+                    else -> "Помилка надсилання запиту (${response.code()}). Спробуйте пізніше."
                 }
                 Resource.Error(errorMsg, response.code())
             }
         } catch (_: Exception) {
-            Resource.Error("Немає зв'язку з сервером")
+            Resource.Error("Немає зв'язку з сервером. Перевірте підключення до інтернету.")
         }
     }
     fun logout() {
