@@ -13,16 +13,15 @@ class AuthRepository(
 ) {
     suspend fun login(email: String, password: String): Resource<String> {
         return try {
+            ChatRepository.disconnect()
             val response = api.login(LoginRequest(email, password))
             val body = response.body()
             if (response.isSuccessful && body != null) {
-                // Зберігаємо сесію та роль увійшовшого користувача
                 body.user?.let { user ->
                     SessionManager.currentUserRole = user.role
                     SessionManager.currentUserName = "${user.firstName} ${user.lastName}".trim()
                     SessionManager.currentUserId = user.id
                 }
-
                 val token = body.token.orEmpty()
                 Resource.Success(token)
             } else {
@@ -84,6 +83,7 @@ class AuthRepository(
         }
     }
     fun logout() {
+        ChatRepository.disconnect()
         SessionManager.clear()
         ApiClient.clearCookies()
     }

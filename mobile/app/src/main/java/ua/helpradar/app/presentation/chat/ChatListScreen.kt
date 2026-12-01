@@ -1,0 +1,489 @@
+package ua.helpradar.app.presentation.chat
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.getstream.chat.android.client.ChatClient
+import io.getstream.chat.android.client.events.NewMessageEvent
+import io.getstream.chat.android.client.events.NotificationMessageNewEvent
+import io.getstream.chat.android.client.utils.observable.Disposable
+import io.getstream.chat.android.models.Channel
+import kotlinx.coroutines.launch
+import ua.helpradar.app.data.local.SessionManager
+import ua.helpradar.app.data.network.ApiClient
+import ua.helpradar.app.data.network.Resource
+import ua.helpradar.app.data.repository.ChatRepository
+import ua.helpradar.app.ui.theme.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.SubcomposeAsyncImage
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChatListScreen(
+    onNavigateBack: () -> Unit,
+    onChannelClick: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
+    val repository = remember { ChatRepository() }
+
+    var channels by remember { mutableStateOf<List<Channel>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    var unreadOnly by remember { mutableStateOf(false) }
+
+    fun reloadChannels() {
+        coroutineScope.launch {
+            isLoading = channels.isEmpty()
+            errorMessage = null
+            when (val res = repository.loadChannels(context, searchQuery, unreadOnly)) {
+                is Resource.Success -> {
+                    channels = res.data
+                    isLoading = false
+                }
+                is Resource.Error -> {
+                    errorMessage = res.message
+                    isLoading = false
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(searchQuery, unreadOnly) {
+        reloadChannels()
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        var isFirstResume = true
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (isFirstResume) {
+                    isFirstResume = false
+                } else {
+                    reloadChannels()
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        var eventSubscription: Disposable? = null
+        if (ChatClient.isInitialized) {
+            eventSubscription = ChatClient.instance().subscribe { event ->
+                if (event is NewMessageEvent || event is NotificationMessageNewEvent) {
+                    reloadChannels()
+                }
+            }
+        }
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            eventSubscription?.dispose()
+        }
+    }
+
+    Scaffold(
+        containerColor = DesertSand,
+        topBar = {
+            Surface(color = DesertSand, shadowElevation = 0.dp) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Назад",
+                                tint = CharcoalDark
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Повідомлення",
+                            fontFamily = KharkivTone,
+                            fontSize = 18.sp,
+                            color = CharcoalDark
+                        )
+                    }
+                    HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = {
+                    Text(
+                        text = "Пошук діалогу або учасника...",
+                        fontFamily = Montserrat,
+                        fontSize = 13.sp,
+                        color = PlaceholderSage
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.Default.Search, contentDescription = null, tint = DeepSage)
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Очистити", tint = CharcoalDark)
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedBorderColor = OliveGreen,
+                    unfocusedBorderColor = BorderSand
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !unreadOnly,
+                    onClick = { unreadOnly = false },
+                    label = { Text("Усі чати", fontFamily = Montserrat, fontSize = 12.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = OliveGreen,
+                        selectedLabelColor = Color.White,
+                        containerColor = Color.White
+                    )
+                )
+                FilterChip(
+                    selected = unreadOnly,
+                    onClick = { unreadOnly = true },
+                    label = { Text("Непрочитані", fontFamily = Montserrat, fontSize = 12.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = OliveGreen,
+                        selectedLabelColor = Color.White,
+                        containerColor = Color.White
+                    )
+                )
+            }
+
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    isLoading -> {
+                        CircularProgressIndicator(
+                            color = OliveGreen,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
+                    errorMessage != null -> {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = errorMessage ?: "Помилка завантаження",
+                                fontFamily = Montserrat,
+                                fontSize = 14.sp,
+                                color = CharcoalDark
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Button(
+                                onClick = { reloadChannels() },
+                                colors = ButtonDefaults.buttonColors(containerColor = OliveGreen)
+                            ) {
+                                Text("Повторити", color = Color.White)
+                            }
+                        }
+                    }
+                    channels.isEmpty() -> {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Chat,
+                                contentDescription = null,
+                                tint = DeepSage,
+                                modifier = Modifier.size(44.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = if (unreadOnly) "Немає непрочитаних повідомлень" else "У вас поки немає активних діалогів",
+                                fontFamily = KharkivTone,
+                                fontSize = 16.sp,
+                                color = CharcoalDark
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Відгукніться на оголошення або відкрийте чат із картки допомоги.",
+                                fontFamily = Montserrat,
+                                fontSize = 13.sp,
+                                color = DeepSage
+                            )
+                        }
+                    }
+                    else -> {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 16.dp)
+                        ) {
+                            items(channels, key = { it.id }) { channel ->
+                                ChatChannelCard(
+                                    channel = channel,
+                                    onClick = { onChannelClick(channel.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatChannelCard(
+    channel: Channel,
+    onClick: () -> Unit
+) {
+    val currentStreamUserId = SessionManager.currentUserId?.let { "user-$it" }
+    val otherMember = channel.members.firstOrNull { it.user.id != currentStreamUserId }?.user
+    val otherMsgUser = channel.messages.firstOrNull { it.user.id != currentStreamUserId }?.user
+
+    val initialResolvedName = otherMember?.name?.takeIf { it.isNotBlank() }
+        ?: otherMsgUser?.name?.takeIf { it.isNotBlank() }
+        ?: channel.name.takeIf { it.isNotBlank() }
+
+    val initialStreamAvatar = otherMember?.image?.takeIf { it.isNotBlank() }
+        ?: otherMsgUser?.image?.takeIf { it.isNotBlank() }
+
+    var partnerName by remember(channel.id, initialResolvedName) {
+        mutableStateOf(initialResolvedName)
+    }
+    var partnerAvatarUrl by remember(channel.id, initialStreamAvatar) {
+        mutableStateOf(initialStreamAvatar)
+    }
+
+    @Suppress("DEPRECATION")
+    val unreadCount = remember(channel.read, channel.unreadCount, currentStreamUserId) {
+        val readStateCount = channel.read
+            .firstOrNull { it.user.id == currentStreamUserId }
+            ?.unreadMessages
+        readStateCount ?: channel.unreadCount
+    }
+
+    // Підтягуємо ім'я (якщо порожнє) та аватарку співрозмовника з публічного профілю
+    LaunchedEffect(channel.id) {
+        val parts = channel.id.removePrefix("messaging:").split("-")
+        val myId = SessionManager.currentUserId
+        val partnerNumericId = parts.takeLast(2)
+            .mapNotNull { it.toIntOrNull() }
+            .firstOrNull { it != myId }
+        if (partnerNumericId != null && (partnerName == null || partnerAvatarUrl == null)) {
+            try {
+                val profResp = ApiClient.profileService.getPublicProfile(partnerNumericId)
+                if (profResp.isSuccessful) {
+                    val profile = profResp.body()
+                    if (partnerName == null) {
+                        profile?.name?.takeIf { it.isNotBlank() }?.let { partnerName = it }
+                    }
+                    val rawAvatar = profile?.avatarUrl?.trim()
+                    if (!rawAvatar.isNullOrBlank() && !rawAvatar.contains("default")) {
+                        partnerAvatarUrl = if (rawAvatar.startsWith("http")) {
+                            rawAvatar
+                        } else {
+                            "http://10.0.2.2:3000$rawAvatar"
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    val displayName = partnerName ?: "Співрозмовник"
+    val initial = displayName.trim().take(1).uppercase().ifEmpty { "U" }
+
+    val lastMsg = channel.messages.lastOrNull()
+    val lastText = when {
+        lastMsg == null -> "Діалог створено"
+        lastMsg.text.isNotBlank() -> lastMsg.text
+        lastMsg.attachments.isNotEmpty() -> "📎 Вкладення (${lastMsg.attachments.size})"
+        else -> "Повідомлення"
+    }
+
+    val timeLabel = remember(lastMsg?.createdAt, channel.lastMessageAt) {
+        val date: Date? = lastMsg?.createdAt ?: channel.lastMessageAt
+        if (date != null) {
+            SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
+        } else ""
+    }
+
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(
+            width = if (unreadCount > 0) 1.5.dp else 1.dp,
+            color = if (unreadCount > 0) OliveGreen else BorderSand
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!partnerAvatarUrl.isNullOrBlank()) {
+                SubcomposeAsyncImage(
+                    model = partnerAvatarUrl,
+                    contentDescription = "Аватар $displayName",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape),
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(TacticalOlive.copy(alpha = 0.5f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = initial,
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                color = CharcoalDark
+                            )
+                        }
+                    }
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(TacticalOlive.copy(alpha = 0.5f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = initial,
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = CharcoalDark
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = displayName,
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = CharcoalDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (timeLabel.isNotEmpty()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = timeLabel,
+                            fontFamily = Montserrat,
+                            fontSize = 11.sp,
+                            color = if (unreadCount > 0) OliveGreen else DeepSage,
+                            fontWeight = if (unreadCount > 0) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = lastText,
+                        fontFamily = Montserrat,
+                        fontSize = 13.sp,
+                        fontWeight = if (unreadCount > 0) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (unreadCount > 0) CharcoalDark else CharcoalDark.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    if (unreadCount > 0) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = RadarOrange
+                        ) {
+                            Text(
+                                text = if (unreadCount > 99) "99+" else unreadCount.toString(),
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
