@@ -1,5 +1,6 @@
 package ua.helpradar.app.presentation.chat
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.SubcomposeAsyncImage
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.events.NotificationMessageNewEvent
@@ -41,8 +45,6 @@ import ua.helpradar.app.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.SubcomposeAsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +62,7 @@ fun ChatListScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var unreadOnly by remember { mutableStateOf(false) }
+    var channelToDelete by remember { mutableStateOf<Channel?>(null) }
 
     fun reloadChannels() {
         coroutineScope.launch {
@@ -108,6 +111,51 @@ fun ChatListScreen(
             lifecycleOwner.lifecycle.removeObserver(observer)
             eventSubscription?.dispose()
         }
+    }
+
+    channelToDelete?.let { targetChannel ->
+        AlertDialog(
+            onDismissRequest = { channelToDelete = null },
+            title = {
+                Text("Видалити чат?", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    "Діалог та історію повідомлень буде видалено лише у вас. У співрозмовника чат залишиться.",
+                    fontFamily = Montserrat,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val idToRemove = targetChannel.id
+                        channelToDelete = null
+                        coroutineScope.launch {
+                            when (val res = repository.hideChannelForMe(idToRemove)) {
+                                is Resource.Success -> {
+                                    channels = channels.filterNot { it.id == idToRemove }
+                                    Toast.makeText(context, "Чат видалено у вас", Toast.LENGTH_SHORT).show()
+                                }
+                                is Resource.Error -> {
+                                    Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Видалити", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { channelToDelete = null }) {
+                    Text("Скасувати", color = CharcoalDark)
+                }
+            },
+            containerColor = DesertSand,
+            shape = RoundedCornerShape(14.dp)
+        )
     }
 
     Scaffold(
@@ -271,7 +319,9 @@ fun ChatListScreen(
                             items(channels, key = { it.id }) { channel ->
                                 ChatChannelCard(
                                     channel = channel,
-                                    onClick = { onChannelClick(channel.id) }
+                                    repository = repository,
+                                    onClick = { onChannelClick(channel.id) },
+                                    onDeleteClick = { channelToDelete = channel }
                                 )
                             }
                         }
@@ -285,7 +335,9 @@ fun ChatListScreen(
 @Composable
 private fun ChatChannelCard(
     channel: Channel,
-    onClick: () -> Unit
+    repository: ChatRepository,
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     val currentStreamUserId = SessionManager.currentUserId?.let { "user-$it" }
     val otherMember = channel.members.firstOrNull { it.user.id != currentStreamUserId }?.user
@@ -298,11 +350,24 @@ private fun ChatChannelCard(
     val initialStreamAvatar = otherMember?.image?.takeIf { it.isNotBlank() }
         ?: otherMsgUser?.image?.takeIf { it.isNotBlank() }
 
+    val initialSubjectLabel = remember(channel.id, channel.extraData) {
+        val rawTitle = channel.extraData["subject_title"]?.toString()?.trim().orEmpty()
+        val rawType = channel.extraData["subject_type"]?.toString()?.trim().orEmpty()
+        if (rawTitle.isNotEmpty()) {
+            if (rawType == "gathering") "Збір: $rawTitle" else "Оголошення: $rawTitle"
+        } else {
+            null
+        }
+    }
+
     var partnerName by remember(channel.id, initialResolvedName) {
         mutableStateOf(initialResolvedName)
     }
     var partnerAvatarUrl by remember(channel.id, initialStreamAvatar) {
         mutableStateOf(initialStreamAvatar)
+    }
+    var subjectLabel by remember(channel.id, initialSubjectLabel) {
+        mutableStateOf(initialSubjectLabel)
     }
 
     @Suppress("DEPRECATION")
@@ -313,9 +378,9 @@ private fun ChatChannelCard(
         readStateCount ?: channel.unreadCount
     }
 
-    // Підтягуємо ім'я (якщо порожнє) та аватарку співрозмовника з публічного профілю
     LaunchedEffect(channel.id) {
-        val parts = channel.id.removePrefix("messaging:").split("-")
+        val cleanId = ChatRepository.stripChannelPrefix(channel.id)
+        val parts = cleanId.split("-")
         val myId = SessionManager.currentUserId
         val partnerNumericId = parts.takeLast(2)
             .mapNotNull { it.toIntOrNull() }
@@ -338,6 +403,20 @@ private fun ChatChannelCard(
                     }
                 }
             } catch (_: Exception) {
+            }
+        }
+
+        if (subjectLabel == null) {
+            val ctxRes = repository.getChannelContext(cleanId)
+            if (ctxRes is Resource.Success) {
+                val ctx = ctxRes.data
+                if (ctx.title.isNotBlank()) {
+                    subjectLabel = if (ctx.type == "gathering") {
+                        "Збір: ${ctx.title}"
+                    } else {
+                        "Оголошення: ${ctx.title}"
+                    }
+                }
             }
         }
     }
@@ -449,6 +528,25 @@ private fun ChatChannelCard(
                     }
                 }
 
+                subjectLabel?.let { label ->
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = SelectedRoleBg.copy(alpha = 0.85f)
+                    ) {
+                        Text(
+                            text = label,
+                            fontFamily = Montserrat,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = OliveGreen,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Row(
@@ -481,6 +579,19 @@ private fun ChatChannelCard(
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                             )
                         }
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+                    IconButton(
+                        onClick = onDeleteClick,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Видалити чат у себе",
+                            tint = DeepSage,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
