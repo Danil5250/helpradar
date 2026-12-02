@@ -5,10 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -58,27 +61,59 @@ fun RegisterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            // Верхній рядок з кнопкою "← Назад" як у макеті Figma
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onNavigateToLogin() }
+                        .padding(vertical = 6.dp, horizontal = 4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Назад",
+                        tint = CharcoalDark,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Назад",
+                        fontFamily = Montserrat,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = CharcoalDark
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
 
             Image(
-                painter = painterResource(id = R.drawable.helpradar_logo),
+                painter = painterResource(id = R.drawable.logo_radar),
                 contentDescription = "HelpRadar Logo",
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(14.dp))
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
                 text = "Приєднуйтесь до HelpRadar",
                 fontFamily = KharkivTone,
                 fontSize = 24.sp,
-                fontWeight = FontWeight.Normal,
+                lineHeight = 32.sp,
+                fontWeight = FontWeight.Bold,
                 color = CharcoalDark,
                 textAlign = TextAlign.Center
             )
@@ -89,12 +124,13 @@ fun RegisterScreen(
                 text = "Створіть обліковий запис для надання або отримання допомоги",
                 fontFamily = Montserrat,
                 fontSize = 14.sp,
+                lineHeight = 20.sp,
                 color = DeepSage,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp)
+                modifier = Modifier.padding(horizontal = 16.dp)
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             // Поле 1: Ім'я
             CustomLabel("Ім'я *")
@@ -192,7 +228,7 @@ fun RegisterScreen(
                         focusedContainerColor = Color.White.copy(alpha = 0.8f),
                         unfocusedContainerColor = Color.White.copy(alpha = 0.8f),
                         focusedBorderColor = if (state.regionError != null) MaterialTheme.colorScheme.error else OliveGreen,
-                        unfocusedBorderColor = if (state.regionError != null) MaterialTheme.colorScheme.error else BorderSand,
+                        unfocusedBorderColor = if (state.regionError != null) MaterialTheme.colorScheme.error else DeepSage.copy(alpha = 0.6f),
                         focusedTextColor = CharcoalDark,
                         unfocusedTextColor = CharcoalDark
                     ),
@@ -218,7 +254,7 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Поле 7: Місто (Dropdown, залежить від обраної області)
+            // Поле 7: Місто (Dropdown)
             CustomLabel("Місто або населений пункт *")
             ExposedDropdownMenuBox(
                 expanded = isCityDropdownExpanded && state.availableCities.isNotEmpty(),
@@ -260,9 +296,9 @@ fun RegisterScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = Color.White.copy(alpha = 0.8f),
                         unfocusedContainerColor = Color.White.copy(alpha = 0.8f),
-                        disabledContainerColor = Color.White.copy(alpha = 0.4f),
+                        disabledContainerColor = Color.White.copy(alpha = 0.5f),
                         focusedBorderColor = if (state.cityError != null) MaterialTheme.colorScheme.error else OliveGreen,
-                        unfocusedBorderColor = if (state.cityError != null) MaterialTheme.colorScheme.error else BorderSand,
+                        unfocusedBorderColor = if (state.cityError != null) MaterialTheme.colorScheme.error else DeepSage.copy(alpha = 0.6f),
                         focusedTextColor = CharcoalDark,
                         unfocusedTextColor = CharcoalDark,
                         disabledTextColor = Color.Gray
@@ -300,7 +336,7 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Блок вибору ролі "Я хочу..."
+            // Блок вибору ролі "Я хочу... *"
             CustomLabel("Я хочу... *")
             Row(
                 modifier = Modifier
@@ -356,10 +392,12 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Чекбокси
+            // Чекбокси (тексти як у Figma)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { viewModel.onTermsChange(!state.agreedToTerms) }
             ) {
                 Checkbox(
                     checked = state.agreedToTerms,
@@ -367,16 +405,18 @@ fun RegisterScreen(
                     colors = CheckboxDefaults.colors(checkedColor = OliveGreen)
                 )
                 Text(
-                    text = "Погоджуюся з Умовами та Політикою конфіденційності",
+                    text = "Я приймаю Умови використання та Політику конфіденційності",
                     fontFamily = Montserrat,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = CharcoalDark
                 )
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { viewModel.onAgeChange(!state.isAgeConfirmed) }
             ) {
                 Checkbox(
                     checked = state.isAgeConfirmed,
@@ -384,9 +424,9 @@ fun RegisterScreen(
                     colors = CheckboxDefaults.colors(checkedColor = OliveGreen)
                 )
                 Text(
-                    text = "Мені виповнилося 18 років",
+                    text = "Підтверджую, що мені 18 років або більше",
                     fontFamily = Montserrat,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = CharcoalDark
                 )
             }
@@ -412,15 +452,16 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // Pill-кнопка створення акаунта (radius 9999px)
             Button(
                 onClick = viewModel::submitRegistration,
                 enabled = !state.isLoading,
                 colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
+                shape = CircleShape,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .shadow(elevation = 2.dp, shape = RoundedCornerShape(12.dp)),
-                shape = RoundedCornerShape(12.dp)
+                    .shadow(elevation = 2.dp, shape = CircleShape)
             ) {
                 if (state.isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
@@ -438,22 +479,23 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Row(
-                modifier = Modifier.padding(bottom = 32.dp),
+                modifier = Modifier.padding(bottom = 48.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Вже маєте акаунт? ",
                     fontFamily = Montserrat,
-                    color = CharcoalDark,
+                    color = DeepSage,
                     fontSize = 14.sp
                 )
                 Text(
                     text = "Увійти",
                     fontFamily = Montserrat,
-                    color = CharcoalDark,
+                    color = OliveGreen,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
+                    textDecoration = TextDecoration.Underline,
                     modifier = Modifier.clickable { onNavigateToLogin() }
                 )
             }
@@ -523,7 +565,7 @@ private fun CustomInputField(
                 focusedContainerColor = Color.White.copy(alpha = 0.8f),
                 unfocusedContainerColor = Color.White.copy(alpha = 0.8f),
                 focusedBorderColor = if (errorMessage != null) MaterialTheme.colorScheme.error else OliveGreen,
-                unfocusedBorderColor = if (errorMessage != null) MaterialTheme.colorScheme.error else BorderSand,
+                unfocusedBorderColor = if (errorMessage != null) MaterialTheme.colorScheme.error else DeepSage.copy(alpha = 0.6f),
                 focusedTextColor = CharcoalDark,
                 unfocusedTextColor = CharcoalDark
             ),
@@ -550,8 +592,8 @@ private fun FigmaRoleCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val bgColor = if (isSelected) SelectedRoleBg else Color.White.copy(alpha = 0.6f)
-    val borderColor = if (isSelected) OliveGreen else BorderSand
+    val bgColor = if (isSelected) Color(0xFFEEF2E0) else Color.White.copy(alpha = 0.6f)
+    val borderColor = if (isSelected) OliveGreen else DeepSage
 
     Card(
         modifier = modifier
@@ -565,7 +607,7 @@ private fun FigmaRoleCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp, horizontal = 12.dp),
+                .padding(vertical = 16.dp, horizontal = 14.dp),
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center
         ) {
