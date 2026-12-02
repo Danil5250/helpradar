@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -321,11 +320,7 @@ private fun LocationDropdownField(
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
-            textStyle = TextStyle(
-                fontFamily = Montserrat,
-                fontSize = 15.sp,
-                color = CharcoalDark
-            ),
+            textStyle = authTextFieldStyle(),
             placeholder = {
                 Text(
                     text = placeholder,
@@ -343,17 +338,8 @@ private fun LocationDropdownField(
             supportingText = errorMessage?.let {
                 { Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
             },
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White.copy(alpha = 0.8f),
-                unfocusedContainerColor = Color.White.copy(alpha = 0.8f),
-                disabledContainerColor = Color.White.copy(alpha = 0.5f),
-                focusedBorderColor = if (errorMessage != null) MaterialTheme.colorScheme.error else OliveGreen,
-                unfocusedBorderColor = if (errorMessage != null) MaterialTheme.colorScheme.error else DeepSage.copy(alpha = 0.6f),
-                focusedTextColor = CharcoalDark,
-                unfocusedTextColor = CharcoalDark,
-                disabledTextColor = Color.Gray
-            ),
+            shape = authTextFieldShape,
+            colors = authTextFieldColors(hasError = errorMessage != null),
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor()

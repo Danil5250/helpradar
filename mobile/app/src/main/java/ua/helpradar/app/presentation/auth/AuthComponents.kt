@@ -30,6 +30,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ua.helpradar.app.ui.theme.*
 
+internal val authTextFieldShape = RoundedCornerShape(12.dp)
+
+@Composable
+internal fun authTextFieldStyle() = TextStyle(
+    fontFamily = Montserrat,
+    fontSize = 15.sp,
+    color = CharcoalDark
+)
+
+@Composable
+internal fun authTextFieldColors(hasError: Boolean) = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Color.White.copy(alpha = 0.8f),
+    unfocusedContainerColor = Color.White.copy(alpha = 0.8f),
+    disabledContainerColor = Color.White.copy(alpha = 0.5f),
+    focusedBorderColor = if (hasError) MaterialTheme.colorScheme.error else OliveGreen,
+    unfocusedBorderColor = if (hasError) MaterialTheme.colorScheme.error else DeepSage.copy(alpha = 0.6f),
+    focusedTextColor = CharcoalDark,
+    unfocusedTextColor = CharcoalDark,
+    disabledTextColor = Color.Gray
+)
+
 @Composable
 internal fun AuthHeader(
     @DrawableRes logoResId: Int,
@@ -99,11 +120,7 @@ internal fun AuthInputField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            textStyle = TextStyle(
-                fontFamily = Montserrat,
-                fontSize = 15.sp,
-                color = CharcoalDark
-            ),
+            textStyle = authTextFieldStyle(),
             placeholder = {
                 Text(
                     text = placeholder,
@@ -131,15 +148,8 @@ internal fun AuthInputField(
                 }
             } else null,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White.copy(alpha = 0.8f),
-                unfocusedContainerColor = Color.White.copy(alpha = 0.8f),
-                focusedBorderColor = if (errorMessage != null) MaterialTheme.colorScheme.error else OliveGreen,
-                unfocusedBorderColor = if (errorMessage != null) MaterialTheme.colorScheme.error else DeepSage.copy(alpha = 0.6f),
-                focusedTextColor = CharcoalDark,
-                unfocusedTextColor = CharcoalDark
-            ),
+            shape = authTextFieldShape,
+            colors = authTextFieldColors(hasError = errorMessage != null),
             modifier = Modifier.fillMaxWidth()
         )
         if (errorMessage != null) {
