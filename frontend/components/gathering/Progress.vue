@@ -1,7 +1,7 @@
 <template>
   <div>
     <p>
-      <span class="font-montserratRegular font-bold text-xl" data-test="gathering-collected">{{ formatMoney(gathering.collected) }}</span>
+      <span class="font-montserratRegular font-bold text-xl" data-test="gathering-collected">{{ formatMoney(total) }}</span>
       <span class="text-sm ml-1">{{ t('gathering.of', { sum: formatMoney(gathering.goal) }) }}</span>
     </p>
     <div
@@ -49,7 +49,8 @@ const { show } = useFlash();
 const { t } = useI18n();
 
 // Computed
-const percent = computed(() => progressPercent(props.gathering.collected, props.gathering.goal));
+const total = computed(() => props.gathering.collected + props.gathering.stripeCollected);
+const percent = computed(() => progressPercent(total.value, props.gathering.goal));
 
 // Methods
 async function copy() {

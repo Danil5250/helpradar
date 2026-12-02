@@ -12,6 +12,7 @@ import { User } from '../modules/users/entities/user.entity';
 import { Volunteer } from '../modules/users/entities/volunteer.entity';
 import { GatheringPhoto } from '../modules/gatherings/entities/gathering-photo.entity';
 import { Gathering } from '../modules/gatherings/entities/gathering.entity';
+import { GatheringDonation } from '../modules/gatherings/entities/gathering-donation.entity';
 import { ChatBlock } from '../modules/chat/entities/chat-block.entity';
 import { ChatDialog } from '../modules/chat/entities/chat-dialog.entity';
 import { HelpResponse } from '../modules/help/entities/help-response.entity';
@@ -32,6 +33,7 @@ export const ALL_ENTITIES = [
   EmailOutbox,
   HelpResponse,
   Gathering,
+  GatheringDonation,
   GatheringPhoto,
   AnnouncementShare,
   ChatDialog,

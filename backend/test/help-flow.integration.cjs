@@ -1,11 +1,12 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { randomBytes } = require('node:crypto');
+const { randomBytes, randomUUID } = require('node:crypto');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { Client } = require('pg');
 const bcrypt = require('bcryptjs');
+const Stripe = require('stripe');
 const { Test } = require('@nestjs/testing');
 const { DataSource } = require('typeorm');
 const { loadAppConfig, isLocalHost } = require('../dist/config/app.config');
@@ -39,6 +40,8 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
   const database = `helpradar_help_test_${randomBytes(6).toString('hex')}`;
   let app, admin, db, base, storageDir;
   const actors = {};
+  const webhookSecret = 'whsec_integration_fixture';
+  const stripe = new Stripe('sk_test_integration_fixture');
 
   async function api(actor, path, method = 'GET', body) {
     const response = await fetch(`${base}/api${path}`, {
@@ -98,16 +101,20 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
         MAIL_DRIVER: 'memory',
         AUTH_RATE_LIMIT_PER_MINUTE: '10000',
         RATE_LIMIT_PER_MINUTE: '10000',
+        STRIPE_WEBHOOK_SECRET: webhookSecret,
+        STRIPE_CONNECTED_ACCOUNTS: '{}',
       });
       storageDir = await mkdtemp(join(tmpdir(), 'helpradar-integration-'));
       const { AppModule } = require('../dist/app.module');
       const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(Stripe)
+        .useValue(stripe)
         .overrideProvider(FileStorage)
         .useValue(new LocalFileStorage(storageDir))
         .overrideProvider(GeocodingProvider)
         .useValue({ search: async () => [], reverse: async () => null })
         .compile();
-      app = moduleRef.createNestApplication({ logger: false });
+      app = moduleRef.createNestApplication({ logger: false, rawBody: true });
       configureApp(app, loadAppConfig());
       await app.listen(0, '127.0.0.1');
       base = await app.getUrl();
@@ -166,6 +173,135 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
         if (storageDir) await rm(storageDir, { recursive: true, force: true });
       }
     }
+  });
+
+  void it('credits a gathering once after a signed payment on its author’s Stripe account', async (t) => {
+    const author = actors.volunteer;
+    const { body, status } = await api(author, '/gatherings', 'POST', {
+      title: 'Hospital equipment',
+      description: 'Equipment for the hospital.',
+      whoNeedsHelp: 'Local hospital',
+      whereSpent: 'Equipment',
+      categoryId: 1,
+      goal: 1000,
+      collected: 20,
+      jarUrl: 'https://send.monobank.ua/jar/12345',
+    });
+    assert.equal(status, 201, JSON.stringify(body));
+    assert.equal(body.gathering.cardPaymentsEnabled, false);
+    const path = `/gatherings/${body.gathering.id}`;
+    const checkoutPath = `${path}/checkout`;
+    const attempt = { amount: 100, attemptId: randomUUID() };
+    const checkout = (payload = attempt) =>
+      api(null, checkoutPath, 'POST', payload);
+    assert.equal((await checkout()).status, 503);
+
+    const account = 'acct_helpTest';
+    app.get(require('../dist/config/app.config').default.KEY).stripe.accounts[
+      author.id
+    ] = account;
+    const sessionId = 'cs_test_integrationFixture';
+    const url = 'https://checkout.stripe.test/session';
+    const create = t.mock.method(
+      stripe.checkout.sessions,
+      'create',
+      async () => ({ id: sessionId, url }),
+    );
+    for (const amount of [-1, 49, 50.5, 1000000]) {
+      assert.equal((await checkout({ ...attempt, amount })).status, 400);
+    }
+    assert.equal(
+      (await checkout({ ...attempt, accountId: 'acct_other' })).status,
+      400,
+    );
+    for (let i = 0; i < 2; i++)
+      assert.deepEqual((await checkout()).body, { url });
+    const [params, options] = create.mock.calls[0].arguments;
+    assert.equal(params.line_items[0].price_data.unit_amount, 10000);
+    assert.equal(params.line_items[0].price_data.currency, 'uah');
+    assert.equal(options.stripeAccount, account);
+    assert.equal(
+      options.idempotencyKey,
+      create.mock.calls[1].arguments[1].idempotencyKey,
+    );
+    assert.equal(
+      params.success_url,
+      `${config.appUrl}${path}?session_id={CHECKOUT_SESSION_ID}`,
+    );
+    const receipt = async () =>
+      (await api(null, `${checkoutPath}/${sessionId}`)).body;
+    assert.deepEqual(await receipt(), { status: 'pending' });
+    assert.equal(
+      (await api(null, `/gatherings/999999/checkout/${sessionId}`)).status,
+      404,
+    );
+
+    const session = {
+      id: sessionId,
+      mode: 'payment',
+      payment_status: 'paid',
+      currency: 'uah',
+      amount_total: 10000,
+    };
+    async function deliver(
+      changes = {},
+      accountId = account,
+      secret = webhookSecret,
+      type = 'checkout.session.completed',
+    ) {
+      const payload = JSON.stringify(
+        {
+          type,
+          account: accountId,
+          data: { object: { ...session, ...changes } },
+        },
+        null,
+        2,
+      );
+      const signature = stripe.webhooks.generateTestHeaderString({
+        payload,
+        secret,
+      });
+      return fetch(`${base}/api/payments/stripe/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Stripe-Signature': signature,
+        },
+        body: payload,
+      });
+    }
+    assert.equal((await deliver({}, account, 'invalid-secret')).status, 400);
+    for (const changes of [
+      { currency: 'usd' },
+      { amount_total: 9000 },
+      { payment_status: 'unpaid' },
+    ]) {
+      assert.equal((await deliver(changes)).status, 200);
+    }
+    assert.equal((await deliver({}, 'acct_other')).status, 200);
+    assert.deepEqual(await receipt(), { status: 'pending' });
+    const expire = () =>
+      deliver(
+        { payment_status: 'unpaid' },
+        account,
+        webhookSecret,
+        'checkout.session.expired',
+      );
+    assert.equal((await expire()).status, 200);
+    assert.deepEqual(await receipt(), { status: 'failed' });
+
+    for (const res of await Promise.all([deliver(), deliver()]))
+      assert.equal(res.status, 200);
+    assert.equal((await expire()).status, 200);
+    assert.deepEqual(await receipt(), { status: 'paid' });
+    assert.equal((await api(null, path)).body.gathering.stripeCollected, 100);
+    const edit = await api(author, path, 'PATCH', { collected: 40 });
+    assert.equal(edit.body.gathering.collected, 40);
+    assert.equal(edit.body.gathering.stripeCollected, 100);
+    assert.equal((await api(author, `${path}/close`, 'POST')).status, 200);
+    assert.equal((await checkout()).status, 404);
+    assert.equal(create.mock.callCount(), 2);
   });
 
   void it('requires a session and the correct role', async () => {

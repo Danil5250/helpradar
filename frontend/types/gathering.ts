@@ -2,6 +2,7 @@ import type { Author, Category, Photo } from '~/types/announcement';
 
 export type GatheringStatus = 'Active' | 'Closed';
 export type GatheringSort = 'newest' | 'urgent';
+export type DonationStatus = 'pending' | 'paid' | 'failed';
 
 export interface Gathering {
   id: number;
@@ -11,6 +12,8 @@ export interface Gathering {
   whereSpent: string;
   goal: number;
   collected: number;
+  stripeCollected: number;
+  cardPaymentsEnabled: boolean;
   jarUrl: string;
   isUrgent: boolean;
   status: GatheringStatus;

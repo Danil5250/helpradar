@@ -46,14 +46,21 @@
       </template>
     </template>
     <template v-else>
+      <NuxtLink
+        v-if="gathering.cardPaymentsEnabled && !detailed"
+        :to="`/gatherings/${gathering.id}#donate`"
+        :class="[buttonClass, 'border-radar bg-radar font-bold text-charcoal']"
+        data-test="gathering-support"
+        ><AppIcon name="wallet" class="h-5 w-5" />{{ t('gathering.support') }}</NuxtLink
+      >
       <a
-        v-if="gathering.status === 'Active'"
+        v-else-if="gathering.status === 'Active'"
         :href="gathering.jarUrl"
         target="_blank"
         rel="noopener noreferrer"
         :class="[buttonClass, 'border-radar bg-radar font-bold text-charcoal']"
         data-test="gathering-support"
-        ><AppIcon name="wallet" class="h-5 w-5" />{{ t('gathering.support') }}</a
+        ><AppIcon name="wallet" class="h-5 w-5" />{{ t(gathering.cardPaymentsEnabled ? 'gathering.to_jar' : 'gathering.support') }}</a
       >
       <NuxtLink v-else :to="`/gatherings/${gathering.id}#report`" :class="[buttonClass, 'border-radar text-charcoal']" data-test="gathering-report">{{
         t('gathering.view_report')

@@ -13,6 +13,8 @@ export class GatheringResponseDto {
   whereSpent: string;
   goal: number;
   collected: number;
+  stripeCollected: number;
+  cardPaymentsEnabled: boolean;
   jarUrl: string;
   isUrgent: boolean;
   status: GatheringStatus;

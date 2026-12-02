@@ -203,6 +203,10 @@ export const ERR = {
     status: 409,
     message: 'This action is no longer available. Refresh the page.',
   },
+  PAYMENT_UNAVAILABLE: {
+    status: 503,
+    message: 'Card payments are currently unavailable for this gathering.',
+  },
   // SRS 3.2.16 chat
   CHAT_UNAVAILABLE: {
     status: 503,

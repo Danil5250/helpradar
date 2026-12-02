@@ -44,12 +44,37 @@ export interface AppConfig {
   };
   /** Stream Chat; without a key the chat answers CHAT_UNAVAILABLE. `baseUrl` is only for another Stream region. */
   stream: { apiKey: string; apiSecret: string; baseUrl: string };
+  stripe: {
+    secretKey: string;
+    webhookSecret: string;
+    accounts: Record<string, string>;
+  };
   geocoder: { baseUrl: string; userAgent: string; countryCodes: string };
   /** Extra stop words (comma separated STOP_WORDS) on top of the built-in list. */
   extraStopWords: string[];
 }
 
 const DEV_FILE_URL_SECRET = 'dev-only-insecure-secret-change-me';
+
+function stripeAccounts(value: string | undefined): Record<string, string> {
+  if (!value?.trim()) return {};
+  const accounts: unknown = JSON.parse(value);
+  if (
+    !accounts ||
+    typeof accounts !== 'object' ||
+    Array.isArray(accounts) ||
+    !Object.entries(accounts).every(
+      ([id, account]) =>
+        /^[1-9]\d*$/.test(id) &&
+        typeof account === 'string' &&
+        /^acct_[a-zA-Z0-9]+$/.test(account),
+    )
+  )
+    throw new Error(
+      'STRIPE_CONNECTED_ACCOUNTS must map HelpRadar user IDs to Stripe account IDs.',
+    );
+  return accounts as Record<string, string>;
+}
 
 const bool = (value: string | undefined, fallback: boolean): boolean => {
   if (value === undefined || value.trim() === '') return fallback;
@@ -168,6 +193,11 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       apiKey: env.STREAM_API_KEY?.trim() || '',
       apiSecret: env.STREAM_API_SECRET?.trim() || '',
       baseUrl: env.STREAM_BASE_URL?.trim() || '',
+    },
+    stripe: {
+      secretKey: env.STRIPE_SECRET_KEY?.trim() || '',
+      webhookSecret: env.STRIPE_WEBHOOK_SECRET?.trim() || '',
+      accounts: stripeAccounts(env.STRIPE_CONNECTED_ACCOUNTS),
     },
     geocoder: {
       baseUrl: (

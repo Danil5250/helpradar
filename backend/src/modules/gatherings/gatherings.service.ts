@@ -24,13 +24,14 @@ import {
   GatheringPhotoKind,
 } from './entities/gathering-photo.entity';
 import { Gathering, GatheringStatus } from './entities/gathering.entity';
+import { GatheringPaymentsService } from './gathering-payments.service';
 import {
   GATHERINGS_PAGE_SIZE,
   MAX_ACTIVE_GATHERINGS,
   MAX_GATHERING_PHOTOS,
 } from './gatherings.constants';
 
-/** SRS 3.2.25-3.2.27: gatherings. Donations go directly to the author's monobank jar. */
+/** SRS 3.2.25-3.2.27: gatherings. */
 @Injectable()
 export class GatheringsService {
   constructor(
@@ -42,6 +43,7 @@ export class GatheringsService {
     private readonly storage: FileStorage,
     private readonly sanitizer: ImageSanitizerService,
     private readonly signer: SignedUrlService,
+    private readonly payments: GatheringPaymentsService,
   ) {}
 
   async findAll(
@@ -349,6 +351,10 @@ export class GatheringsService {
       whereSpent: entity.whereSpent,
       goal: entity.goal,
       collected: entity.collected,
+      stripeCollected: entity.stripeCollected,
+      cardPaymentsEnabled:
+        entity.status === GatheringStatus.Active &&
+        !!this.payments.accountFor(entity.userId),
       jarUrl: entity.jarUrl,
       isUrgent: entity.isUrgent,
       status: entity.status,
