@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -38,8 +39,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -56,8 +61,16 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import ua.helpradar.app.ui.theme.*
-import java.util.Locale
 import ua.helpradar.app.util.CategoryLocalization
+import java.util.Locale
+
+private val FormCardBg = Color(0xFFEEECE2)
+private val FormFieldBg = Color(0xFFFBFCFA)
+private val BannerLightBg = Color(0xFFF2F1EB)
+private val VolunteerBannerBg = Color(0xFFDAD8CC)
+private val EmergencyRed = Color(0xFFCD0001)
+private val SelectedPillBg = Color(0xFFEDF2E2)
+private val SelectedPillBorder = Color(0xFFB4CA9C)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,13 +113,14 @@ fun CreateRequestScreen(
     }
 
     val isVolunteer = state.isVolunteer
+    val isEditMode = state.editingAnnouncementId != null
+
     LaunchedEffect(state.isSuccess) {
         if (state.isSuccess) {
             onRequestCreated()
         }
     }
 
-    // Повноекранний модальний вибір точки на мапі
     if (isFullScreenMapOpen) {
         FullScreenLocationPickerDialog(
             initialLat = state.latitude,
@@ -131,471 +145,632 @@ fun CreateRequestScreen(
     Scaffold(
         containerColor = DesertSand,
         topBar = {
-            val isEdit = state.editingAnnouncementId != null
-            TopAppBar(
-                title = {
-                    Text(
-                        text = when {
-                            isEdit -> "Редагувати оголошення"
-                            isVolunteer -> "Створити пропозицію допомоги"
-                            else -> "Створити запит про допомогу"
+            Surface(color = DesertSand, shadowElevation = 0.dp) {
+                Column {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = when {
+                                    isEditMode -> "Редагувати оголошення"
+                                    isVolunteer -> "Створити пропозицію допомоги"
+                                    else -> "Створити запит про допомогу"
+                                },
+                                fontFamily = Montserrat,
+                                color = CharcoalDark,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp
+                            )
                         },
-                        color = CharcoalDark,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
+                        navigationIcon = {
+                            IconButton(onClick = onNavigateBack) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Назад",
+                                    tint = CharcoalDark
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = DesertSand)
                     )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад",
-                            tint = CharcoalDark
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DesertSand)
-            )
+                    HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
+                }
+            }
         }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            if (!isVolunteer) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = RadarOrange.copy(alpha = 0.15f)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.WarningAmber,
-                            contentDescription = null,
-                            tint = RadarOrange,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "У разі загрози життю або здоров'ю негайно телефонуйте 112!",
-                            color = CharcoalDark,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            } else {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = OliveGreen.copy(alpha = 0.15f)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = null,
-                            tint = OliveGreen,
-                            modifier = Modifier.size(26.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "Опишіть ресурси, транспорт чи послуги, якими ви готові поділитися безоплатно.",
-                            color = CharcoalDark,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
+            Spacer(modifier = Modifier.height(4.dp))
 
-            // Поле 1: Назва
-            OutlinedTextField(
-                value = state.title,
-                onValueChange = viewModel::onTitleChange,
-                label = { Text(if (isVolunteer) "Заголовок пропозиції *" else "Короткий заголовок потреби *") },
-                placeholder = {
-                    Text(
-                        if (isVolunteer) "Наприклад: Можу підвезти продукти на авто"
-                        else "Наприклад: Потрібні теплі ковдри"
-                    )
-                },
-                isError = state.titleError != null,
-                supportingText = state.titleError?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            // Поле 2: Категорія
-            ExposedDropdownMenuBox(
-                expanded = isCategoryDropdownExpanded,
-                onExpandedChange = { isCategoryDropdownExpanded = !isCategoryDropdownExpanded }
-            ) {
-                OutlinedTextField(
-                    value = state.selectedCategory?.let { CategoryLocalization.localize(it.name, it.id) } ?: "",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Категорія допомоги *") },
-                    placeholder = {
-                        Text(if (state.isCategoriesLoading) "Завантаження категорій..." else "Оберіть категорію")
-                    },
-                    trailingIcon = {
-                        if (state.isCategoriesLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        } else {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isCategoryDropdownExpanded)
-                        }
-                    },
-                    isError = state.categoryError != null,
-                    supportingText = state.categoryError?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor()
-                )
-                ExposedDropdownMenu(
-                    expanded = isCategoryDropdownExpanded,
-                    onDismissRequest = { isCategoryDropdownExpanded = false }
-                ) {
-                    state.categories.forEach { category ->
-                        DropdownMenuItem(
-                            text = { Text(CategoryLocalization.localize(category.name, category.id)) },
-                            onClick = {
-                                viewModel.onCategorySelect(category)
-                                isCategoryDropdownExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
-
-            // Поле 3: Детальний опис
-            OutlinedTextField(
-                value = state.description,
-                onValueChange = viewModel::onDescriptionChange,
-                label = { Text("Детальний опис *") },
-                placeholder = {
-                    Text(
-                        if (isVolunteer) "Вкажіть доступний час, спосіб зв'язку чи деталі вашої допомоги..."
-                        else "Опишіть ситуацію, необхідну кількість чи особливості..."
-                    )
-                },
-                isError = state.descriptionError != null,
-                supportingText = state.descriptionError?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(130.dp),
-                maxLines = 6
-            )
-
-            // Блок вибору тривалості / подовження оголошення (усі 4 варіанти в 1 рядок)
-            val isEditMode = state.editingAnnouncementId != null
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Заголовок та підзаголовок екрану як у Figma
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Підзаголовок-підказка без дублювання заголовка з TopAppBar
                 Text(
-                    text = if (isEditMode) "Подовжити термін актуальності" else "Термін актуальності оголошення *",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = CharcoalDark
-                )
-
-                if (isEditMode && state.currentExpiresAtFormatted != null) {
-                    Text(
-                        text = "Поточний термін дії до: ${state.currentExpiresAtFormatted}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = OliveGreen
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    state.availableExpiryDays.forEach { days ->
-                        val isSelected = if (isEditMode) state.extendDays == days else state.expiryDays == days
-                        val prefix = if (isEditMode) "+" else ""
-                        OutlinedButton(
-                            onClick = { viewModel.onExpiryDaysChange(days) },
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                            border = BorderStroke(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) OliveGreen else BorderSand
-                            ),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = if (isSelected) OliveGreen else Color.White.copy(alpha = 0.7f)
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp)
-                        ) {
-                            Text(
-                                text = "$prefix$days ${if (days == 3) "дні" else "днів"}",
-                                fontFamily = Montserrat,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else CharcoalDark,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Clip
-                            )
-                        }
-                    }
-                }
-
-                Text(
-                    text = if (isEditMode) {
-                        if (state.extendDays != null)
-                            "Обрано подовження на +${state.extendDays} ${if (state.extendDays == 3) "дні" else "днів"} (натисніть ще раз, щоб скасувати)"
-                        else
-                            "Оберіть кількість днів, щоб подовжити оголошення, або залиште без змін"
+                    text = if (isVolunteer) {
+                        "Зробіть пропозицію зрозумілою і конкретною — так людина, якій потрібна допомога, швидше вас знайде."
                     } else {
-                        "Після завершення строку ви зможете продовжити оголошення ще на 14 днів."
+                        "Зробіть запит зрозумілим і конкретним — так потрібна людина швидше вас знайде."
                     },
-                    fontSize = 12.sp,
-                    color = Color.Gray
-                )
-            }
-
-            // Блок додавання / редагування фотографій
-            val totalPhotosCount = state.existingPhotos.size + state.selectedPhotos.size
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Фотографії ($totalPhotosCount/5)",
-                    fontSize = 14.sp,
+                    fontFamily = Montserrat,
+                    fontSize = 15.sp,
+                    lineHeight = 21.sp,
                     fontWeight = FontWeight.Medium,
-                    color = CharcoalDark
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (totalPhotosCount < 5) {
-                        OutlinedButton(
-                            onClick = {
-                                photoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            },
-                            modifier = Modifier.size(80.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Додати фото", tint = OliveGreen)
-                                Text("Додати", fontSize = 11.sp, color = OliveGreen)
-                            }
-                        }
-                    }
-
-                    // Наявні фотографії оголошення (із сервера)
-                    state.existingPhotos.forEach { photo ->
-                        val fullPhotoUrl = if (photo.url.startsWith("http")) photo.url else "http://10.0.2.2:3000${photo.url}"
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                        ) {
-                            SubcomposeAsyncImage(
-                                model = fullPhotoUrl,
-                                contentDescription = "Наявне фото",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                            IconButton(
-                                onClick = { viewModel.onRemoveExistingPhoto(photo.id) },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(24.dp)
-                                    .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                            ) {
-                                Icon(Icons.Default.Close, contentDescription = "Видалити фото", tint = Color.White, modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    }
-
-                    // Нові локальні фотографії (з галереї)
-                    state.selectedPhotos.forEach { uri ->
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                        ) {
-                            Image(
-                                painter = rememberAsyncImagePainter(uri),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                            IconButton(
-                                onClick = { viewModel.onRemovePhoto(uri) },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(24.dp)
-                                    .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                            ) {
-                                Icon(Icons.Default.Close, contentDescription = "Видалити", tint = Color.White, modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    }
-                }
-                state.photoError?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                }
-            }
-
-            // Поле 4: Адреса / локація + Інтерактивна міні-мапа
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.location,
-                    onValueChange = viewModel::onLocationChange,
-                    label = { Text(if (isVolunteer) "Місто / район надання допомоги *" else "Населений пункт / адреса *") },
-                    placeholder = { Text("Натисніть на мапу нижче або введіть місто") },
-                    trailingIcon = {
-                        if (state.isLocating) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = OliveGreen
-                            )
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (state.location.isNotBlank()) {
-                                    IconButton(onClick = { viewModel.searchAddressOnMap(context) }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Search,
-                                            contentDescription = "Знайти введену адресу на мапі",
-                                            tint = DeepSage
-                                        )
-                                    }
-                                }
-                                IconButton(
-                                    onClick = {
-                                        locationPermissionLauncher.launch(
-                                            arrayOf(
-                                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                                Manifest.permission.ACCESS_COARSE_LOCATION
-                                            )
-                                        )
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.MyLocation,
-                                        contentDescription = "Визначити поточне місцезнаходження",
-                                        tint = OliveGreen
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    isError = state.locationError != null,
-                    supportingText = {
-                        if (state.locationError != null) {
-                            Text(state.locationError!!, color = MaterialTheme.colorScheme.error)
-                        } else {
-                            Text(
-                                "Торкніться точки на мапі нижче, щоб точно вказати місце, або скористайтесь GPS",
-                                fontSize = 11.sp
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-
-                // Інтерактивна міні-мапа вибору локації
-                InlineLocationPickerMap(
-                    latitude = state.latitude,
-                    longitude = state.longitude,
-                    onPointSelected = { lat, lon ->
-                        viewModel.onMapLocationSelected(context, lat, lon)
-                    },
-                    onExpandClick = { isFullScreenMapOpen = true }
+                    color = DeepSage
                 )
             }
 
-            // Терміновість (тільки для запитів)
+            // Інформаційний / екстрений банер на всю ширину екрану
             if (!isVolunteer) {
-                Card(
-                    shape = RoundedCornerShape(10.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.7f)),
+                Surface(
+                    shape = RoundedCornerShape(11.dp),
+                    color = BannerLightBg,
+                    border = BorderStroke(1.dp, BorderSand),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { viewModel.onUrgentToggle(!state.isUrgent) }
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Checkbox(
-                            checked = state.isUrgent,
-                            onCheckedChange = viewModel::onUrgentToggle,
-                            colors = CheckboxDefaults.colors(checkedColor = RadarOrange)
+                        Icon(
+                            imageVector = Icons.Default.WarningAmber,
+                            contentDescription = null,
+                            tint = EmergencyRed,
+                            modifier = Modifier.size(22.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text("Терміновий запит", fontWeight = FontWeight.Bold, color = CharcoalDark)
-                            Text(
-                                "Виділити оголошення червоним маячком для швидкого реагування",
-                                fontSize = 12.sp,
-                                color = Color.Gray
+                        Text(
+                            text = "У разі загрози життю або здоров'ю негайно телефонуйте 112!",
+                            fontFamily = Montserrat,
+                            color = EmergencyRed,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(11.dp),
+                    color = VolunteerBannerBg,
+                    border = BorderStroke(1.dp, BorderSand),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = OliveGreen,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = "Опишіть ресурси, транспорт чи послуги, якими ви готові поділитися безоплатно.",
+                            fontFamily = Montserrat,
+                            color = DeepSage,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // Картка форми (#EEECE2, radius 18.dp, border 1.dp)
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = FormCardBg,
+                border = BorderStroke(1.dp, BorderSand),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 17.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    // Поле 1: Заголовок
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FormFieldLabel(
+                            text = if (isVolunteer) "Заголовок пропозиції" else "Заголовок запиту",
+                            required = true
+                        )
+                        OutlinedTextField(
+                            value = state.title,
+                            onValueChange = viewModel::onTitleChange,
+                            textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
+                            placeholder = {
+                                Text(
+                                    text = if (isVolunteer) "Ваш заголовок" else "Наприклад, потрібні ліки для дитини",
+                                    fontFamily = Montserrat,
+                                    fontSize = 13.sp,
+                                    color = PlaceholderSage
+                                )
+                            },
+                            isError = state.titleError != null,
+                            supportingText = state.titleError?.let {
+                                { Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = formFieldColors(hasError = state.titleError != null),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                    }
+
+                    // Поле 2: Категорія
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FormFieldLabel(text = "Категорія", required = true)
+                        ExposedDropdownMenuBox(
+                            expanded = isCategoryDropdownExpanded,
+                            onExpandedChange = { isCategoryDropdownExpanded = !isCategoryDropdownExpanded },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = state.selectedCategory?.let { CategoryLocalization.localize(it.name, it.id) } ?: "",
+                                onValueChange = {},
+                                readOnly = true,
+                                textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
+                                placeholder = {
+                                    Text(
+                                        text = if (state.isCategoriesLoading) "Завантаження категорій..." else "Оберіть категорію",
+                                        fontFamily = Montserrat,
+                                        fontSize = 13.sp,
+                                        color = PlaceholderSage
+                                    )
+                                },
+                                trailingIcon = {
+                                    if (state.isCategoriesLoading) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = OliveGreen)
+                                    } else {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = isCategoryDropdownExpanded)
+                                    }
+                                },
+                                isError = state.categoryError != null,
+                                supportingText = state.categoryError?.let {
+                                    { Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                colors = formFieldColors(hasError = state.categoryError != null),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .menuAnchor()
                             )
+                            ExposedDropdownMenu(
+                                expanded = isCategoryDropdownExpanded,
+                                onDismissRequest = { isCategoryDropdownExpanded = false }
+                            ) {
+                                state.categories.forEach { category ->
+                                    DropdownMenuItem(
+                                        text = { Text(CategoryLocalization.localize(category.name, category.id), fontFamily = Montserrat) },
+                                        onClick = {
+                                            viewModel.onCategorySelect(category)
+                                            isCategoryDropdownExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Поле 3: Детальний опис
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FormFieldLabel(text = "Детальний опис", required = true)
+                        OutlinedTextField(
+                            value = state.description,
+                            onValueChange = viewModel::onDescriptionChange,
+                            textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
+                            placeholder = {
+                                Text(
+                                    text = if (isVolunteer) "Опишіть, чим саме можете допомогти та коли..."
+                                    else "Опишіть, що саме потрібно, у якій кількості та коли...",
+                                    fontFamily = Montserrat,
+                                    fontSize = 13.sp,
+                                    color = PlaceholderSage
+                                )
+                            },
+                            isError = state.descriptionError != null,
+                            supportingText = state.descriptionError?.let {
+                                { Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = formFieldColors(hasError = state.descriptionError != null),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(125.dp),
+                            maxLines = 6
+                        )
+                    }
+
+                    // Блок 4: Термін актуальності оголошення (розтягнутий на всю ширину)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = if (isEditMode) "Подовжити термін актуальності" else "Термін актуальності оголошення",
+                            fontFamily = Montserrat,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CharcoalDark
+                        )
+                        if (isEditMode && state.currentExpiresAtFormatted != null) {
+                            Text(
+                                text = "Поточний термін дії до: ${state.currentExpiresAtFormatted}",
+                                fontFamily = Montserrat,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = OliveGreen
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            state.availableExpiryDays.forEach { days ->
+                                val isSelected = if (isEditMode) state.extendDays == days else state.expiryDays == days
+                                val prefix = if (isEditMode) "+" else ""
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (isSelected) SelectedPillBg else DesertSand,
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = if (isSelected) SelectedPillBorder else OliveGreen
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                        .clip(CircleShape)
+                                        .clickable { viewModel.onExpiryDaysChange(days) }
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "$prefix$days ${if (days == 3) "дні" else "днів"}",
+                                            fontFamily = Montserrat,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) OliveGreen else CharcoalDark,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Text(
+                            text = if (isEditMode) {
+                                if (state.extendDays != null)
+                                    "Обрано подовження на +${state.extendDays} ${if (state.extendDays == 3) "дні" else "днів"} (натисніть ще раз, щоб скасувати)"
+                                else
+                                    "Оберіть кількість днів, щоб подовжити оголошення, або залиште без змін"
+                            } else {
+                                "Після завершення терміну Ви зможете продовжити оголошення ще на 14 днів"
+                            },
+                            fontFamily = Montserrat,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                            color = DeepSage
+                        )
+                    }
+
+                    // Блок 5: Фотографії (0/5)
+                    val totalPhotosCount = state.existingPhotos.size + state.selectedPhotos.size
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Фотографії ($totalPhotosCount/5)",
+                            fontFamily = Montserrat,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CharcoalDark
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (totalPhotosCount < 5) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = FormFieldBg,
+                                    border = BorderStroke(1.dp, BorderSand),
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            photoPickerLauncher.launch(
+                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                            )
+                                        }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.AddPhotoAlternate,
+                                            contentDescription = "Додати фото",
+                                            tint = CharcoalDark,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            state.existingPhotos.forEach { photo ->
+                                val fullPhotoUrl = if (photo.url.startsWith("http")) photo.url else "http://10.0.2.2:3000${photo.url}"
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                ) {
+                                    SubcomposeAsyncImage(
+                                        model = fullPhotoUrl,
+                                        contentDescription = "Наявне фото",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    IconButton(
+                                        onClick = { viewModel.onRemoveExistingPhoto(photo.id) },
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(20.dp)
+                                            .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                                    ) {
+                                        Icon(Icons.Default.Close, contentDescription = "Видалити фото", tint = Color.White, modifier = Modifier.size(13.dp))
+                                    }
+                                }
+                            }
+
+                            state.selectedPhotos.forEach { uri ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                ) {
+                                    Image(
+                                        painter = rememberAsyncImagePainter(uri),
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    IconButton(
+                                        onClick = { viewModel.onRemovePhoto(uri) },
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(20.dp)
+                                            .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                                    ) {
+                                        Icon(Icons.Default.Close, contentDescription = "Видалити", tint = Color.White, modifier = Modifier.size(13.dp))
+                                    }
+                                }
+                            }
+                        }
+                        state.photoError?.let {
+                            Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        }
+                    }
+
+                    // Блок 6: Населений пункт + Мапа
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FormFieldLabel(text = "Населений пункт", required = true)
+                        OutlinedTextField(
+                            value = state.location,
+                            onValueChange = viewModel::onLocationChange,
+                            textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
+                            placeholder = {
+                                Text(
+                                    text = "Населений пункт / адреса",
+                                    fontFamily = Montserrat,
+                                    fontSize = 13.sp,
+                                    color = PlaceholderSage
+                                )
+                            },
+                            trailingIcon = {
+                                if (state.isLocating) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = OliveGreen
+                                    )
+                                } else {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (state.location.isNotBlank()) {
+                                            IconButton(onClick = { viewModel.searchAddressOnMap(context) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Search,
+                                                    contentDescription = "Знайти введену адресу на мапі",
+                                                    tint = DeepSage
+                                                )
+                                            }
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                locationPermissionLauncher.launch(
+                                                    arrayOf(
+                                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                                    )
+                                                )
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.MyLocation,
+                                                contentDescription = "Визначити поточне місцезнаходження",
+                                                tint = CharcoalDark
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            isError = state.locationError != null,
+                            supportingText = {
+                                if (state.locationError != null) {
+                                    Text(state.locationError!!, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error)
+                                } else {
+                                    Text(
+                                        text = "Торкніться точки на мапі нижче, щоб точно вказати місце, або скористайтесь GPS",
+                                        fontFamily = Montserrat,
+                                        fontSize = 11.sp,
+                                        lineHeight = 15.sp,
+                                        color = DeepSage
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = formFieldColors(hasError = state.locationError != null),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+
+                        InlineLocationPickerMap(
+                            latitude = state.latitude,
+                            longitude = state.longitude,
+                            onPointSelected = { lat, lon ->
+                                viewModel.onMapLocationSelected(context, lat, lon)
+                            },
+                            onExpandClick = { isFullScreenMapOpen = true }
+                        )
+                    }
+
+                    // Блок 7: Терміновий запит (тільки для запитів про потребу)
+                    if (!isVolunteer) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = FormFieldBg,
+                            border = BorderStroke(1.dp, RadarOrange.copy(alpha = 0.7f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.onUrgentToggle(!state.isUrgent) }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = state.isUrgent,
+                                    onCheckedChange = viewModel::onUrgentToggle,
+                                    colors = CheckboxDefaults.colors(checkedColor = RadarOrange)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "Терміновий запит",
+                                        fontFamily = Montserrat,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = RadarOrange
+                                    )
+                                    Text(
+                                        text = "Виділити оголошення червоним маячком для швидкого реагування",
+                                        fontFamily = Montserrat,
+                                        fontSize = 11.sp,
+                                        lineHeight = 15.sp,
+                                        color = RadarOrange.copy(alpha = 0.85f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    state.generalError?.let {
+                        Text(
+                            text = it,
+                            fontFamily = Montserrat,
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 13.sp
+                        )
+                    }
+
+                    // Єдина pill-кнопка публікації (#4A5D23) з іконкою відправки справа
+                    Button(
+                        onClick = { viewModel.submitRequest(context) },
+                        enabled = !state.isLoading,
+                        colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        if (state.isLoading) {
+                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
+                        } else {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = when {
+                                        isEditMode -> "Зберегти зміни"
+                                        isVolunteer -> "Опублікувати пропозицію"
+                                        else -> "Опублікувати запит"
+                                    },
+                                    fontFamily = Montserrat,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            state.generalError?.let {
-                Text(
-                    text = it,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
-            // Кнопка публікації / збереження змін
-            Button(
-                onClick = { viewModel.submitRequest(context) },
-                enabled = !state.isLoading,
-                colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 28.dp)
-                    .height(52.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                if (state.isLoading) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                } else {
-                    Text(
-                        text = when {
-                            isEditMode -> "Зберегти зміни"
-                            isVolunteer -> "Опублікувати пропозицію"
-                            else -> "Опублікувати запит"
-                        },
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
+
+@Composable
+private fun FormFieldLabel(text: String, required: Boolean = false) {
+    Text(
+        text = buildAnnotatedString {
+            append(text)
+            if (required) {
+                append(" ")
+                withStyle(SpanStyle(color = EmergencyRed)) {
+                    append("*")
+                }
+            }
+        },
+        fontFamily = Montserrat,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        color = CharcoalDark
+    )
+}
+
+@Composable
+private fun formFieldColors(hasError: Boolean) = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = FormFieldBg,
+    unfocusedContainerColor = FormFieldBg,
+    focusedBorderColor = if (hasError) MaterialTheme.colorScheme.error else OliveGreen,
+    unfocusedBorderColor = if (hasError) MaterialTheme.colorScheme.error else OliveGreen.copy(alpha = 0.75f),
+    focusedTextColor = CharcoalDark,
+    unfocusedTextColor = CharcoalDark
+)
 
 @SuppressLint("ClickableViewAccessibility")
 @Composable
@@ -633,7 +808,6 @@ private fun InlineLocationPickerMap(
                             }
                             false
                         }
-
                         if (hasCoordinates) {
                             controller.setZoom(15.0)
                             controller.setCenter(GeoPoint(latitude!!, longitude!!))
@@ -645,7 +819,6 @@ private fun InlineLocationPickerMap(
                 },
                 update = { mapView ->
                     mapView.overlays.clear()
-
                     val eventsOverlay = MapEventsOverlay(object : MapEventsReceiver {
                         override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
                             if (p != null) {
@@ -653,35 +826,29 @@ private fun InlineLocationPickerMap(
                             }
                             return true
                         }
-
                         override fun longPressHelper(p: GeoPoint?): Boolean = false
                     })
                     mapView.overlays.add(eventsOverlay)
-
                     if (hasCoordinates) {
                         val currentPair = Pair(latitude!!, longitude!!)
                         val geoPoint = GeoPoint(latitude, longitude)
-
                         val marker = Marker(mapView).apply {
                             position = geoPoint
                             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                             title = "Обране місце"
                         }
                         mapView.overlays.add(marker)
-
                         if (lastCenteredCoords != currentPair) {
                             lastCenteredCoords = currentPair
                             val targetZoom = if (mapView.zoomLevelDouble < 12.0) 15.0 else mapView.zoomLevelDouble
                             mapView.controller.animateTo(geoPoint, targetZoom, 600L)
                         }
                     }
-
                     mapView.invalidate()
                 },
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Підказка у верхньому лівому кутку мапи
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = CharcoalDark.copy(alpha = 0.78f),
@@ -706,6 +873,7 @@ private fun InlineLocationPickerMap(
                         } else {
                             "Натисніть на мапу, щоб поставити точку"
                         },
+                        fontFamily = Montserrat,
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
@@ -713,7 +881,6 @@ private fun InlineLocationPickerMap(
                 }
             }
 
-            // Кнопка відкриття повноекранної мапи
             IconButton(
                 onClick = onExpandClick,
                 modifier = Modifier
@@ -809,11 +976,9 @@ private fun FullScreenLocationPickerDialog(
                                 }
                                 return true
                             }
-
                             override fun longPressHelper(p: GeoPoint?): Boolean = false
                         })
                         mapView.overlays.add(eventsOverlay)
-
                         if (hasCoordinates) {
                             val currentPair = Pair(initialLat!!, initialLon!!)
                             val geoPoint = GeoPoint(initialLat, initialLon)
@@ -823,7 +988,6 @@ private fun FullScreenLocationPickerDialog(
                                 title = "Обрана локація"
                             }
                             mapView.overlays.add(marker)
-
                             if (lastCenteredCoords != currentPair) {
                                 lastCenteredCoords = currentPair
                                 val targetZoom = if (mapView.zoomLevelDouble < 12.0) 15.0 else mapView.zoomLevelDouble
@@ -835,7 +999,6 @@ private fun FullScreenLocationPickerDialog(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Нижня панель із підтвердженням адреси
                 Card(
                     shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -852,28 +1015,28 @@ private fun FullScreenLocationPickerDialog(
                             Icon(Icons.Default.LocationOn, contentDescription = null, tint = RadarOrange)
                             Spacer(modifier = Modifier.width(8.dp))
                             if (isLocating) {
-                                Text("Визначаємо адресу...", fontSize = 14.sp, color = DeepSage)
+                                Text("Визначаємо адресу...", fontFamily = Montserrat, fontSize = 14.sp, color = DeepSage)
                             } else {
                                 Text(
                                     text = resolvedAddress.ifBlank { "Торкніться будь-якого місця на мапі" },
+                                    fontFamily = Montserrat,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = CharcoalDark
                                 )
                             }
                         }
-
                         Button(
                             onClick = onDismiss,
                             colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = CircleShape,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, tint = Color.White)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Підтвердити локацію", fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Підтвердити локацію", fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                     }
                 }
