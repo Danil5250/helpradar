@@ -23,6 +23,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -43,9 +44,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +69,7 @@ import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
@@ -76,6 +80,7 @@ import ua.helpradar.app.presentation.feed.AnnouncementItem
 import ua.helpradar.app.presentation.feed.AnnouncementType
 import ua.helpradar.app.presentation.feed.FeedViewModel
 import ua.helpradar.app.ui.theme.*
+import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.MapNavigationUtils
 import ua.helpradar.app.util.RoutePreviewInfo
 import java.util.Locale
@@ -85,7 +90,6 @@ import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.tan
-import ua.helpradar.app.util.CategoryLocalization
 
 private data class AnnouncementCluster(
     val center: GeoPoint,
@@ -156,7 +160,6 @@ fun MapScreen(
     var selectedCluster by remember { mutableStateOf<List<AnnouncementItem>>(emptyList()) }
     var selectedClusterIndex by remember { mutableIntStateOf(0) }
 
-    // Стан активного маршруту (будується лише за натисканням кнопки "Прокласти шлях")
     var activeRoute by remember { mutableStateOf<RoutePreviewInfo?>(null) }
     var isBuildingRoute by remember { mutableStateOf(false) }
 
@@ -167,7 +170,6 @@ fun MapScreen(
 
     val availableRadii = listOf(null, 1, 3, 5, 10, 25, 50)
     var selectedRadiusKm by remember { mutableStateOf<Int?>(MapCameraMemory.lastRadiusKm) }
-
     var searchQuery by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
 
@@ -276,7 +278,6 @@ fun MapScreen(
             }
             MapCameraMemory.lastSearchCenter = searchCenterPoint
             MapCameraMemory.lastRadiusKm = selectedRadiusKm
-
             userLocationOverlay?.disableMyLocation()
             userLocationOverlay?.disableFollowLocation()
             mapViewRef?.onPause()
@@ -317,7 +318,6 @@ fun MapScreen(
         val start = routeStartPoint
         val destLat = target.latitude
         val destLng = target.longitude
-
         if (start == null || destLat == null || destLng == null || (destLat == 0.0 && destLng == 0.0)) {
             Toast.makeText(
                 context,
@@ -326,7 +326,6 @@ fun MapScreen(
             ).show()
             return
         }
-
         coroutineScope.launch {
             isBuildingRoute = true
             val roadRoute = MapNavigationUtils.fetchRoadRoute(
@@ -439,14 +438,14 @@ fun MapScreen(
                     MapView(ctx).apply {
                         setTileSource(TileSourceFactory.MAPNIK)
                         setMultiTouchControls(true)
-
+                        // Вимикаємо стандартні квадратні кнопки масштабування osmdroid
+                        zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
                         val initialZoom = MapCameraMemory.lastZoom ?: zoomForRadiusKm(selectedRadiusKm)
                         val initialCenter = MapCameraMemory.lastCameraCenter
                             ?: searchCenterPoint
                             ?: DEFAULT_UKRAINE_CENTER
                         controller.setZoom(initialZoom)
                         controller.setCenter(initialCenter)
-
                         addMapListener(
                             DelayedMapListener(
                                 object : MapListener {
@@ -468,7 +467,6 @@ fun MapScreen(
                                 120L
                             )
                         )
-
                         val myLoc = MyLocationNewOverlay(GpsMyLocationProvider(ctx), this).apply {
                             if (hasLocationPermission(ctx) && isLocationEnabled(ctx)) {
                                 enableMyLocation()
@@ -507,13 +505,11 @@ fun MapScreen(
                     mapViewRef = mapView
                     val myLocOverlay = userLocationOverlay
                     mapView.overlays.clear()
-
                     if (myLocOverlay != null) {
                         myLocOverlay.myLocation?.let { liveUserLocation = it }
                         mapView.overlays.add(myLocOverlay)
                     }
 
-                    // 1. Малюємо коло радіуса пошуку
                     val center = searchCenterPoint
                     val radius = selectedRadiusKm
                     if (center != null && radius != null) {
@@ -527,7 +523,6 @@ fun MapScreen(
                         mapView.overlays.add(circleOverlay)
                     }
 
-                    // 2. Малюємо лінію прокладеного маршруту (лише якщо користувач натиснув "Прокласти шлях")
                     val route = activeRoute
                     if (route != null && route.pathPoints.size >= 2) {
                         val routePolyline = Polyline(mapView).apply {
@@ -547,7 +542,6 @@ fun MapScreen(
                         mapView.overlays.add(routePolyline)
                     }
 
-                    // 3. Відображаємо маркери оголошень / кластери
                     clusters.forEach { cluster ->
                         val marker = Marker(mapView).apply {
                             position = cluster.center
@@ -564,7 +558,6 @@ fun MapScreen(
                                 snippet = single.description
                                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                             }
-
                             setOnMarkerClickListener { _, _ ->
                                 selectedCluster = cluster.items
                                 selectedClusterIndex = 0
@@ -577,13 +570,12 @@ fun MapScreen(
                         }
                         mapView.overlays.add(marker)
                     }
-
                     mapView.invalidate()
                 },
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Верхній блок: Пошук міста + Фільтр радіуса + Повідомлення про помилку геолокації
+            // Верхній блок: Пошук міста + pill-чипси радіуса + статус
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -591,10 +583,11 @@ fun MapScreen(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.95f)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White.copy(alpha = 0.96f),
+                    border = BorderStroke(1.dp, BorderSand),
+                    shadowElevation = 3.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -612,7 +605,15 @@ fun MapScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Пошук міста (напр. Київ, Львів, Миколаїв)", fontSize = 13.sp, color = PlaceholderSage) },
+                            textStyle = TextStyle(fontFamily = Montserrat, fontSize = 13.sp, color = CharcoalDark),
+                            placeholder = {
+                                Text(
+                                    text = "Пошук міста (напр. Київ, Львів, Миколаїв)",
+                                    fontFamily = Montserrat,
+                                    fontSize = 13.sp,
+                                    color = PlaceholderSage
+                                )
+                            },
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = Color.Transparent,
@@ -623,9 +624,7 @@ fun MapScreen(
                         if (isSearching) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = OliveGreen)
                         } else if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = {
-                                searchCity(searchQuery)
-                            }) {
+                            IconButton(onClick = { searchCity(searchQuery) }) {
                                 Icon(Icons.Default.LocationOn, contentDescription = "Знайти", tint = RadarOrange)
                             }
                         }
@@ -640,47 +639,51 @@ fun MapScreen(
                 ) {
                     availableRadii.forEach { radius ->
                         val isSelected = selectedRadiusKm == radius
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                selectedRadiusKm = radius
-                                MapCameraMemory.lastRadiusKm = radius
-                                val targetZoom = zoomForRadiusKm(radius)
-                                currentZoom = targetZoom
-                                MapCameraMemory.lastZoom = targetZoom
-                                val focusCenter = searchCenterPoint
-                                    ?: mapViewRef?.mapCenter?.let { GeoPoint(it.latitude, it.longitude) }
-                                if (focusCenter != null) {
-                                    MapCameraMemory.lastCameraCenter = focusCenter
-                                    mapViewRef?.controller?.animateTo(focusCenter, targetZoom, 650L)
-                                } else {
-                                    mapViewRef?.controller?.setZoom(targetZoom)
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isSelected) OliveGreen else Color.White.copy(alpha = 0.95f),
+                            border = BorderStroke(1.dp, OliveGreen),
+                            shadowElevation = 1.dp,
+                            modifier = Modifier
+                                .height(32.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    selectedRadiusKm = radius
+                                    MapCameraMemory.lastRadiusKm = radius
+                                    val targetZoom = zoomForRadiusKm(radius)
+                                    currentZoom = targetZoom
+                                    MapCameraMemory.lastZoom = targetZoom
+                                    val focusCenter = searchCenterPoint
+                                        ?: mapViewRef?.mapCenter?.let { GeoPoint(it.latitude, it.longitude) }
+                                    if (focusCenter != null) {
+                                        MapCameraMemory.lastCameraCenter = focusCenter
+                                        mapViewRef?.controller?.animateTo(focusCenter, targetZoom, 650L)
+                                    } else {
+                                        mapViewRef?.controller?.setZoom(targetZoom)
+                                    }
                                 }
-                            },
-                            label = {
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 14.dp)
+                            ) {
                                 Text(
                                     text = if (radius == null) "Вся мапа" else "$radius км",
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else CharcoalDark
                                 )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = OliveGreen,
-                                selectedLabelColor = Color.White,
-                                containerColor = Color.White.copy(alpha = 0.9f)
-                            )
-                        )
+                            }
+                        }
                     }
                 }
 
                 locationErrorBanner?.let { errorText ->
-                    Card(
-                        shape = RoundedCornerShape(10.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shadowElevation = 3.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -731,7 +734,7 @@ fun MapScreen(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = CircleShape,
                     color = CharcoalDark.copy(alpha = 0.82f),
                     modifier = Modifier.align(Alignment.Start)
                 ) {
@@ -744,65 +747,123 @@ fun MapScreen(
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
             }
 
-            // Кнопка центрування на GPS
             val hasPopup = selectedCluster.isNotEmpty()
-            FloatingActionButton(
-                onClick = {
-                    refreshLocationStatus()
-                    if (!hasLocationPermission(context)) {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
+            val bottomControlsPadding = when {
+                selectedCluster.size > 1 -> 310.dp
+                hasPopup -> 270.dp
+                else -> 24.dp
+            }
+
+            // Круглі кнопки масштабування (− / +) у стилі Figma
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = bottomControlsPadding),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White,
+                    border = BorderStroke(1.dp, OliveGreen.copy(alpha = 0.87f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable { mapViewRef?.controller?.zoomOut() }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "−",
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = CharcoalDark
                         )
-                        return@FloatingActionButton
                     }
-                    if (!isLocationEnabled(context)) {
-                        Toast.makeText(
-                            context,
-                            "Увімкніть геолокацію (GPS) у налаштуваннях пристрою",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        return@FloatingActionButton
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White,
+                    border = BorderStroke(1.dp, OliveGreen.copy(alpha = 0.87f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable { mapViewRef?.controller?.zoomIn() }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "+",
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = CharcoalDark
+                        )
                     }
-                    val myLoc = userLocationOverlay?.myLocation
-                    if (myLoc != null) {
-                        liveUserLocation = myLoc
-                        searchCenterPoint = myLoc
-                        MapCameraMemory.lastSearchCenter = myLoc
-                        val targetZoom = zoomForRadiusKm(selectedRadiusKm ?: 5)
-                        currentZoom = targetZoom
-                        MapCameraMemory.lastCameraCenter = myLoc
-                        MapCameraMemory.lastZoom = targetZoom
-                        mapViewRef?.controller?.animateTo(myLoc, targetZoom, 800L)
-                    } else {
-                        Toast.makeText(context, "Визначаємо GPS координати...", Toast.LENGTH_SHORT).show()
-                        userLocationOverlay?.enableMyLocation()
-                    }
-                },
-                containerColor = Color.White,
-                contentColor = CharcoalDark,
+                }
+            }
+
+            // Кругла кнопка центрування на GPS праворуч
+            Surface(
                 shape = CircleShape,
-                elevation = FloatingActionButtonDefaults.elevation(4.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, OliveGreen.copy(alpha = 0.87f)),
+                shadowElevation = 4.dp,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(
-                        end = 16.dp,
-                        bottom = when {
-                            selectedCluster.size > 1 -> 310.dp
-                            hasPopup -> 270.dp
-                            else -> 24.dp
+                    .padding(end = 16.dp, bottom = bottomControlsPadding)
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        refreshLocationStatus()
+                        if (!hasLocationPermission(context)) {
+                            permissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                            return@clickable
                         }
-                    )
-                    .size(48.dp)
+                        if (!isLocationEnabled(context)) {
+                            Toast.makeText(
+                                context,
+                                "Увімкніть геолокацію (GPS) у налаштуваннях пристрою",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@clickable
+                        }
+                        val myLoc = userLocationOverlay?.myLocation
+                        if (myLoc != null) {
+                            liveUserLocation = myLoc
+                            searchCenterPoint = myLoc
+                            MapCameraMemory.lastSearchCenter = myLoc
+                            val targetZoom = zoomForRadiusKm(selectedRadiusKm ?: 5)
+                            currentZoom = targetZoom
+                            MapCameraMemory.lastCameraCenter = myLoc
+                            MapCameraMemory.lastZoom = targetZoom
+                            mapViewRef?.controller?.animateTo(myLoc, targetZoom, 800L)
+                        } else {
+                            Toast.makeText(context, "Визначаємо GPS координати...", Toast.LENGTH_SHORT).show()
+                            userLocationOverlay?.enableMyLocation()
+                        }
+                    }
             ) {
-                Icon(Icons.Default.MyLocation, contentDescription = "Моє місцезнаходження", tint = OliveGreen)
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.MyLocation,
+                        contentDescription = "Моє місцезнаходження",
+                        tint = OliveGreen,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
 
             // Спливаюча картка вибраного оголошення
@@ -816,7 +877,6 @@ fun MapScreen(
             ) {
                 if (selectedItem != null) {
                     val safeIndex = selectedClusterIndex.coerceIn(0, selectedCluster.lastIndex)
-
                     MapAnnouncementPopupCard(
                         item = selectedItem,
                         currentIndex = safeIndex,
@@ -895,14 +955,13 @@ private fun MapAnnouncementPopupCard(
     onDetailsClick: () -> Unit
 ) {
     val isOffer = item.type == AnnouncementType.OFFER
-
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, BorderSand, RoundedCornerShape(16.dp))
+            .border(1.dp, BorderSand, RoundedCornerShape(18.dp))
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -912,7 +971,7 @@ private fun MapAnnouncementPopupCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(DesertSand, RoundedCornerShape(10.dp))
+                        .background(DesertSand, CircleShape)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -927,7 +986,6 @@ private fun MapAnnouncementPopupCard(
                             tint = CharcoalDark
                         )
                     }
-
                     Text(
                         text = "Оголошення ${currentIndex + 1} з $totalCount у цій зоні",
                         fontFamily = Montserrat,
@@ -935,7 +993,6 @@ private fun MapAnnouncementPopupCard(
                         fontWeight = FontWeight.SemiBold,
                         color = CharcoalDark
                     )
-
                     IconButton(
                         onClick = onNext,
                         modifier = Modifier.size(32.dp)
@@ -956,34 +1013,32 @@ private fun MapAnnouncementPopupCard(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (isOffer) OliveGreen else DeepSage.copy(alpha = 0.2f)
+                        shape = CircleShape,
+                        color = OliveGreen
                     ) {
                         Text(
                             text = if (isOffer) "Пропозиція" else "Потреба",
                             fontFamily = Montserrat,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isOffer) Color.White else CharcoalDark,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
-
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = DeepSage.copy(alpha = 0.12f)
+                        shape = CircleShape,
+                        color = DeepSage
                     ) {
                         Text(
                             text = CategoryLocalization.localize(item.categoryName),
                             fontFamily = Montserrat,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = DeepSage,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                 }
-
                 IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -1001,7 +1056,6 @@ private fun MapAnnouncementPopupCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-
             Text(
                 text = item.description,
                 fontFamily = Montserrat,
@@ -1012,7 +1066,7 @@ private fun MapAnnouncementPopupCard(
             )
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = SelectedRoleBg.copy(alpha = 0.85f),
                 border = BorderStroke(1.dp, BorderSand),
                 modifier = Modifier.fillMaxWidth()
@@ -1112,7 +1166,7 @@ private fun MapAnnouncementPopupCard(
                     onClick = onToggleRouteClick,
                     enabled = !isBuildingRoute,
                     border = BorderStroke(1.dp, routeColor),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1.25f)
@@ -1139,7 +1193,7 @@ private fun MapAnnouncementPopupCard(
                 OutlinedButton(
                     onClick = onOpenNavigatorClick,
                     border = BorderStroke(1.dp, OliveGreen),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(0.95f)
@@ -1165,10 +1219,8 @@ private fun MapAnnouncementPopupCard(
 
                 Button(
                     onClick = onDetailsClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isOffer) DeepSage else OliveGreen
-                    ),
-                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
+                    shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(0.8f)
@@ -1207,20 +1259,16 @@ private fun clusterAnnouncements(
         it.latitude != null && it.longitude != null && it.latitude != 0.0 && it.longitude != 0.0
     }
     if (validItems.isEmpty()) return emptyList()
-
     val projected = validItems.map { item ->
         item to geoToPixel(item.latitude!!, item.longitude!!, zoom)
     }
-
     val visited = BooleanArray(projected.size)
     val clusters = mutableListOf<AnnouncementCluster>()
-
     for (i in projected.indices) {
         if (visited[i]) continue
         visited[i] = true
         val (baseItem, basePx) = projected[i]
         val group = mutableListOf(baseItem)
-
         for (j in i + 1 until projected.size) {
             if (visited[j]) continue
             val (candItem, candPx) = projected[j]
@@ -1231,12 +1279,10 @@ private fun clusterAnnouncements(
                 group.add(candItem)
             }
         }
-
         val avgLat = group.map { it.latitude!! }.average()
         val avgLon = group.map { it.longitude!! }.average()
         clusters.add(AnnouncementCluster(GeoPoint(avgLat, avgLon), group))
     }
-
     return clusters
 }
 
@@ -1244,7 +1290,6 @@ private fun createClusterBitmap(count: Int): Bitmap {
     val size = 84
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-
     val outerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.parseColor("#444A5D23")
         style = Paint.Style.FILL
@@ -1264,13 +1309,11 @@ private fun createClusterBitmap(count: Int): Bitmap {
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
-
     val center = size / 2f
     canvas.drawCircle(center, center, center - 2f, outerPaint)
     val innerRadius = center - 10f
     canvas.drawCircle(center, center, innerRadius, fillPaint)
     canvas.drawCircle(center, center, innerRadius, strokePaint)
-
     val textY = center - (textPaint.descent() + textPaint.ascent()) / 2f
     canvas.drawText(count.toString(), center, textY, textPaint)
     return bitmap

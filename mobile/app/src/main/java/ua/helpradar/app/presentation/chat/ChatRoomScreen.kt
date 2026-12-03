@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +57,10 @@ import ua.helpradar.app.util.MapNavigationUtils
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+private val ChatRoomBg = Color(0xFFF2F2F2)
+private val ChatHeaderBg = Color(0xFFF3F1E8)
+private val ChatRoomAvatarBg = Color(0xFFDCE5D8)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomScreen(
@@ -75,12 +79,10 @@ fun ChatRoomScreen(
     var messages by remember { mutableStateOf<List<Message>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-
     var messageInput by remember { mutableStateOf("") }
     var isSending by remember { mutableStateOf(false) }
     var isUploadingAttachment by remember { mutableStateOf(false) }
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
-    var showMenu by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val currentStreamUserId = SessionManager.currentUserId?.let { "user-$it" }
@@ -91,12 +93,10 @@ fun ChatRoomScreen(
     LaunchedEffect(cleanChannelId) {
         isLoading = true
         errorMessage = null
-
         val ctxRes = repository.getChannelContext(cleanChannelId)
         if (ctxRes is Resource.Success) {
             channelContext = ctxRes.data
         }
-
         when (val chRes = repository.loadChannelWithMessages(context, cleanChannelId)) {
             is Resource.Success -> {
                 val ch = chRes.data
@@ -106,7 +106,6 @@ fun ChatRoomScreen(
                     ?: otherMsgUser?.name?.takeIf { it.isNotBlank() }
                 var resolvedAvatar = otherMemberUser?.image?.takeIf { it.isNotBlank() }
                     ?: otherMsgUser?.image?.takeIf { it.isNotBlank() }
-
                 val parts = cleanChannelId.split("-")
                 val myId = SessionManager.currentUserId
                 val partnerNumericId = parts.takeLast(2)
@@ -132,7 +131,6 @@ fun ChatRoomScreen(
                     } catch (_: Exception) {
                     }
                 }
-
                 partnerName = resolvedName ?: "Співрозмовник"
                 partnerAvatarUrl = resolvedAvatar
                 messages = ch.messages
@@ -262,6 +260,7 @@ fun ChatRoomScreen(
                             }
                         }
                     },
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text("Видалити", color = Color.White)
@@ -273,16 +272,16 @@ fun ChatRoomScreen(
                 }
             },
             containerColor = DesertSand,
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp)
         )
     }
 
     val isBlocked = channelContext?.blockedByMe == true || channelContext?.blockedByPartner == true
 
     Scaffold(
-        containerColor = DesertSand,
+        containerColor = ChatRoomBg,
         topBar = {
-            Surface(color = DesertSand, shadowElevation = 1.dp) {
+            Surface(color = ChatHeaderBg, shadowElevation = 1.dp) {
                 Column {
                     Row(
                         modifier = Modifier
@@ -306,13 +305,13 @@ fun ChatRoomScreen(
                                 contentDescription = "Аватар $partnerName",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape),
                                 error = {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(TacticalOlive.copy(alpha = 0.5f)),
+                                            .background(ChatRoomAvatarBg),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
@@ -320,7 +319,7 @@ fun ChatRoomScreen(
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp,
-                                            color = CharcoalDark
+                                            color = OliveGreen
                                         )
                                     }
                                 }
@@ -328,9 +327,9 @@ fun ChatRoomScreen(
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(TacticalOlive.copy(alpha = 0.5f)),
+                                    .background(ChatRoomAvatarBg),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -338,7 +337,7 @@ fun ChatRoomScreen(
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
-                                    color = CharcoalDark
+                                    color = OliveGreen
                                 )
                             }
                         }
@@ -348,8 +347,9 @@ fun ChatRoomScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = partnerName,
-                                fontFamily = KharkivTone,
-                                fontSize = 17.sp,
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
                                 color = CharcoalDark,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -366,33 +366,23 @@ fun ChatRoomScreen(
                             }
                         }
 
-                        Box {
-                            IconButton(onClick = { showMenu = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = "Меню", tint = CharcoalDark)
-                            }
-                            DropdownMenu(
-                                expanded = showMenu,
-                                onDismissRequest = { showMenu = false }
-                            ) {
-                                if (channelContext != null) {
-                                    val blockedByMe = channelContext?.blockedByMe == true
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = if (blockedByMe) "Розблокувати користувача" else "Заблокувати користувача",
-                                                fontFamily = Montserrat,
-                                                color = if (blockedByMe) OliveGreen else MaterialTheme.colorScheme.error
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                Icons.Default.Block,
-                                                contentDescription = null,
-                                                tint = if (blockedByMe) OliveGreen else MaterialTheme.colorScheme.error
-                                            )
-                                        },
-                                        onClick = {
-                                            showMenu = false
+                        // Круглі кнопки дій у шапці (блокування/розблокування та видалення)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 4.dp)
+                        ) {
+                            if (channelContext != null) {
+                                val blockedByMe = channelContext?.blockedByMe == true
+                                val blockTint = if (blockedByMe) OliveGreen else MaterialTheme.colorScheme.error
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color.White,
+                                    border = BorderStroke(1.dp, blockTint),
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
                                             coroutineScope.launch {
                                                 when (val res = repository.setBlocked(cleanChannelId, !blockedByMe)) {
                                                     is Resource.Success -> {
@@ -400,6 +390,11 @@ fun ChatRoomScreen(
                                                             blockedByMe = res.data.blockedByMe,
                                                             blockedByPartner = res.data.blockedByPartner
                                                         )
+                                                        Toast.makeText(
+                                                            context,
+                                                            if (!blockedByMe) "Користувача заблоковано" else "Користувача розблоковано",
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
                                                     }
                                                     is Resource.Error -> {
                                                         Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
@@ -408,29 +403,35 @@ fun ChatRoomScreen(
                                                 }
                                             }
                                         }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Block,
+                                            contentDescription = if (blockedByMe) "Розблокувати" else "Заблокувати",
+                                            tint = blockTint,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White,
+                                border = BorderStroke(1.dp, BorderSand),
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .clickable { showDeleteConfirm = true }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.DeleteOutline,
+                                        contentDescription = "Видалити чат",
+                                        tint = DeepSage,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
-
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = "Видалити чат у себе",
-                                            fontFamily = Montserrat,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Default.DeleteOutline,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                    },
-                                    onClick = {
-                                        showMenu = false
-                                        showDeleteConfirm = true
-                                    }
-                                )
                             }
                         }
                     }
@@ -461,48 +462,54 @@ fun ChatRoomScreen(
                                             onOpenAnnouncement(ctx.id)
                                         }
                                 )
-
                                 if (ctx.exactLocation != null) {
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    TextButton(
-                                        onClick = {
-                                            MapNavigationUtils.openExternalNavigation(
-                                                context = context,
-                                                destLat = ctx.exactLocation.latitude,
-                                                destLng = ctx.exactLocation.longitude,
-                                                label = ctx.title
-                                            )
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = RadarOrange.copy(alpha = 0.14f),
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                MapNavigationUtils.openExternalNavigation(
+                                                    context = context,
+                                                    destLat = ctx.exactLocation.latitude,
+                                                    destLng = ctx.exactLocation.longitude,
+                                                    label = ctx.title
+                                                )
+                                            }
                                     ) {
-                                        Icon(
-                                            Icons.Default.LocationOn,
-                                            contentDescription = null,
-                                            tint = RadarOrange,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = "Точна адреса",
-                                            fontFamily = Montserrat,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = RadarOrange
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.LocationOn,
+                                                contentDescription = null,
+                                                tint = RadarOrange,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = "Точна адреса",
+                                                fontFamily = Montserrat,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = RadarOrange
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-
                     HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
                 }
             }
         },
         bottomBar = {
             Surface(
-                color = Color.White,
-                shadowElevation = 6.dp,
+                color = ChatHeaderBg,
+                shadowElevation = 4.dp,
                 modifier = Modifier.imePadding()
             ) {
                 if (isBlocked) {
@@ -515,7 +522,7 @@ fun ChatRoomScreen(
                     ) {
                         Text(
                             text = if (channelContext?.blockedByMe == true)
-                                "Ви заблокували цього користувача. Розблокуйте в меню, щоб писати."
+                                "Ви заблокували цього користувача. Натисніть іконку блокування зверху, щоб розблокувати."
                             else
                                 "Ви не можете надсилати повідомлення цьому користувачу.",
                             fontFamily = Montserrat,
@@ -530,7 +537,7 @@ fun ChatRoomScreen(
                             .navigationBarsPadding()
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         IconButton(
                             onClick = { attachmentPickerLauncher.launch("*/*") },
@@ -546,7 +553,7 @@ fun ChatRoomScreen(
                                 Icon(
                                     imageVector = Icons.Default.AttachFile,
                                     contentDescription = "Прикріпити файл або фото",
-                                    tint = DeepSage
+                                    tint = OliveGreen
                                 )
                             }
                         }
@@ -554,6 +561,7 @@ fun ChatRoomScreen(
                         OutlinedTextField(
                             value = messageInput,
                             onValueChange = { messageInput = it },
+                            textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                             placeholder = {
                                 Text(
                                     text = "Напишіть повідомлення...",
@@ -563,57 +571,59 @@ fun ChatRoomScreen(
                                 )
                             },
                             maxLines = 4,
-                            shape = RoundedCornerShape(20.dp),
+                            shape = CircleShape,
                             colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White,
                                 focusedBorderColor = OliveGreen,
-                                unfocusedBorderColor = BorderSand
+                                unfocusedBorderColor = Color.Transparent
                             ),
                             modifier = Modifier.weight(1f)
                         )
 
                         val canSend = messageInput.trim().isNotEmpty() && !isSending && !isUploadingAttachment
-                        IconButton(
-                            onClick = {
-                                val textToSend = messageInput.trim()
-                                if (textToSend.isEmpty()) return@IconButton
-                                coroutineScope.launch {
-                                    isSending = true
-                                    when (val res = repository.sendTextMessage(cleanChannelId, textToSend)) {
-                                        is Resource.Success -> {
-                                            messageInput = ""
-                                            if (messages.none { it.id == res.data.id }) {
-                                                messages = messages + res.data
-                                            }
-                                        }
-                                        is Resource.Error -> {
-                                            Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
-                                        }
-                                        else -> {}
-                                    }
-                                    isSending = false
-                                }
-                            },
-                            enabled = canSend,
+                        Surface(
+                            shape = CircleShape,
+                            color = if (canSend) OliveGreen else BorderSand,
                             modifier = Modifier
-                                .size(44.dp)
-                                .background(
-                                    color = if (canSend) OliveGreen else BorderSand,
-                                    shape = CircleShape
-                                )
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .clickable(enabled = canSend) {
+                                    val textToSend = messageInput.trim()
+                                    if (textToSend.isEmpty()) return@clickable
+                                    coroutineScope.launch {
+                                        isSending = true
+                                        when (val res = repository.sendTextMessage(cleanChannelId, textToSend)) {
+                                            is Resource.Success -> {
+                                                messageInput = ""
+                                                if (messages.none { it.id == res.data.id }) {
+                                                    messages = messages + res.data
+                                                }
+                                            }
+                                            is Resource.Error -> {
+                                                Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                                            }
+                                            else -> {}
+                                        }
+                                        isSending = false
+                                    }
+                                }
                         ) {
-                            if (isSending) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = Color.White
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
-                                    contentDescription = "Надіслати",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                            Box(contentAlignment = Alignment.Center) {
+                                if (isSending) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color.White
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                        contentDescription = "Надіслати",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -663,7 +673,7 @@ fun ChatRoomScreen(
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(messages, key = { it.id }) { msg ->
@@ -708,17 +718,17 @@ private fun ChatMessageBubble(
     ) {
         Surface(
             shape = RoundedCornerShape(
-                topStart = 14.dp,
-                topEnd = 14.dp,
-                bottomStart = if (isMine) 14.dp else 4.dp,
-                bottomEnd = if (isMine) 4.dp else 14.dp
+                topStart = 20.dp,
+                topEnd = 20.dp,
+                bottomStart = if (isMine) 20.dp else 4.dp,
+                bottomEnd = if (isMine) 4.dp else 20.dp
             ),
             color = bubbleColor,
-            border = if (isMine) null else BorderStroke(1.dp, BorderSand),
+            shadowElevation = 1.dp,
             modifier = Modifier.widthIn(max = 285.dp)
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 message.attachments.forEach { attachment ->
@@ -729,7 +739,6 @@ private fun ChatMessageBubble(
                         onFileDownloadClick = onFileDownloadClick
                     )
                 }
-
                 if (message.text.isNotBlank()) {
                     Text(
                         text = message.text,
@@ -739,7 +748,6 @@ private fun ChatMessageBubble(
                         lineHeight = 19.sp
                     )
                 }
-
                 if (timeText.isNotEmpty()) {
                     Text(
                         text = timeText,
@@ -772,12 +780,12 @@ private fun MessageAttachmentItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 120.dp, max = 210.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .clickable { onImageClick(targetUrl) }
         )
     } else {
         Surface(
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(10.dp),
             color = if (isMine) Color.White.copy(alpha = 0.16f) else DesertSand,
             modifier = Modifier
                 .fillMaxWidth()
