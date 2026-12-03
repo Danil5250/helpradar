@@ -2,6 +2,7 @@ package ua.helpradar.app.presentation.feed
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,11 +40,12 @@ class FeedViewModel(
     val uiState: StateFlow<FeedUiState> = _uiState.asStateFlow()
 
     private var rawBackendAnnouncements: List<AnnouncementItem> = emptyList()
+    private var loadFeedJob: Job? = null
 
     init {
-        loadFeed()
+        loadFeed(reset = true)
         loadCategories()
-        syncUserProfile() // Фонове підтягування аватара та імені в SessionManager
+        syncUserProfile()
     }
 
     private fun syncUserProfile() {
@@ -71,7 +73,10 @@ class FeedViewModel(
     }
 
     fun loadFeed(reset: Boolean = true) {
-        viewModelScope.launch {
+        if (!reset && (_uiState.value.isLoadingMore || !_uiState.value.hasMore)) return
+
+        loadFeedJob?.cancel()
+        loadFeedJob = viewModelScope.launch {
             if (_uiState.value.onlyMyAnnouncements) {
                 _uiState.update { it.copy(isLoading = true, errorMessage = null, hasMore = false, currentPage = 1) }
                 when (val result = repository.getMyAnnouncements()) {
@@ -94,7 +99,6 @@ class FeedViewModel(
             if (reset) {
                 _uiState.update { it.copy(isLoading = true, errorMessage = null, currentPage = 1) }
             } else {
-                if (_uiState.value.isLoadingMore || !_uiState.value.hasMore) return@launch
                 _uiState.update { it.copy(isLoadingMore = true) }
             }
 
@@ -174,16 +178,31 @@ class FeedViewModel(
     }
 
     fun onTypeSelect(type: AnnouncementType?) {
-        _uiState.update {
-            it.copy(selectedType = if (it.selectedType == type) null else type)
+        val currentState = _uiState.value
+        val wasOnlyMy = currentState.onlyMyAnnouncements
+        val typeChanged = currentState.selectedType != type
+
+        if (!wasOnlyMy && !typeChanged) {
+            // Повторний клік по вже активній вкладці не скидає фільтр на "Усі"
+            return
         }
-        applyFilters()
+
+        _uiState.update {
+            it.copy(
+                selectedType = type,
+                onlyMyAnnouncements = false
+            )
+        }
+
+        // Перезавантажуємо з бекенду з потрібним параметром type, щоб пагінація відповідала вибраній вкладці
+        loadFeed(reset = true)
     }
 
     private fun applyFilters() {
         val query = _uiState.value.searchQuery.trim().lowercase()
         val category = _uiState.value.selectedCategory
         val type = _uiState.value.selectedType
+
         val filtered = rawBackendAnnouncements.filter { item ->
             val matchesQuery = query.isEmpty() ||
                     item.title.lowercase().contains(query) ||
@@ -196,6 +215,7 @@ class FeedViewModel(
     }
 
     fun onToggleOnlyMy(onlyMy: Boolean) {
+        if (_uiState.value.onlyMyAnnouncements == onlyMy) return
         _uiState.update { it.copy(onlyMyAnnouncements = onlyMy) }
         loadFeed(reset = true)
     }

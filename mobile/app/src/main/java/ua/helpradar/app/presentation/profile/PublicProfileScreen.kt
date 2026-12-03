@@ -1,7 +1,9 @@
 package ua.helpradar.app.presentation.profile
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +15,7 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,8 +32,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import ua.helpradar.app.data.network.dto.PublicProfileResponse
 import ua.helpradar.app.data.network.dto.UserCommentDto
+import ua.helpradar.app.presentation.feed.AnnouncementItem
 import ua.helpradar.app.presentation.feed.formatIsoDate
 import ua.helpradar.app.ui.theme.*
+import ua.helpradar.app.util.CategoryLocalization
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -38,6 +43,7 @@ import java.util.Locale
 fun PublicProfileScreen(
     userId: Int,
     onBackClick: () -> Unit,
+    onAnnouncementClick: (Int) -> Unit = {},
     viewModel: PublicProfileViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -113,6 +119,8 @@ fun PublicProfileScreen(
             }
             state.profile != null -> {
                 val profile = state.profile!!
+                val isVolunteer = profile.role?.equals("Volunteer", ignoreCase = true) == true
+
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -124,53 +132,104 @@ fun PublicProfileScreen(
                         PublicProfileHeaderCard(profile = profile)
                     }
 
-                    item(key = "reviews_title") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                    if (isVolunteer) {
+                        // Для волонтера показуємо рейтинг і відгуки
+                        item(key = "reviews_title") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Відгуки (${profile.reviewsCount ?: state.comments.size})",
+                                    fontFamily = KharkivTone,
+                                    fontSize = 18.sp,
+                                    color = CharcoalDark
+                                )
+                            }
+                        }
+
+                        if (state.isLoadingComments) {
+                            item(key = "comments_loading") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(color = OliveGreen, modifier = Modifier.size(28.dp))
+                                }
+                            }
+                        } else if (state.comments.isEmpty()) {
+                            item(key = "comments_empty") {
+                                Card(
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.75f)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, BorderSand, RoundedCornerShape(14.dp))
+                                ) {
+                                    Text(
+                                        text = "Поки що немає відгуків про цього волонтера.",
+                                        fontFamily = Montserrat,
+                                        fontSize = 14.sp,
+                                        color = DeepSage,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            items(state.comments, key = { it.id }) { comment ->
+                                ReviewItemCard(comment = comment)
+                            }
+                        }
+                    } else {
+                        // Для людини у потребі показуємо створені нею запити про допомогу
+                        item(key = "requests_title") {
                             Text(
-                                text = "Відгуки (${profile.reviewsCount ?: state.comments.size})",
+                                text = "Створені запити (${state.userRequests.size})",
                                 fontFamily = KharkivTone,
                                 fontSize = 18.sp,
                                 color = CharcoalDark
                             )
                         }
-                    }
 
-                    if (state.isLoadingComments) {
-                        item(key = "comments_loading") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = OliveGreen, modifier = Modifier.size(28.dp))
+                        if (state.isLoadingUserRequests) {
+                            item(key = "requests_loading") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(color = OliveGreen, modifier = Modifier.size(28.dp))
+                                }
                             }
-                        }
-                    } else if (state.comments.isEmpty()) {
-                        item(key = "comments_empty") {
-                            Card(
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.75f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .border(1.dp, BorderSand, RoundedCornerShape(14.dp))
-                            ) {
-                                Text(
-                                    text = "Поки що немає відгуків про цього користувача.",
-                                    fontFamily = Montserrat,
-                                    fontSize = 14.sp,
-                                    color = DeepSage,
-                                    modifier = Modifier.padding(16.dp)
+                        } else if (state.userRequests.isEmpty()) {
+                            item(key = "requests_empty") {
+                                Card(
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.75f)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, BorderSand, RoundedCornerShape(14.dp))
+                                ) {
+                                    Text(
+                                        text = "У цього користувача зараз немає активних запитів про допомогу.",
+                                        fontFamily = Montserrat,
+                                        fontSize = 14.sp,
+                                        color = DeepSage,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            items(state.userRequests, key = { it.id }) { request ->
+                                PublicUserRequestCard(
+                                    item = request,
+                                    onClick = { onAnnouncementClick(request.id) }
                                 )
                             }
-                        }
-                    } else {
-                        items(state.comments, key = { it.id }) { comment ->
-                            ReviewItemCard(comment = comment)
                         }
                     }
                 }
@@ -187,7 +246,6 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
             .filter { it.isNotBlank() }
             .joinToString(" ")
             .ifBlank { "Користувач #${profile.id}" }
-
     val fallbackLetter = fullName.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
     val fullAvatarUrl = remember(profile.avatarUrl) {
         val raw = profile.avatarUrl?.trim()
@@ -196,7 +254,6 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
         } else null
     }
     var avatarLoaded by remember(fullAvatarUrl) { mutableStateOf(false) }
-
     val isVolunteer = profile.role?.equals("Volunteer", ignoreCase = true) == true
     val locationText = listOfNotNull(profile.city, profile.district)
         .filter { it.isNotBlank() }
@@ -254,7 +311,6 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-
                     Surface(
                         shape = RoundedCornerShape(6.dp),
                         color = if (isVolunteer) OliveGreen else DeepSage.copy(alpha = 0.2f)
@@ -269,33 +325,36 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                         )
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = RadarOrange,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = String.format(Locale.US, "%.1f", profile.rating ?: 0.0),
-                            fontFamily = Montserrat,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = CharcoalDark
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "(${profile.reviewsCount ?: 0} відгуків)",
-                            fontFamily = Montserrat,
-                            fontSize = 12.sp,
-                            color = DeepSage
-                        )
+                    // Рейтинг показуємо лише для волонтерів
+                    if (isVolunteer) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = RadarOrange,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = String.format(Locale.US, "%.1f", profile.rating ?: 0.0),
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = CharcoalDark
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "(${profile.reviewsCount ?: 0} відгуків)",
+                                fontFamily = Montserrat,
+                                fontSize = 12.sp,
+                                color = DeepSage
+                            )
+                        }
                     }
                 }
             }
 
-            if (locationText.isNotEmpty() || !profile.workingDays.isNullOrEmpty() || !profile.workingHours.isNullOrBlank()) {
+            if (locationText.isNotEmpty() || (isVolunteer && (!profile.workingDays.isNullOrEmpty() || !profile.workingHours.isNullOrBlank()))) {
                 HorizontalDivider(color = BorderSand.copy(alpha = 0.6f))
             }
 
@@ -317,7 +376,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                 }
             }
 
-            if (!profile.workingDays.isNullOrEmpty()) {
+            if (isVolunteer && !profile.workingDays.isNullOrEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.CalendarToday,
@@ -335,7 +394,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                 }
             }
 
-            if (!profile.workingHours.isNullOrBlank()) {
+            if (isVolunteer && !profile.workingHours.isNullOrBlank()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.AccessTime,
@@ -353,7 +412,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                 }
             }
 
-            if (!profile.supportTypes.isNullOrEmpty()) {
+            if (isVolunteer && !profile.supportTypes.isNullOrEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Напрями допомоги:",
@@ -388,13 +447,109 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
 }
 
 @Composable
+private fun PublicUserRequestCard(
+    item: AnnouncementItem,
+    onClick: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.88f)),
+        border = BorderStroke(1.dp, BorderSand),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFFD5E0B5).copy(alpha = 0.65f)
+                ) {
+                    Text(
+                        text = CategoryLocalization.localize(item.categoryName),
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                        color = OliveGreen,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                if (item.isUrgent) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = RadarOrange.copy(alpha = 0.15f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.WarningAmber,
+                                contentDescription = null,
+                                tint = RadarOrange,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Терміново",
+                                fontFamily = Montserrat,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = RadarOrange
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = item.title,
+                fontFamily = Montserrat,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = CharcoalDark,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            if (item.description.isNotBlank()) {
+                Text(
+                    text = item.description,
+                    fontFamily = Montserrat,
+                    fontSize = 13.sp,
+                    color = DeepSage,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (!item.createdDateFormatted.isNullOrBlank()) {
+                Text(
+                    text = "Створено: ${item.createdDateFormatted}",
+                    fontFamily = Montserrat,
+                    fontSize = 11.sp,
+                    color = DeepSage
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ReviewItemCard(comment: UserCommentDto) {
     val authorName = comment.author?.name?.takeIf { it.isNotBlank() }
         ?: listOfNotNull(comment.author?.firstName, comment.author?.lastName)
             .filter { it.isNotBlank() }
             .joinToString(" ")
             .ifBlank { "Користувач" }
-
     val formattedDate = remember(comment.dateCreated) {
         formatIsoDate(comment.dateCreated) ?: ""
     }
@@ -432,7 +587,6 @@ private fun ReviewItemCard(comment: UserCommentDto) {
                         )
                     }
                 }
-
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     (1..5).forEach { star ->
                         Icon(
@@ -444,7 +598,6 @@ private fun ReviewItemCard(comment: UserCommentDto) {
                     }
                 }
             }
-
             if (!comment.description.isNullOrBlank()) {
                 Text(
                     text = comment.description,
