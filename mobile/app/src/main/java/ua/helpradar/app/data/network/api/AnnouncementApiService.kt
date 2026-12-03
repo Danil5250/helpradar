@@ -16,7 +16,8 @@ interface AnnouncementApiService {
         @Query("sort") sort: String = "newest",
         @Query("type") type: String? = null,
         @Query("lat") lat: Double? = null,
-        @Query("lng") lng: Double? = null
+        @Query("lng") lng: Double? = null,
+        @Query("radius") radius: Int? = null
     ): Response<AnnouncementListResponse>
 
     @POST("api/announcements")

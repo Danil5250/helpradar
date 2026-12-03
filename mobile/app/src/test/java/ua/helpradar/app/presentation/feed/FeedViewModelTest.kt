@@ -1,5 +1,6 @@
 package ua.helpradar.app.presentation.feed
 
+import android.content.Context
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -27,11 +28,12 @@ class FeedViewModelTest {
     fun feedLoadsAndAppliesSearchCategoryAndTypeFilters() = runTest(mainDispatcherRule.dispatcher) {
         val announcementRepository = mockk<AnnouncementRepository>()
         val profileRepository = mockk<ProfileRepository>()
+        val mockContext = mockk<Context>(relaxed = true)
         val items = listOf(
             item(1, "Терміново потрібна їжа", "Допомога родині", "Їжа", AnnouncementType.REQUEST),
             item(2, "Пропоную одяг", "Є теплі речі", "Одяг", AnnouncementType.OFFER)
         )
-        coEvery { announcementRepository.getAnnouncements(any(), any()) } returns Resource.Success(
+        coEvery { announcementRepository.getAnnouncements(any(), any(), any(), any(), any(), any()) } returns Resource.Success(
             PagedAnnouncementsResult(items = items, page = 1, pageSize = 20, hasMore = false)
         )
         coEvery { announcementRepository.getCategories() } returns Resource.Success(listOf(CategoryDto(1, "Їжа")))
@@ -41,8 +43,14 @@ class FeedViewModelTest {
 
         assertEquals(items, viewModel.uiState.value.announcements)
         assertEquals(listOf(CategoryDto(1, "Їжа")), viewModel.uiState.value.categories)
+
         viewModel.onSearchQueryChange(" РОДИНІ ")
-        viewModel.onCategorySelect("їжа")
+        viewModel.applyDrawerFilters(
+            context = mockContext,
+            category = "їжа",
+            radiusKm = null,
+            onlyMy = false
+        )
         viewModel.onTypeSelect(AnnouncementType.REQUEST)
         advanceUntilIdle()
 
@@ -55,7 +63,8 @@ class FeedViewModelTest {
     fun feedErrorClearsItemsAndOnlyMineUsesOwnEndpoint() = runTest(mainDispatcherRule.dispatcher) {
         val announcementRepository = mockk<AnnouncementRepository>()
         val profileRepository = mockk<ProfileRepository>()
-        coEvery { announcementRepository.getAnnouncements(any(), any()) } returns Resource.Error("Сервер недоступний")
+        val mockContext = mockk<Context>(relaxed = true)
+        coEvery { announcementRepository.getAnnouncements(any(), any(), any(), any(), any(), any()) } returns Resource.Error("Сервер недоступний")
         coEvery { announcementRepository.getMyAnnouncements() } returns Resource.Success(listOf(item(9)))
         coEvery { announcementRepository.getCategories() } returns Resource.Error("Categories unavailable")
         coEvery { profileRepository.getProfile() } returns Resource.Error("Offline")
@@ -65,7 +74,13 @@ class FeedViewModelTest {
         assertEquals("Сервер недоступний", viewModel.uiState.value.errorMessage)
         assertTrue(viewModel.uiState.value.announcements.isEmpty())
         assertFalse(viewModel.uiState.value.isLoading)
-        viewModel.onToggleOnlyMy(true)
+
+        viewModel.applyDrawerFilters(
+            context = mockContext,
+            category = null,
+            radiusKm = null,
+            onlyMy = true
+        )
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.onlyMyAnnouncements)
