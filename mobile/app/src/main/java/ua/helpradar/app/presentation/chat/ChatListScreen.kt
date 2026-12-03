@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,10 @@ import ua.helpradar.app.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private val ChatCardBg = Color(0xFFFFFEFA)
+private val ChatCardBorder = Color(0xFFEBE8DD)
+private val ChatAvatarBg = Color(0xFFDCE5D8)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,7 +102,6 @@ fun ChatListScreen(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-
         var eventSubscription: Disposable? = null
         if (ChatClient.isInitialized) {
             eventSubscription = ChatClient.instance().subscribe { event ->
@@ -106,7 +110,6 @@ fun ChatListScreen(
                 }
             }
         }
-
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             eventSubscription?.dispose()
@@ -143,6 +146,7 @@ fun ChatListScreen(
                             }
                         }
                     },
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text("Видалити", color = Color.White)
@@ -154,7 +158,7 @@ fun ChatListScreen(
                 }
             },
             containerColor = DesertSand,
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp)
         )
     }
 
@@ -179,7 +183,7 @@ fun ChatListScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Повідомлення",
+                            text = "Чат",
                             fontFamily = KharkivTone,
                             fontSize = 18.sp,
                             color = CharcoalDark
@@ -195,16 +199,24 @@ fun ChatListScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Text(
+                text = "Спілкуйся з людьми, яким довіряєш",
+                fontFamily = Montserrat,
+                fontSize = 14.sp,
+                color = DeepSage
+            )
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
+                textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                 placeholder = {
                     Text(
-                        text = "Пошук діалогу або учасника...",
+                        text = "Знайти розмову",
                         fontFamily = Montserrat,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         color = PlaceholderSage
                     )
                 },
@@ -219,38 +231,37 @@ fun ChatListScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = CircleShape,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
                     focusedBorderColor = OliveGreen,
-                    unfocusedBorderColor = BorderSand
+                    unfocusedBorderColor = ChatCardBorder
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // Pill-перемикачі "Усі чати" та "Непрочитані"
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                ChatFilterPill(
+                    text = "Усі чати",
                     selected = !unreadOnly,
-                    onClick = { unreadOnly = false },
-                    label = { Text("Усі чати", fontFamily = Montserrat, fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = OliveGreen,
-                        selectedLabelColor = Color.White,
-                        containerColor = Color.White
-                    )
+                    onClick = { unreadOnly = false }
                 )
-                FilterChip(
+                ChatFilterPill(
+                    text = "Непрочитані",
                     selected = unreadOnly,
-                    onClick = { unreadOnly = true },
-                    label = { Text("Непрочитані", fontFamily = Montserrat, fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = OliveGreen,
-                        selectedLabelColor = Color.White,
-                        containerColor = Color.White
-                    )
+                    onClick = { unreadOnly = true }
                 )
             }
+
+            Text(
+                text = "Останні розмови",
+                fontFamily = Montserrat,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = CharcoalDark
+            )
 
             Box(modifier = Modifier.fillMaxSize()) {
                 when {
@@ -276,6 +287,7 @@ fun ChatListScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             Button(
                                 onClick = { reloadChannels() },
+                                shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = OliveGreen)
                             ) {
                                 Text("Повторити", color = Color.White)
@@ -297,7 +309,7 @@ fun ChatListScreen(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = if (unreadOnly) "Немає непрочитаних повідомлень" else "У вас поки немає активних діалогів",
+                                text = if (unreadOnly) "Немає непрочитаних повідомлень" else "У Вас ще немає початих розмов",
                                 fontFamily = KharkivTone,
                                 fontSize = 16.sp,
                                 color = CharcoalDark
@@ -313,7 +325,7 @@ fun ChatListScreen(
                     }
                     else -> {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             contentPadding = PaddingValues(bottom = 16.dp)
                         ) {
                             items(channels, key = { it.id }) { channel ->
@@ -333,6 +345,36 @@ fun ChatListScreen(
 }
 
 @Composable
+private fun ChatFilterPill(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (selected) OliveGreen else Color.White,
+        border = BorderStroke(1.dp, if (selected) OliveGreen else ChatCardBorder),
+        modifier = Modifier
+            .height(34.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        ) {
+            Text(
+                text = text,
+                fontFamily = Montserrat,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                fontSize = 12.sp,
+                color = if (selected) Color.White else CharcoalDark
+            )
+        }
+    }
+}
+
+@Composable
 private fun ChatChannelCard(
     channel: Channel,
     repository: ChatRepository,
@@ -342,14 +384,11 @@ private fun ChatChannelCard(
     val currentStreamUserId = SessionManager.currentUserId?.let { "user-$it" }
     val otherMember = channel.members.firstOrNull { it.user.id != currentStreamUserId }?.user
     val otherMsgUser = channel.messages.firstOrNull { it.user.id != currentStreamUserId }?.user
-
     val initialResolvedName = otherMember?.name?.takeIf { it.isNotBlank() }
         ?: otherMsgUser?.name?.takeIf { it.isNotBlank() }
         ?: channel.name.takeIf { it.isNotBlank() }
-
     val initialStreamAvatar = otherMember?.image?.takeIf { it.isNotBlank() }
         ?: otherMsgUser?.image?.takeIf { it.isNotBlank() }
-
     val initialSubjectLabel = remember(channel.id, channel.extraData) {
         val rawTitle = channel.extraData["subject_title"]?.toString()?.trim().orEmpty()
         val rawType = channel.extraData["subject_type"]?.toString()?.trim().orEmpty()
@@ -405,7 +444,6 @@ private fun ChatChannelCard(
             } catch (_: Exception) {
             }
         }
-
         if (subjectLabel == null) {
             val ctxRes = repository.getChannelContext(cleanId)
             if (ctxRes is Resource.Success) {
@@ -423,7 +461,6 @@ private fun ChatChannelCard(
 
     val displayName = partnerName ?: "Співрозмовник"
     val initial = displayName.trim().take(1).uppercase().ifEmpty { "U" }
-
     val lastMsg = channel.messages.lastOrNull()
     val lastText = when {
         lastMsg == null -> "Діалог створено"
@@ -431,7 +468,6 @@ private fun ChatChannelCard(
         lastMsg.attachments.isNotEmpty() -> "📎 Вкладення (${lastMsg.attachments.size})"
         else -> "Повідомлення"
     }
-
     val timeLabel = remember(lastMsg?.createdAt, channel.lastMessageAt) {
         val date: Date? = lastMsg?.createdAt ?: channel.lastMessageAt
         if (date != null) {
@@ -440,15 +476,15 @@ private fun ChatChannelCard(
     }
 
     Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(containerColor = ChatCardBg),
         border = BorderStroke(
             width = if (unreadCount > 0) 1.5.dp else 1.dp,
-            color = if (unreadCount > 0) OliveGreen else BorderSand
+            color = if (unreadCount > 0) OliveGreen else ChatCardBorder
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(17.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
@@ -461,13 +497,13 @@ private fun ChatChannelCard(
                     contentDescription = "Аватар $displayName",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(48.dp)
                         .clip(CircleShape),
                     error = {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(TacticalOlive.copy(alpha = 0.5f)),
+                                .background(ChatAvatarBg),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -475,7 +511,7 @@ private fun ChatChannelCard(
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 17.sp,
-                                color = CharcoalDark
+                                color = OliveGreen
                             )
                         }
                     }
@@ -483,9 +519,9 @@ private fun ChatChannelCard(
             } else {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(TacticalOlive.copy(alpha = 0.5f)),
+                        .background(ChatAvatarBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -493,7 +529,7 @@ private fun ChatChannelCard(
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
-                        color = CharcoalDark
+                        color = OliveGreen
                     )
                 }
             }
@@ -531,7 +567,7 @@ private fun ChatChannelCard(
                 subjectLabel?.let { label ->
                     Spacer(modifier = Modifier.height(3.dp))
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = CircleShape,
                         color = SelectedRoleBg.copy(alpha = 0.85f)
                     ) {
                         Text(
@@ -542,7 +578,7 @@ private fun ChatChannelCard(
                             color = OliveGreen,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -563,7 +599,6 @@ private fun ChatChannelCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-
                     if (unreadCount > 0) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
@@ -580,7 +615,6 @@ private fun ChatChannelCard(
                             )
                         }
                     }
-
                     Spacer(modifier = Modifier.width(4.dp))
                     IconButton(
                         onClick = onDeleteClick,
