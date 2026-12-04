@@ -45,9 +45,12 @@ import ua.helpradar.app.data.network.dto.HelpConnectionDto
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.ui.theme.*
+import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.MapNavigationUtils
 import java.util.Locale
-import ua.helpradar.app.util.CategoryLocalization
+
+private val DetailsPrimaryGreen = Color(0xFF4C6C21)
+private val SecondaryPillBg = Color.White.copy(alpha = 0.18f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +65,6 @@ fun AnnouncementDetailsScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val chatRepository = remember { ChatRepository() }
-
     var fullScreenPhotoUrl by remember { mutableStateOf<String?>(null) }
     var isOpeningChat by remember { mutableStateOf(false) }
 
@@ -185,6 +187,7 @@ fun AnnouncementDetailsScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
                             onClick = { viewModel.loadDetails(announcementId) },
+                            shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(containerColor = OliveGreen)
                         ) {
                             Text("Спробувати знову", color = Color.White)
@@ -257,49 +260,54 @@ fun AnnouncementDetailsScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // 1. Теги типу, категорії та терміновості
+                        // 1. Pill-теги типу, категорії та терміновості за макетом Figma
                         Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (isOffer) OliveGreen else DeepSage.copy(alpha = 0.2f)
+                                shape = CircleShape,
+                                color = OliveGreen
                             ) {
                                 Text(
                                     text = if (isOffer) "Пропозиція" else "Потреба",
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isOffer) Color.White else CharcoalDark,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
                                 )
                             }
+
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = DeepSage.copy(alpha = 0.12f)
+                                shape = CircleShape,
+                                color = DeepSage
                             ) {
                                 Text(
                                     text = CategoryLocalization.localize(item.category.name, item.category.id),
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = DeepSage,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
                                 )
                             }
+
                             if (item.isUrgent) {
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = RadarOrange.copy(alpha = 0.15f)
+                                    shape = CircleShape,
+                                    color = RadarOrange
                                 ) {
                                     Text(
                                         text = "Терміново",
                                         fontFamily = Montserrat,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = RadarOrange,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
                                     )
                                 }
                             }
@@ -312,6 +320,7 @@ fun AnnouncementDetailsScreen(
                             fontSize = 20.sp,
                             color = CharcoalDark
                         )
+
                         Text(
                             text = item.description,
                             fontFamily = Montserrat,
@@ -356,7 +365,7 @@ fun AnnouncementDetailsScreen(
                         Card(
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, BorderSand),
+                            border = BorderStroke(1.dp, OliveGreen.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
@@ -471,7 +480,7 @@ fun AnnouncementDetailsScreen(
                         Card(
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, BorderSand),
+                            border = BorderStroke(1.dp, OliveGreen.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -512,10 +521,10 @@ fun AnnouncementDetailsScreen(
                             }
                         }
 
-                        // 6. Кнопки «Маршрут» та «Поділитися»
+                        // 6. Скруглені pill-кнопки «Маршрут» та «Поділитися»
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             val targetLat = item.exactLocation?.latitude ?: item.approxLocation?.latitude
                             val targetLng = item.exactLocation?.longitude ?: item.approxLocation?.longitude
@@ -530,13 +539,18 @@ fun AnnouncementDetailsScreen(
                                         )
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f)
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, OliveGreen),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = SecondaryPillBg),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
                             ) {
-                                Icon(Icons.Default.Navigation, contentDescription = null, tint = DeepSage, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Navigation, contentDescription = null, tint = OliveGreen, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Маршрут", fontFamily = Montserrat, fontSize = 13.sp, color = CharcoalDark)
+                                Text("Маршрут", fontFamily = Montserrat, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CharcoalDark)
                             }
+
                             OutlinedButton(
                                 onClick = {
                                     val sendIntent = Intent().apply {
@@ -549,12 +563,16 @@ fun AnnouncementDetailsScreen(
                                     }
                                     context.startActivity(Intent.createChooser(sendIntent, "Поділитися оголошенням"))
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f)
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, OliveGreen),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = SecondaryPillBg),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
                             ) {
-                                Icon(Icons.Default.Share, contentDescription = null, tint = DeepSage, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Share, contentDescription = null, tint = OliveGreen, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Поділитися", fontFamily = Montserrat, fontSize = 13.sp, color = CharcoalDark)
+                                Text("Поділитися", fontFamily = Montserrat, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CharcoalDark)
                             }
                         }
 
@@ -688,7 +706,7 @@ private fun HelpInteractionSection(
                 if (overview?.canRespond == true) {
                     HelpSubmitButton(
                         text = "Допомогти",
-                        containerColor = OliveGreen,
+                        containerColor = DetailsPrimaryGreen,
                         isLoading = state.isSubmittingHelp,
                         onClick = onRespondToRequest
                     )
@@ -714,6 +732,7 @@ private fun HelpInteractionSection(
                                     selected = state.selectedUserRequestId == null,
                                     onClick = { onSelectRequest(null) },
                                     label = { Text("Без прив'язки", fontFamily = Montserrat, fontSize = 12.sp) },
+                                    shape = CircleShape,
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = DeepSage,
                                         selectedLabelColor = Color.White
@@ -724,6 +743,7 @@ private fun HelpInteractionSection(
                                         selected = state.selectedUserRequestId == req.id,
                                         onClick = { onSelectRequest(req.id) },
                                         label = { Text(req.title, fontFamily = Montserrat, fontSize = 12.sp) },
+                                        shape = CircleShape,
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = DeepSage,
                                             selectedLabelColor = Color.White
@@ -733,9 +753,10 @@ private fun HelpInteractionSection(
                             }
                         }
                     }
+
                     HelpSubmitButton(
                         text = "Зв'язатися з волонтером",
-                        containerColor = DeepSage,
+                        containerColor = DetailsPrimaryGreen,
                         isLoading = state.isSubmittingHelp,
                         onClick = onReceiveOffer
                     )
@@ -791,6 +812,7 @@ private fun HelpConnectionCard(
         "accepted", "in_progress", "inprogress", "completed" -> OliveGreen
         else -> DeepSage
     }
+
     val otherPerson = if (currentUserId != null && connection.requester.id == currentUserId) {
         connection.volunteer
     } else {
@@ -829,6 +851,7 @@ private fun HelpConnectionCard(
                         color = DeepSage
                     )
                 }
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -837,8 +860,8 @@ private fun HelpConnectionCard(
                         onClick = { onChatClick(otherPerson.id) },
                         enabled = !isOpeningChat,
                         border = BorderStroke(1.dp, OliveGreen),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                         modifier = Modifier.height(32.dp)
                     ) {
                         Icon(
@@ -856,8 +879,9 @@ private fun HelpConnectionCard(
                             color = OliveGreen
                         )
                     }
+
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = CircleShape,
                         color = statusColor.copy(alpha = 0.15f)
                     ) {
                         Text(
@@ -866,7 +890,7 @@ private fun HelpConnectionCard(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = statusColor,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                         )
                     }
                 }
@@ -985,8 +1009,8 @@ private fun HelpConnectionCard(
                     Button(
                         onClick = onSubmitReview,
                         enabled = !isSubmittingReview,
-                        colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
-                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = DetailsPrimaryGreen),
+                        shape = CircleShape,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(44.dp)
@@ -1063,10 +1087,10 @@ private fun HelpSubmitButton(
         onClick = onClick,
         enabled = !isLoading,
         colors = ButtonDefaults.buttonColors(containerColor = containerColor),
-        shape = RoundedCornerShape(12.dp),
+        shape = CircleShape,
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(46.dp)
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -1102,14 +1126,14 @@ private fun RowScope.ConnectionActionButton(
 ) {
     val btnModifier = Modifier
         .weight(1f)
-        .height(44.dp)
-    val btnShape = RoundedCornerShape(8.dp)
-    val padding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+        .height(42.dp)
+    val btnShape = CircleShape
+    val padding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
 
     if (isPrimary) {
         Button(
             onClick = onClick,
-            colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
+            colors = ButtonDefaults.buttonColors(containerColor = DetailsPrimaryGreen),
             shape = btnShape,
             contentPadding = padding,
             modifier = btnModifier
@@ -1120,7 +1144,7 @@ private fun RowScope.ConnectionActionButton(
         val accentColor = if (isDestructive) MaterialTheme.colorScheme.error else CharcoalDark
         OutlinedButton(
             onClick = onClick,
-            border = BorderStroke(1.dp, if (isDestructive) MaterialTheme.colorScheme.error else BorderSand),
+            border = BorderStroke(1.dp, if (isDestructive) MaterialTheme.colorScheme.error else OliveGreen),
             shape = btnShape,
             contentPadding = padding,
             modifier = btnModifier

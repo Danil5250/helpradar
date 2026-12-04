@@ -42,10 +42,21 @@ class AnnouncementRepository(
 
     suspend fun getAnnouncements(
         page: Int = 1,
-        type: String? = null
+        sort: String = "newest",
+        type: String? = null,
+        lat: Double? = null,
+        lng: Double? = null,
+        radius: Int? = null
     ): Resource<PagedAnnouncementsResult> {
         return try {
-            val response = api.getAnnouncements(page = page, type = type)
+            val response = api.getAnnouncements(
+                page = page,
+                sort = sort,
+                type = type,
+                lat = lat,
+                lng = lng,
+                radius = if (lat != null && lng != null) radius else null
+            )
             val body = response.body()
             if (response.isSuccessful && body != null) {
                 val items = body.items.map { dto ->
@@ -133,7 +144,6 @@ class AnnouncementRepository(
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!)
             } else {
-                // Витягуємо точне повідомлення від сервера з errorBody
                 val serverMessage = try {
                     val errorJson = response.errorBody()?.string()
                     if (!errorJson.isNullOrBlank()) {
@@ -143,7 +153,6 @@ class AnnouncementRepository(
                 } catch (_: Exception) {
                     null
                 }
-
                 val finalErrorMessage = serverMessage ?: "Помилка створення оголошення: ${response.code()}"
                 Resource.Error(finalErrorMessage, response.code())
             }
@@ -207,7 +216,6 @@ class AnnouncementRepository(
                 } catch (_: Exception) {
                     null
                 }
-
                 val finalErrorMessage = serverMessage ?: "Не вдалося закрити оголошення (${response.code()})"
                 Resource.Error(finalErrorMessage, response.code())
             }

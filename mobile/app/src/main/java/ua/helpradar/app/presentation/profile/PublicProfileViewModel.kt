@@ -10,18 +10,24 @@ import kotlinx.coroutines.launch
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.PublicProfileResponse
 import ua.helpradar.app.data.network.dto.UserCommentDto
+import ua.helpradar.app.data.repository.AnnouncementRepository
 import ua.helpradar.app.data.repository.ProfileRepository
+import ua.helpradar.app.presentation.feed.AnnouncementItem
+import ua.helpradar.app.presentation.feed.AnnouncementType
 
 data class PublicProfileUiState(
     val isLoading: Boolean = true,
     val profile: PublicProfileResponse? = null,
     val comments: List<UserCommentDto> = emptyList(),
     val isLoadingComments: Boolean = false,
+    val userRequests: List<AnnouncementItem> = emptyList(),
+    val isLoadingUserRequests: Boolean = false,
     val errorMessage: String? = null
 )
 
 class PublicProfileViewModel(
-    private val repository: ProfileRepository = ProfileRepository()
+    private val repository: ProfileRepository = ProfileRepository(),
+    private val announcementRepository: AnnouncementRepository = AnnouncementRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PublicProfileUiState())
@@ -35,17 +41,23 @@ class PublicProfileViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-
             when (val profileRes = repository.getPublicProfile(userId)) {
                 is Resource.Success -> {
+                    val profile = profileRes.data
+                    val isVolunteer = profile.role?.equals("Volunteer", ignoreCase = true) == true
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            profile = profileRes.data,
-                            isLoadingComments = true
+                            profile = profile,
+                            isLoadingComments = isVolunteer,
+                            isLoadingUserRequests = !isVolunteer
                         )
                     }
-                    loadComments(userId)
+                    if (isVolunteer) {
+                        loadComments(userId)
+                    } else {
+                        loadUserRequests(userId)
+                    }
                 }
                 is Resource.Error -> {
                     _uiState.update {
@@ -74,6 +86,34 @@ class PublicProfileViewModel(
                     it.copy(isLoadingComments = false)
                 }
             }
+        }
+    }
+
+    private suspend fun loadUserRequests(userId: Int) {
+        val collected = mutableListOf<AnnouncementItem>()
+        var page = 1
+        var hasMore = true
+
+        while (hasMore && page <= 5) {
+            when (val res = announcementRepository.getAnnouncements(page = page, type = "helpRequest")) {
+                is Resource.Success -> {
+                    collected.addAll(
+                        res.data.items.filter { it.authorId == userId && it.type == AnnouncementType.REQUEST }
+                    )
+                    hasMore = res.data.hasMore
+                    page++
+                }
+                is Resource.Error -> {
+                    hasMore = false
+                }
+            }
+        }
+
+        _uiState.update {
+            it.copy(
+                isLoadingUserRequests = false,
+                userRequests = collected.distinctBy { item -> item.id }
+            )
         }
     }
 }

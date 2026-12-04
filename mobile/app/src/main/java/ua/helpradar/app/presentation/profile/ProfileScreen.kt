@@ -1,6 +1,7 @@
 package ua.helpradar.app.presentation.profile
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -59,6 +60,20 @@ fun ProfileScreen(
     val state by viewModel.uiState.collectAsState()
     val profile = state.profile
     val context = LocalContext.current
+    var isNavigatingBack by remember { mutableStateOf(false) }
+
+    val handleBack: () -> Unit = {
+        if (state.isEditing) {
+            viewModel.cancelEditing()
+        } else if (!isNavigatingBack) {
+            isNavigatingBack = true
+            onNavigateBack()
+        }
+    }
+
+    BackHandler(enabled = state.isEditing) {
+        viewModel.cancelEditing()
+    }
 
     val avatarPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -99,7 +114,7 @@ fun ProfileScreen(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = onNavigateBack) {
+                        IconButton(onClick = handleBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Назад",
@@ -108,7 +123,7 @@ fun ProfileScreen(
                         }
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Особистий кабінет",
+                            text = if (state.isEditing) "Редагування профілю" else "Особистий кабінет",
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Medium,
                             fontSize = 15.sp,
@@ -342,7 +357,7 @@ fun ProfileScreen(
                                 label = "Місто",
                                 value = profile?.city?.ifEmpty { "Не вказано" } ?: "Не вказано"
                             )
-                            if (profile?.rating != null) {
+                            if (isVolunteer && profile?.rating != null) {
                                 val ratingFormatted = String.format(Locale.US, "%.1f", profile.rating)
                                 InfoRow(
                                     icon = Icons.Default.Star,
@@ -371,7 +386,6 @@ fun ProfileScreen(
                         }
                     }
 
-                    // Кнопка "Редагувати профіль" з текстом та іконкою
                     Button(
                         onClick = { viewModel.startEditing() },
                         colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
