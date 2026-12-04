@@ -25,13 +25,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.ui.theme.*
-import java.util.Locale
+import ua.helpradar.app.util.CategoryLocalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,31 +40,13 @@ fun MyGatheringsScreen(
     viewModel: GatheringsViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(Unit) {
         viewModel.onToggleOnlyMine(true)
     }
 
-    DisposableEffect(lifecycleOwner) {
-        var isFirstResume = true
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                if (isFirstResume) isFirstResume = false
-                else viewModel.onToggleOnlyMine(true)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    val avatarLetters = remember(state.userName) {
-        val parts = state.userName.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
-        when {
-            parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
-            parts.size == 1 -> parts[0].take(2).uppercase(Locale.getDefault())
-            else -> "Я"
-        }
-    }
+    OnResumeEffect { viewModel.onToggleOnlyMine(true) }
+    val avatarLetters = remember(state.userName) { userInitials(state.userName) }
 
     Scaffold(
         containerColor = DesertSand,
@@ -192,7 +171,7 @@ fun MyGatheringsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = formatAmount(state.totalCollectedAmount),
+                                    text = formatGatheringAmount(state.totalCollectedAmount),
                                     fontFamily = KharkivTone,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 30.sp,
@@ -367,7 +346,7 @@ fun MyCampaignCard(
                             color = CharcoalDark
                         )
                         Text(
-                            text = item.category,
+                            text = CategoryLocalization.localize(item.category),
                             fontFamily = Montserrat,
                             fontSize = 12.sp,
                             color = DeepSage
@@ -379,85 +358,11 @@ fun MyCampaignCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Status chip
-            val (statusText, statusBg, statusTextColor) = when (item.status) {
-                GatheringStatus.ACTIVE -> Triple("Активний", Color(0xFFEAF3E4), OliveGreen)
-                GatheringStatus.NEARLY_DONE -> Triple("Майже готово", Color(0xFFFFF4E5), RadarOrange)
-                GatheringStatus.COMPLETED -> Triple("Завершено", Color(0xFFEEEEEE), CharcoalDark)
-                GatheringStatus.URGENT -> Triple("Терміновий", Color(0xFFFFF0E5), RadarOrange)
-            }
-
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = statusBg,
-                modifier = Modifier.wrapContentWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(statusTextColor)
-                    )
-                    Text(
-                        text = statusText,
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        color = statusTextColor
-                    )
-                }
-            }
+            GatheringStatusBadge(item.status, showIndicator = true)
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Amount row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "${formatAmount(item.currentAmount)} ₴ ",
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = CharcoalDark
-                    )
-                    Text(
-                        text = "з ${formatAmount(item.targetAmount)} ₴",
-                        fontFamily = Montserrat,
-                        fontSize = 12.sp,
-                        color = DeepSage
-                    )
-                }
-
-                Text(
-                    text = "${item.progressPercentage}%",
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = statusTextColor
-                )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Progress bar
-            LinearProgressIndicator(
-                progress = { item.progressPercentage / 100f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = if (item.status == GatheringStatus.NEARLY_DONE) RadarOrange else OliveGreen,
-                trackColor = Color(0xFFE5E7EB)
-            )
+            GatheringProgressSection(item = item)
 
             Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider(color = Color(0xFFEEEEEE), thickness = 1.dp)
@@ -491,10 +396,6 @@ fun MyCampaignCard(
             }
         }
     }
-}
-
-private fun formatAmount(amount: Int): String {
-    return String.format(Locale.getDefault(), "%,d", amount).replace(',', ' ')
 }
 
 private fun activeCampaignsWord(count: Int): String =

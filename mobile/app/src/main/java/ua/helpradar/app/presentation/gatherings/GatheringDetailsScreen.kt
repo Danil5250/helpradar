@@ -23,14 +23,11 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.ui.theme.*
-import java.util.Locale
+import ua.helpradar.app.util.CategoryLocalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,29 +39,17 @@ fun GatheringDetailsScreen(
     viewModel: GatheringDetailsViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val state by viewModel.uiState.collectAsState()
-    var photoKindReport by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let { viewModel.addPhoto(context, gatheringId, it, photoKindReport) }
+        uri?.let { viewModel.addPhoto(context, gatheringId, it, report = true) }
     }
 
     LaunchedEffect(gatheringId) {
         viewModel.load(gatheringId)
     }
 
-    DisposableEffect(lifecycleOwner) {
-        var isFirstResume = true
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                if (isFirstResume) isFirstResume = false
-                else viewModel.load(gatheringId)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    OnResumeEffect { viewModel.load(gatheringId) }
 
     Scaffold(
         containerColor = DesertSand,
@@ -91,7 +76,13 @@ fun GatheringDetailsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(gathering.title, fontFamily = KharkivTone, fontSize = 24.sp, color = CharcoalDark)
-                        Text(gathering.category, fontFamily = Montserrat, fontSize = 13.sp, color = DeepSage)
+                        Text(
+                            CategoryLocalization.localize(gathering.category),
+                            fontFamily = Montserrat,
+                            fontSize = 13.sp,
+                            color = DeepSage
+                        )
+                        GatheringStatusBadge(gathering.status)
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = Color.White,
@@ -115,14 +106,10 @@ fun GatheringDetailsScreen(
                         }
                         Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp)) {
-                                Text("${formatGatheringAmount(gathering.currentAmount)} / ${formatGatheringAmount(gathering.targetAmount)} ₴",
-                                    fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                Spacer(Modifier.height(8.dp))
-                                LinearProgressIndicator(
-                                    progress = { gathering.progressPercentage / 100f },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = OliveGreen,
-                                    drawStopIndicator = {}
+                                GatheringProgressSection(
+                                    item = gathering,
+                                    showPercentage = false,
+                                    amountFontSize = 18.sp
                                 )
                             }
                         }
@@ -134,12 +121,6 @@ fun GatheringDetailsScreen(
                                     contentDescription = null,
                                     modifier = Modifier.fillMaxWidth().height(220.dp)
                                 )
-                                if (gathering.isMine) {
-                                    TextButton(
-                                        onClick = { viewModel.removePhoto(gatheringId, photo.id) },
-                                        enabled = !state.isSaving
-                                    ) { Text("Видалити фото") }
-                                }
                             }
                         }
                         if (gathering.status != GatheringStatus.COMPLETED && !gathering.isMine) {
@@ -187,16 +168,6 @@ fun GatheringDetailsScreen(
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
                             ) { Text("Редагувати збір") }
                             OutlinedButton(
-                                onClick = {
-                                    photoKindReport = false
-                                    photoLauncher.launch("image/*")
-                                },
-                                enabled = !state.isSaving,
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, BorderSand),
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
-                            ) { Text("Додати фото") }
-                            OutlinedButton(
                                 onClick = { showDeleteDialog = true },
                                 enabled = !state.isSaving,
                                 shape = RoundedCornerShape(12.dp),
@@ -223,7 +194,6 @@ fun GatheringDetailsScreen(
                             ) { Text("Зберегти звіт") }
                             OutlinedButton(
                                 onClick = {
-                                    photoKindReport = true
                                     photoLauncher.launch("image/*")
                                 },
                                 enabled = !state.isSaving,
@@ -274,6 +244,3 @@ fun GatheringDetailsScreen(
         }
     }
 }
-
-private fun formatGatheringAmount(amount: Int): String =
-    String.format(Locale("uk"), "%,d", amount).replace(',', ' ')

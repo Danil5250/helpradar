@@ -1,5 +1,7 @@
 package ua.helpradar.app.presentation.gatherings
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,12 +10,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ua.helpradar.app.data.model.GatheringItem
+import ua.helpradar.app.data.model.GatheringPhoto
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.CategoryDto
 import ua.helpradar.app.data.network.dto.UpdateGatheringRequest
 import ua.helpradar.app.data.repository.GatheringRepository
 import ua.helpradar.app.data.repository.ProfileRepository
+import ua.helpradar.app.util.CategoryLocalization
 
 class GatheringsViewModel(
     private val repository: GatheringRepository = GatheringRepository(),
@@ -199,7 +203,8 @@ class GatheringsViewModel(
                     item.title.lowercase().contains(query) ||
                     item.description.lowercase().contains(query) ||
                     item.authorName.lowercase().contains(query) ||
-                    item.category.lowercase().contains(query)
+                    item.category.lowercase().contains(query) ||
+                    CategoryLocalization.localize(item.category).lowercase().contains(query)
 
             val matchesCategory = category == null ||
                     item.category.equals(category, ignoreCase = true)
@@ -247,7 +252,47 @@ class GatheringsViewModel(
 
     fun onCreateCategorySelect(category: CategoryDto) {
         _uiState.update {
-            it.copy(createCategory = category.name, createCategoryId = category.id)
+            it.copy(
+                createCategory = category.name,
+                createCategoryId = category.id,
+                generalError = if (it.generalError == "Оберіть категорію") null else it.generalError
+            )
+        }
+    }
+
+    fun onCreatePhotosSelected(uris: List<Uri>) {
+        _uiState.update { state ->
+            val alreadySelected = state.createSelectedPhotos.toSet()
+            val candidates = uris.distinct().filterNot { it in alreadySelected }
+            val remainingSlots =
+                (5 - state.createExistingPhotos.size - state.createSelectedPhotos.size).coerceAtLeast(0)
+            state.copy(
+                createSelectedPhotos = state.createSelectedPhotos + candidates.take(remainingSlots),
+                createPhotoError = if (candidates.size > remainingSlots) {
+                    "Можна додати не більше 5 фотографій"
+                } else {
+                    null
+                }
+            )
+        }
+    }
+
+    fun onRemoveCreatePhoto(uri: Uri) {
+        _uiState.update {
+            it.copy(
+                createSelectedPhotos = it.createSelectedPhotos.filterNot { selected -> selected == uri },
+                createPhotoError = null
+            )
+        }
+    }
+
+    fun onRemoveExistingCreatePhoto(photoId: Int) {
+        _uiState.update {
+            it.copy(
+                createExistingPhotos = it.createExistingPhotos.filterNot { photo -> photo.id == photoId },
+                createDeletedPhotoIds = (it.createDeletedPhotoIds + photoId).distinct(),
+                createPhotoError = null
+            )
         }
     }
 
@@ -272,6 +317,10 @@ class GatheringsViewModel(
                 createJarUrl = item.jarUrl,
                 createCategory = item.category,
                 createIsUrgent = item.status == GatheringStatus.URGENT,
+                createExistingPhotos = item.photos,
+                createDeletedPhotoIds = emptyList(),
+                createSelectedPhotos = emptyList(),
+                createPhotoError = null,
                 createSuccess = false,
                 generalError = null
             )
@@ -291,6 +340,10 @@ class GatheringsViewModel(
                 createJarUrl = "",
                 createCategoryId = null,
                 createCategory = "",
+                createExistingPhotos = emptyList(),
+                createDeletedPhotoIds = emptyList(),
+                createSelectedPhotos = emptyList(),
+                createPhotoError = null,
                 createIsUrgent = false,
                 createTitleError = null,
                 createTargetAmountError = null,
@@ -310,7 +363,7 @@ class GatheringsViewModel(
     private fun normalizeCreateJarUrl(url: String): String =
         if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
 
-    fun submitCreateGathering() {
+    fun submitCreateGathering(context: Context? = null) {
         val title = _uiState.value.createTitle.trim()
         val targetAmountStr = _uiState.value.createTargetAmount.trim()
         val jarUrl = _uiState.value.createJarUrl.trim()
@@ -375,7 +428,7 @@ class GatheringsViewModel(
         if (!isValid) return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isCreating = true) }
+            _uiState.update { it.copy(isCreating = true, generalError = null, createPhotoError = null) }
             val editingId = _uiState.value.editingGatheringId
             val res = if (editingId != null) {
                 repository.updateGathering(
@@ -407,13 +460,86 @@ class GatheringsViewModel(
             }
             when (res) {
                 is Resource.Success -> {
+                    var remainingPhotos = _uiState.value.createSelectedPhotos
+                    var uploadedPhotos: List<GatheringPhoto> = res.data.photos
+                    var remainingDeletedPhotoIds = _uiState.value.createDeletedPhotoIds
+                    for (photoId in remainingDeletedPhotoIds) {
+                        when (val removeResult = repository.removePhoto(res.data.id, photoId)) {
+                            is Resource.Success -> {
+                                uploadedPhotos = uploadedPhotos.filterNot { it.id == photoId }
+                                remainingDeletedPhotoIds = remainingDeletedPhotoIds.filterNot { it == photoId }
+                                _uiState.update {
+                                    it.copy(
+                                        createExistingPhotos = uploadedPhotos,
+                                        createDeletedPhotoIds = remainingDeletedPhotoIds
+                                    )
+                                }
+                            }
+                            is Resource.Error -> {
+                                _uiState.update {
+                                    it.copy(
+                                        isCreating = false,
+                                        editingGatheringId = res.data.id,
+                                        generalError = "Збір збережено, але не вдалося видалити фото: ${removeResult.message}"
+                                    )
+                                }
+                                loadGatherings()
+                                return@launch
+                            }
+                        }
+                    }
+                    val photoContext = context
+                    if (remainingPhotos.isNotEmpty() && photoContext == null) {
+                        _uiState.update {
+                            it.copy(
+                                isCreating = false,
+                                editingGatheringId = res.data.id,
+                                createExistingPhotos = uploadedPhotos,
+                                generalError = "Збір збережено, але фотографії не завантажені. Спробуйте зберегти зміни ще раз."
+                            )
+                        }
+                        loadGatherings()
+                        return@launch
+                    }
+
+                    if (photoContext != null) {
+                        for (uri in remainingPhotos) {
+                            when (val photoResult = repository.addPhoto(photoContext, res.data.id, uri, report = false)) {
+                                is Resource.Success -> {
+                                    uploadedPhotos = photoResult.data.photos
+                                    remainingPhotos = remainingPhotos.filterNot { it == uri }
+                                    _uiState.update {
+                                        it.copy(
+                                            createExistingPhotos = uploadedPhotos,
+                                            createSelectedPhotos = remainingPhotos
+                                        )
+                                    }
+                                }
+                                is Resource.Error -> {
+                                    _uiState.update {
+                                        it.copy(
+                                            isCreating = false,
+                                            editingGatheringId = res.data.id,
+                                            createExistingPhotos = uploadedPhotos,
+                                            createSelectedPhotos = remainingPhotos,
+                                            generalError = "Збір збережено, але не вдалося завантажити фото: ${photoResult.message}"
+                                        )
+                                    }
+                                    loadGatherings()
+                                    return@launch
+                                }
+                            }
+                        }
+                    }
                     _uiState.update {
                         it.copy(
                             isCreating = false,
                             createSuccess = true,
                             searchQuery = "",
                             selectedCategory = null,
-                            selectedStatusFilter = null
+                            selectedStatusFilter = null,
+                            createDeletedPhotoIds = emptyList(),
+                            createPhotoError = null
                         )
                     }
                     loadGatherings()

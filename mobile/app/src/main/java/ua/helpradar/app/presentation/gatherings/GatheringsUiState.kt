@@ -1,7 +1,9 @@
 package ua.helpradar.app.presentation.gatherings
 
+import android.net.Uri
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.model.GatheringItem
+import ua.helpradar.app.data.model.GatheringPhoto
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.data.network.dto.CategoryDto
 
@@ -30,6 +32,10 @@ data class GatheringsUiState(
     val createJarUrl: String = "",
     val createCategory: String = "",
     val createCategoryId: Int? = null,
+    val createExistingPhotos: List<GatheringPhoto> = emptyList(),
+    val createDeletedPhotoIds: List<Int> = emptyList(),
+    val createSelectedPhotos: List<Uri> = emptyList(),
+    val createPhotoError: String? = null,
     val createIsUrgent: Boolean = false,
     val createTitleError: String? = null,
     val createTargetAmountError: String? = null,

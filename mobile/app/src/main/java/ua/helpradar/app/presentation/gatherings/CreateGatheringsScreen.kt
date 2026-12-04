@@ -1,5 +1,8 @@
 package ua.helpradar.app.presentation.gatherings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,13 +12,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ua.helpradar.app.ui.theme.*
+import ua.helpradar.app.util.CategoryLocalization
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,6 +31,13 @@ fun CreateGatheringsScreen(
     viewModel: GatheringsViewModel
 ) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    var isCategoryDropdownExpanded by remember { mutableStateOf(false) }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
+    ) { uris ->
+        if (uris.isNotEmpty()) viewModel.onCreatePhotosSelected(uris)
+    }
 
     LaunchedEffect(Unit) {
         if (state.editingGatheringId == null) viewModel.beginCreateGathering()
@@ -121,38 +134,69 @@ fun CreateGatheringsScreen(
                 error = state.createJarUrlError
             )
 
-            Text("Категорія", fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = CharcoalDark)
-            if (state.isCategoriesLoading) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = OliveGreen)
-            } else {
-                state.categories.chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { category ->
-                            val selected = state.createCategoryId == category.id
-                            FilterChip(
-                                selected = selected,
-                                onClick = { viewModel.onCreateCategorySelect(category) },
-                                label = { Text(category.name, fontFamily = Montserrat, fontSize = 12.sp) },
-                                shape = RoundedCornerShape(20.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = SelectedRoleBg,
-                                    selectedLabelColor = OliveGreen,
-                                    containerColor = Color.White,
-                                    labelColor = CharcoalDark
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = selected,
-                                    borderColor = BorderSand,
-                                    selectedBorderColor = OliveGreen
-                                )
-                            )
+            ExposedDropdownMenuBox(
+                expanded = isCategoryDropdownExpanded,
+                onExpandedChange = { isCategoryDropdownExpanded = !isCategoryDropdownExpanded }
+            ) {
+                OutlinedTextField(
+                    value = state.categories
+                        .firstOrNull { it.id == state.createCategoryId }
+                        ?.let { CategoryLocalization.localize(it.name, it.id) }
+                        ?: CategoryLocalization.localize(state.createCategory, state.createCategoryId),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Категорія *") },
+                    placeholder = {
+                        Text(if (state.isCategoriesLoading) "Завантаження категорій..." else "Оберіть категорію")
+                    },
+                    trailingIcon = {
+                        if (state.isCategoriesLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isCategoryDropdownExpanded)
                         }
+                    },
+                    isError = state.generalError == "Оберіть категорію",
+                    supportingText = if (state.generalError == "Оберіть категорію") {
+                        { Text("Оберіть категорію", color = MaterialTheme.colorScheme.error) }
+                    } else null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor()
+                )
+                ExposedDropdownMenu(
+                    expanded = isCategoryDropdownExpanded,
+                    onDismissRequest = { isCategoryDropdownExpanded = false }
+                ) {
+                    state.categories.forEach { category ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(CategoryLocalization.localize(category.name, category.id))
+                            },
+                            onClick = {
+                                viewModel.onCreateCategorySelect(category)
+                                isCategoryDropdownExpanded = false
+                            }
+                        )
                     }
                 }
             }
 
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            GatheringPhotoPickerSection(
+                existingPhotos = state.createExistingPhotos,
+                selectedPhotos = state.createSelectedPhotos,
+                enabled = !state.isCreating,
+                error = state.createPhotoError,
+                onAddClick = {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                onRemoveExisting = viewModel::onRemoveExistingCreatePhoto,
+                onRemoveSelected = viewModel::onRemoveCreatePhoto
+            )
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
                     checked = state.createIsUrgent,
                     onCheckedChange = viewModel::onCreateIsUrgentChange
@@ -177,7 +221,7 @@ fun CreateGatheringsScreen(
             }
 
             Button(
-                onClick = viewModel::submitCreateGathering,
+                onClick = { viewModel.submitCreateGathering(context) },
                 enabled = !state.isCreating,
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
