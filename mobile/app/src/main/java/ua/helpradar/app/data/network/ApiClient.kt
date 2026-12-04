@@ -36,7 +36,7 @@ object ApiClient {
         .cookieJar(cookieJar)
         .addInterceptor { chain ->
             val request = chain.request().newBuilder()
-                .header("Origin", "http://localhost:3000")
+                .header("Origin", "http://localhost:5173")
                 .build()
             chain.proceed(request)
         }
@@ -71,5 +71,9 @@ object ApiClient {
 
     val chatService: ChatApiService by lazy {
         retrofit.create(ChatApiService::class.java)
+    }
+
+    val gatheringService: GatheringApiService by lazy {
+        retrofit.create(GatheringApiService::class.java)
     }
 }

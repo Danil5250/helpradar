@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
@@ -53,6 +54,7 @@ private val ProfileAnnouncementItemBg = Color(0xFFEAE6D7).copy(alpha = 0.5f)
 fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onAnnouncementClick: (Int) -> Unit = {},
+    onMyGatheringsClick: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -413,6 +415,7 @@ fun ProfileScreen(
                         isLoading = state.isLoadingAnnouncements,
                         onAnnouncementClick = onAnnouncementClick
                     )
+                    MyGatheringsProfileCard(onClick = onMyGatheringsClick)
                 } else {
                     Card(
                         shape = RoundedCornerShape(16.dp),
@@ -505,8 +508,50 @@ fun ProfileScreen(
                         isLoading = state.isLoadingAnnouncements,
                         onAnnouncementClick = onAnnouncementClick
                     )
+                    MyGatheringsProfileCard(onClick = onMyGatheringsClick)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MyGatheringsProfileCard(onClick: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = ProfileCardBg),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, BorderSand, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Мої збори",
+                    fontFamily = Montserrat,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = CharcoalDark
+                )
+                Text(
+                    text = "Керуй власними кампаніями",
+                    fontFamily = Montserrat,
+                    fontSize = 13.sp,
+                    color = DeepSage
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = CharcoalDark
+            )
         }
     }
 }

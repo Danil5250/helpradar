@@ -9,10 +9,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,13 +23,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,32 +51,30 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.data.repository.ProfileRepository
+import ua.helpradar.app.presentation.common.AppNavigationDrawer
+import ua.helpradar.app.presentation.common.UserAvatarBadge
+import ua.helpradar.app.presentation.gatherings.userInitials
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.ShareUtils.shareAnnouncement
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.roundToInt
 
 private val SegmentedTrackBg = Color(0xFFEDF1EB)
 private val SegmentedInactiveText = Color(0xFF849084)
@@ -89,6 +88,7 @@ fun FeedScreen(
     onProfileClick: () -> Unit,
     onMapClick: () -> Unit = {},
     onChatClick: () -> Unit = {},
+    onGatheringsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onAnnouncementClick: (Int) -> Unit = {},
     onEditClick: (AnnouncementItem) -> Unit = {},
@@ -106,14 +106,7 @@ fun FeedScreen(
         }
     }
 
-    // Ліве меню навігації
     var isNavDrawerOpen by remember { mutableStateOf(false) }
-    val navDrawerProgress by animateFloatAsState(
-        targetValue = if (isNavDrawerOpen) 1f else 0f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "nav_drawer_progress"
-    )
-    var selectedDrawerItem by remember { mutableStateOf("Announcements") }
 
     // Праве бокове меню фільтрів (Категорія, Радіус, Мої оголошення)
     var isFilterDrawerOpen by remember { mutableStateOf(false) }
@@ -157,14 +150,7 @@ fun FeedScreen(
         isFilterDrawerOpen = false
     }
 
-    val avatarLetters = remember(state.userName) {
-        val parts = state.userName.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
-        when {
-            parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
-            parts.size == 1 -> parts[0].take(2).uppercase(Locale.getDefault())
-            else -> "U"
-        }
-    }
+    val avatarLetters = remember(state.userName) { userInitials(state.userName) }
 
     val fullAvatarUrl = remember(state.userAvatarUrl) {
         val raw = state.userAvatarUrl?.trim()
@@ -622,151 +608,20 @@ fun FeedScreen(
             }
         }
 
-        // Ліве навігаційне меню
-        if (navDrawerProgress > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f * navDrawerProgress))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        isNavDrawerOpen = false
-                    }
-            )
-            Box(
-                modifier = Modifier
-                    .width(300.dp)
-                    .fillMaxHeight()
-                    .offset {
-                        val drawerWidthPx = 300.dp.toPx()
-                        IntOffset(
-                            x = (-drawerWidthPx * (1f - navDrawerProgress)).roundToInt(),
-                            y = 0
-                        )
-                    }
-                    .clip(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
-                    .background(DesertSand)
-                    .border(
-                        width = 1.dp,
-                        color = BorderSand,
-                        shape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { }
-            ) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        IconButton(onClick = { isNavDrawerOpen = false }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Закрити меню",
-                                tint = CharcoalDark
-                            )
-                        }
-                        Image(
-                            painter = painterResource(id = R.drawable.logo_radar),
-                            contentDescription = "HelpRadar Logo",
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                        )
-                        UserAvatarBadge(
-                            avatarUrl = fullAvatarUrl,
-                            fallbackLetter = avatarLetters,
-                            onClick = {
-                                isNavDrawerOpen = false
-                                onProfileClick()
-                            }
-                        )
-                    }
-                    HorizontalDivider(color = BorderSand.copy(alpha = 0.5f), thickness = 1.dp)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        DrawerItem(
-                            icon = Icons.Default.LocationOn,
-                            title = "Мапа",
-                            isSelected = selectedDrawerItem == "Map",
-                            onClick = {
-                                selectedDrawerItem = "Map"
-                                isNavDrawerOpen = false
-                                onMapClick()
-                            }
-                        )
-                        DrawerItem(
-                            icon = Icons.Default.Search,
-                            title = "Оголошення",
-                            isSelected = selectedDrawerItem == "Announcements",
-                            onClick = {
-                                selectedDrawerItem = "Announcements"
-                                isNavDrawerOpen = false
-                            }
-                        )
-                        DrawerItem(
-                            icon = Icons.AutoMirrored.Filled.Chat,
-                            title = "Чат",
-                            isSelected = selectedDrawerItem == "Chat",
-                            badgeCount = unreadChatCount,
-                            badgeColor = badgeBlue,
-                            onClick = {
-                                selectedDrawerItem = "Chat"
-                                isNavDrawerOpen = false
-                                onChatClick()
-                            }
-                        )
-                        DrawerItem(
-                            icon = Icons.Default.Person,
-                            title = "Профіль",
-                            isSelected = selectedDrawerItem == "Profile",
-                            onClick = {
-                                selectedDrawerItem = "Profile"
-                                isNavDrawerOpen = false
-                                onProfileClick()
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        NavigationDrawerItem(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = "Вийти з акаунта",
-                                    fontFamily = Montserrat,
-                                    color = MaterialTheme.colorScheme.error,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            },
-                            selected = false,
-                            onClick = {
-                                isNavDrawerOpen = false
-                                onSignOutClick()
-                            },
-                            colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color.Transparent)
-                        )
-                    }
-                }
-            }
-        }
+AppNavigationDrawer(
+            isOpen = isNavDrawerOpen,
+            selectedItem = "Announcements",
+            avatarUrl = fullAvatarUrl,
+            fallbackLetter = avatarLetters,
+            unreadChatCount = unreadChatCount,
+            onClose = { isNavDrawerOpen = false },
+            onMapClick = onMapClick,
+            onAnnouncementsClick = {},
+            onGatheringsClick = onGatheringsClick,
+            onChatClick = onChatClick,
+            onProfileClick = onProfileClick,
+            onSignOutClick = onSignOutClick
+        )
 
         // Праве бокове меню фільтрів (Категорія, Радіус, Мої оголошення)
         if (filterDrawerProgress > 0f) {
@@ -1121,96 +976,6 @@ private fun FeedTypeTab(
             )
         }
     }
-}
-
-@Composable
-private fun UserAvatarBadge(
-    avatarUrl: String?,
-    fallbackLetter: String,
-    onClick: () -> Unit
-) {
-    var isLoaded by remember(avatarUrl) { mutableStateOf(false) }
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .background(Color(0xFFD5E0B5))
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        if (!isLoaded) {
-            Text(
-                text = fallbackLetter,
-                fontFamily = Montserrat,
-                fontWeight = FontWeight.Bold,
-                color = OliveGreen,
-                fontSize = 13.sp
-            )
-        }
-        if (avatarUrl != null) {
-            AsyncImage(
-                model = avatarUrl,
-                contentDescription = "Аватар",
-                contentScale = ContentScale.Crop,
-                onSuccess = { isLoaded = true },
-                onError = { isLoaded = false },
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
-}
-
-@Composable
-private fun DrawerItem(
-    icon: ImageVector,
-    title: String,
-    isSelected: Boolean,
-    badgeCount: Int = 0,
-    badgeColor: Color = Color(0xFF2563EB),
-    onClick: () -> Unit
-) {
-    NavigationDrawerItem(
-        icon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isSelected) Color.White else CharcoalDark
-            )
-        },
-        label = {
-            Text(
-                text = title,
-                fontFamily = Montserrat,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) Color.White else CharcoalDark
-            )
-        },
-        badge = if (badgeCount > 0) {
-            {
-                Surface(
-                    shape = CircleShape,
-                    color = badgeColor
-                ) {
-                    Text(
-                        text = if (badgeCount > 99) "99+" else badgeCount.toString(),
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                    )
-                }
-            }
-        } else null,
-        selected = isSelected,
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        colors = NavigationDrawerItemDefaults.colors(
-            selectedContainerColor = OliveGreen,
-            unselectedContainerColor = Color.Transparent
-        ),
-        modifier = Modifier.height(48.dp)
-    )
 }
 
 private val cardLocationCache = ConcurrentHashMap<String, String>()
