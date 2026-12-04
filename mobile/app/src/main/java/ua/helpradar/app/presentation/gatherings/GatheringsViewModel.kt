@@ -1,0 +1,432 @@
+package ua.helpradar.app.presentation.gatherings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import ua.helpradar.app.data.model.GatheringItem
+import ua.helpradar.app.data.model.GatheringStatus
+import ua.helpradar.app.data.network.Resource
+import ua.helpradar.app.data.network.dto.CategoryDto
+import ua.helpradar.app.data.network.dto.UpdateGatheringRequest
+import ua.helpradar.app.data.repository.GatheringRepository
+import ua.helpradar.app.data.repository.ProfileRepository
+
+class GatheringsViewModel(
+    private val repository: GatheringRepository = GatheringRepository(),
+    private val profileRepository: ProfileRepository = ProfileRepository()
+) : ViewModel() {
+    companion object {
+        var itemToEdit: GatheringItem? = null
+    }
+
+    private val _uiState = MutableStateFlow(GatheringsUiState())
+    val uiState: StateFlow<GatheringsUiState> = _uiState.asStateFlow()
+
+    private var rawGatherings: List<GatheringItem> = emptyList()
+
+    init {
+        loadGatherings()
+        loadCategories()
+        syncUserProfile()
+        itemToEdit?.let { setEditGathering(it) }
+    }
+
+    fun loadCategories() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCategoriesLoading = true) }
+            when (val res = repository.getCategories()) {
+                is Resource.Success -> {
+                    _uiState.update { state ->
+                        val selected = state.createCategoryId?.let { id ->
+                            res.data.firstOrNull { category -> category.id == id }
+                        } ?: res.data.firstOrNull {
+                            it.name.equals(state.createCategory, ignoreCase = true)
+                        }
+                        state.copy(
+                            categories = res.data,
+                            isCategoriesLoading = false,
+                            createCategory = selected?.name ?: state.createCategory,
+                            createCategoryId = selected?.id
+                        )
+                    }
+                }
+                is Resource.Error -> _uiState.update { it.copy(isCategoriesLoading = false) }
+            }
+        }
+    }
+
+    private fun syncUserProfile() {
+        viewModelScope.launch {
+            when (val res = profileRepository.getProfile()) {
+                is Resource.Success -> {
+                    res.data?.let { profile ->
+                        _uiState.update {
+                            it.copy(
+                                userAvatarUrl = profile.avatarUrl,
+                                userName = "${profile.firstName} ${profile.lastName}".trim()
+                            )
+                        }
+                    }
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun loadGatherings(reset: Boolean = true) {
+        viewModelScope.launch {
+            if (_uiState.value.onlyMine) {
+                _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+                when (val result = repository.getMyGatherings()) {
+                    is Resource.Success -> {
+                        rawGatherings = result.data
+                        updateOwnedSummary(result.data)
+                        applyFilters()
+                        _uiState.update { it.copy(isLoading = false) }
+                    }
+                    is Resource.Error -> _uiState.update {
+                        it.copy(isLoading = false, errorMessage = result.message)
+                    }
+                }
+                return@launch
+            }
+
+            val targetPage = if (reset) 1 else _uiState.value.currentPage + 1
+            if (reset) _uiState.update { it.copy(isLoading = true, errorMessage = null, currentPage = 1) }
+            else {
+                if (_uiState.value.isLoadingMore || !_uiState.value.hasMore) return@launch
+                _uiState.update { it.copy(isLoadingMore = true) }
+            }
+
+            val sort = if (_uiState.value.selectedStatusFilter == GatheringStatus.URGENT) "urgent" else "newest"
+            when (val result = repository.getGatherings(targetPage, sort)) {
+                is Resource.Success -> {
+                    rawGatherings = if (reset) result.data.items
+                    else (rawGatherings + result.data.items).distinctBy { it.id }
+                    applyFilters()
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isLoadingMore = false,
+                            currentPage = result.data.page,
+                            hasMore = result.data.hasMore
+                        )
+                    }
+                }
+                is Resource.Error -> _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isLoadingMore = false,
+                        errorMessage = if (reset) result.message else it.errorMessage
+                    )
+                }
+            }
+        }
+    }
+
+    fun loadMoreGatherings() {
+        if (!_uiState.value.onlyMine && _uiState.value.hasMore && !_uiState.value.isLoadingMore) {
+            loadGatherings(reset = false)
+        }
+    }
+
+    private fun updateOwnedSummary(items: List<GatheringItem>) {
+        _uiState.update {
+            it.copy(
+                myGatherings = items,
+                totalCollectedAmount = items.sumOf { item -> item.currentAmount },
+                activeCampaignsCount = items.count { item -> item.status != GatheringStatus.COMPLETED }
+            )
+        }
+    }
+
+    fun onSearchQueryChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+        applyFilters()
+    }
+
+    fun onCategorySelect(category: String?) {
+        _uiState.update {
+            val next = if (it.selectedCategory == category) null else category
+            it.copy(selectedCategory = next)
+        }
+        applyFilters()
+    }
+
+    fun onToggleOnlyMine(onlyMine: Boolean) {
+        _uiState.update {
+            it.copy(
+                onlyMine = onlyMine,
+                selectedStatusFilter = if (onlyMine) null else it.selectedStatusFilter
+            )
+        }
+        loadGatherings(reset = true)
+    }
+
+    fun onStatusFilterSelect(status: GatheringStatus?) {
+        val next = if (_uiState.value.selectedStatusFilter == status) null else status
+        _uiState.update {
+            it.copy(selectedStatusFilter = next)
+        }
+        if (next == GatheringStatus.URGENT || status == GatheringStatus.URGENT) {
+            loadGatherings(reset = true)
+        } else {
+            applyFilters()
+        }
+    }
+
+    fun selectTab(onlyMine: Boolean, statusFilter: GatheringStatus?) {
+        _uiState.update {
+            it.copy(
+                onlyMine = onlyMine,
+                selectedStatusFilter = statusFilter
+            )
+        }
+        loadGatherings(reset = true)
+    }
+
+    private fun applyFilters() {
+        val query = _uiState.value.searchQuery.trim().lowercase()
+        val category = _uiState.value.selectedCategory
+        val onlyMine = _uiState.value.onlyMine
+        val statusFilter = _uiState.value.selectedStatusFilter
+        var filtered = (if (onlyMine) _uiState.value.myGatherings else rawGatherings).filter { item ->
+            val matchesQuery = query.isEmpty() ||
+                    item.title.lowercase().contains(query) ||
+                    item.description.lowercase().contains(query) ||
+                    item.authorName.lowercase().contains(query) ||
+                    item.category.lowercase().contains(query)
+
+            val matchesCategory = category == null ||
+                    item.category.equals(category, ignoreCase = true)
+
+            val matchesStatus = statusFilter == null || item.status == statusFilter
+
+            matchesQuery && matchesCategory && matchesStatus
+        }
+
+        _uiState.update { it.copy(gatherings = filtered) }
+    }
+
+    fun closeGathering(id: Int) {
+        viewModelScope.launch {
+            when (val res = repository.closeGathering(id)) {
+                is Resource.Success -> loadGatherings()
+                is Resource.Error -> _uiState.update { it.copy(generalError = res.message) }
+            }
+        }
+    }
+
+    fun onCreateTitleChange(value: String) {
+        _uiState.update { it.copy(createTitle = value, createTitleError = null, generalError = null) }
+    }
+
+    fun onCreateDescriptionChange(value: String) {
+        _uiState.update { it.copy(createDescription = value, generalError = null) }
+    }
+
+    fun onCreateWhoNeedsHelpChange(value: String) {
+        _uiState.update { it.copy(createWhoNeedsHelp = value) }
+    }
+
+    fun onCreateWhereSpentChange(value: String) {
+        _uiState.update { it.copy(createWhereSpent = value) }
+    }
+
+    fun onCreateTargetAmountChange(value: String) {
+        _uiState.update { it.copy(createTargetAmount = value, createTargetAmountError = null) }
+    }
+
+    fun onCreateJarUrlChange(value: String) {
+        _uiState.update { it.copy(createJarUrl = value, createJarUrlError = null) }
+    }
+
+    fun onCreateCategorySelect(category: CategoryDto) {
+        _uiState.update {
+            it.copy(createCategory = category.name, createCategoryId = category.id)
+        }
+    }
+
+    fun onCreateCollectedAmountChange(value: String) {
+        _uiState.update { it.copy(createCollectedAmount = value) }
+    }
+
+    fun onCreateIsUrgentChange(value: Boolean) {
+        _uiState.update { it.copy(createIsUrgent = value) }
+    }
+
+    fun setEditGathering(item: GatheringItem) {
+        _uiState.update {
+            it.copy(
+                editingGatheringId = item.id,
+                createTitle = item.title,
+                createDescription = item.description,
+                createWhoNeedsHelp = item.whoNeedsHelp,
+                createWhereSpent = item.whereSpent,
+                createTargetAmount = item.targetAmount.toString(),
+                createCollectedAmount = item.currentAmount.toString(),
+                createJarUrl = item.jarUrl,
+                createCategory = item.category,
+                createIsUrgent = item.status == GatheringStatus.URGENT,
+                createSuccess = false,
+                generalError = null
+            )
+        }
+        itemToEdit = null
+    }
+
+    fun beginCreateGathering() {
+        _uiState.update {
+            it.copy(
+                createTitle = "",
+                createDescription = "",
+                createWhoNeedsHelp = "",
+                createWhereSpent = "",
+                createTargetAmount = "",
+                createCollectedAmount = "",
+                createJarUrl = "",
+                createCategoryId = null,
+                createCategory = "",
+                createIsUrgent = false,
+                createTitleError = null,
+                createTargetAmountError = null,
+                createJarUrlError = null,
+                isCreating = false,
+                createSuccess = false,
+                editingGatheringId = null,
+                generalError = null
+            )
+        }
+    }
+
+    fun consumeCreateSuccess() {
+        _uiState.update { it.copy(createSuccess = false) }
+    }
+
+    private fun normalizeCreateJarUrl(url: String): String =
+        if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
+
+    fun submitCreateGathering() {
+        val title = _uiState.value.createTitle.trim()
+        val targetAmountStr = _uiState.value.createTargetAmount.trim()
+        val jarUrl = _uiState.value.createJarUrl.trim()
+        val description = _uiState.value.createDescription.trim()
+        val whoNeedsHelp = _uiState.value.createWhoNeedsHelp.trim()
+        val whereSpent = _uiState.value.createWhereSpent.trim()
+        val collectedAmountStr = _uiState.value.createCollectedAmount.trim()
+        val isUrgent = _uiState.value.createIsUrgent
+        val categoryId = _uiState.value.createCategoryId
+
+        var isValid = true
+
+        if (title.isEmpty()) {
+            _uiState.update { it.copy(createTitleError = "Введіть назву збору") }
+            isValid = false
+        } else if (title.length < 5 || title.length > 100) {
+            _uiState.update { it.copy(createTitleError = "Назва має містити 5–100 символів") }
+            isValid = false
+        }
+
+        val targetAmount = targetAmountStr.toIntOrNull()
+        if (targetAmount == null || targetAmount <= 0 || targetAmount > 100_000_000) {
+            _uiState.update { it.copy(createTargetAmountError = "Вкажіть коректну суму") }
+            isValid = false
+        }
+
+        if (jarUrl.isEmpty()) {
+            _uiState.update { it.copy(createJarUrlError = "Вкажіть посилання на банку") }
+            isValid = false
+        } else if (!jarUrl.contains("monobank.ua", ignoreCase = true)) {
+            _uiState.update { it.copy(createJarUrlError = "Вкажіть посилання send.monobank.ua/jar/...") }
+            isValid = false
+        }
+        if (categoryId == null) {
+            _uiState.update { it.copy(generalError = "Оберіть категорію") }
+            isValid = false
+        }
+
+        val collectedAmount = collectedAmountStr.toIntOrNull() ?: 0
+        if (collectedAmountStr.isNotBlank() &&
+            (collectedAmount < 0 || collectedAmount > 100_000_000 || collectedAmountStr.toIntOrNull() == null)) {
+            _uiState.update { it.copy(generalError = "Зібрана сума має бути невід'ємним числом") }
+            isValid = false
+        }
+        if (targetAmount != null && collectedAmount > targetAmount) {
+            _uiState.update { it.copy(generalError = "Зібрана сума не може перевищувати цільову") }
+            isValid = false
+        }
+        if (description.length < 10 || description.length > 2000) {
+            _uiState.update { it.copy(generalError = "Опис має містити щонайменше 10 символів") }
+            isValid = false
+        }
+        if (whoNeedsHelp.length < 2 || whoNeedsHelp.length > 225) {
+            _uiState.update { it.copy(generalError = "Вкажіть, кому потрібна допомога (2–225 символів)") }
+            isValid = false
+        }
+        if (whereSpent.length < 2 || whereSpent.length > 225) {
+            _uiState.update { it.copy(generalError = "Вкажіть, на що підуть кошти (2–225 символів)") }
+            isValid = false
+        }
+
+        if (!isValid) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreating = true) }
+            val editingId = _uiState.value.editingGatheringId
+            val res = if (editingId != null) {
+                repository.updateGathering(
+                    editingId,
+                    UpdateGatheringRequest(
+                        title = title,
+                        description = description,
+                        whoNeedsHelp = whoNeedsHelp,
+                        whereSpent = whereSpent,
+                        categoryId = categoryId,
+                        goal = targetAmount,
+                        collected = collectedAmount,
+                        jarUrl = normalizeCreateJarUrl(jarUrl),
+                        isUrgent = isUrgent
+                    )
+                )
+            } else {
+                repository.createGathering(
+                    title = title,
+                    description = description,
+                    targetAmount = targetAmount ?: 0,
+                    jarUrl = jarUrl,
+                    categoryId = categoryId ?: 0,
+                    whoNeedsHelp = whoNeedsHelp,
+                    whereSpent = whereSpent,
+                    collected = collectedAmount,
+                    isUrgent = isUrgent
+                )
+            }
+            when (res) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isCreating = false,
+                            createSuccess = true,
+                            searchQuery = "",
+                            selectedCategory = null,
+                            selectedStatusFilter = null
+                        )
+                    }
+                    loadGatherings()
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isCreating = false,
+                            generalError = res.message
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
