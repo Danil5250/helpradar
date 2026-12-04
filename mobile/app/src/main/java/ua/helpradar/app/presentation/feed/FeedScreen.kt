@@ -84,6 +84,7 @@ fun FeedScreen(
     onProfileClick: () -> Unit,
     onMapClick: () -> Unit = {},
     onChatClick: () -> Unit = {},
+    onGatheringsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onAnnouncementClick: (Int) -> Unit = {},
     onEditClick: (AnnouncementItem) -> Unit = {},
@@ -570,6 +571,16 @@ fun FeedScreen(
                             onClick = {
                                 selectedDrawerItem = "Announcements"
                                 isDrawerOpen = false
+                            }
+                        )
+                        DrawerItem(
+                            icon = Icons.Default.Event,
+                            title = "Збори",
+                            isSelected = selectedDrawerItem == "Gatherings",
+                            onClick = {
+                                selectedDrawerItem = "Gatherings"
+                                isDrawerOpen = false
+                                onGatheringsClick()
                             }
                         )
                         DrawerItem(

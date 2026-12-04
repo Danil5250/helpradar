@@ -3,6 +3,7 @@ package ua.helpradar.app.navigation
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -18,6 +19,11 @@ import ua.helpradar.app.presentation.chat.ChatListScreen
 import ua.helpradar.app.presentation.chat.ChatRoomScreen
 import ua.helpradar.app.presentation.details.AnnouncementDetailsScreen
 import ua.helpradar.app.presentation.feed.FeedScreen
+import ua.helpradar.app.presentation.gatherings.CreateGatheringsScreen
+import ua.helpradar.app.presentation.gatherings.GatheringsScreen
+import ua.helpradar.app.presentation.gatherings.GatheringsViewModel
+import ua.helpradar.app.presentation.gatherings.MyGatheringsScreen
+import ua.helpradar.app.presentation.gatherings.GatheringDetailsScreen
 import ua.helpradar.app.presentation.map.MapScreen
 import ua.helpradar.app.presentation.profile.ProfileScreen
 import ua.helpradar.app.presentation.profile.PublicProfileScreen
@@ -118,6 +124,9 @@ fun AppNavHost(
                 onChatClick = {
                     navController.navigate("chat_list")
                 },
+                onGatheringsClick = {
+                    navController.navigate(Screen.Gatherings.route)
+                },
                 onSignOutClick = {
                     ChatRepository.disconnect()
                     AuthRepository().logout()
@@ -130,6 +139,76 @@ fun AppNavHost(
                     navController.navigate("announcement_details/$id")
                 },
                 onAuthorClick = navigateToUserProfile
+            )
+        }
+
+        composable(Screen.Gatherings.route) {
+            val gatheringsVm: GatheringsViewModel = viewModel()
+            GatheringsScreen(
+                onNavigateToFeed = { navController.navigate(Screen.Feed.route) },
+                onCreateGatheringClick = {
+                    gatheringsVm.beginCreateGathering()
+                    navController.navigate(Screen.CreateGathering.route)
+                },
+                onMapClick = { navController.navigate("map") },
+                onChatClick = { navController.navigate("chat_list") },
+                onProfileClick = { navController.navigate(Screen.Profile.route) },
+                onSignOutClick = {
+                    ChatRepository.disconnect()
+                    AuthRepository().logout()
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onGatheringClick = { id ->
+                    navController.navigate(Screen.GatheringDetails.createRoute(id))
+                },
+                viewModel = gatheringsVm
+            )
+        }
+
+        composable(Screen.MyGatherings.route) {
+            val gatheringsVm: GatheringsViewModel = viewModel()
+            MyGatheringsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onCreateGatheringClick = {
+                    gatheringsVm.beginCreateGathering()
+                    navController.navigate(Screen.CreateGathering.route)
+                },
+                onProfileClick = { navController.navigate(Screen.Profile.route) },
+                onGatheringClick = { id ->
+                    navController.navigate(Screen.GatheringDetails.createRoute(id))
+                },
+                viewModel = gatheringsVm
+            )
+        }
+
+        composable(Screen.CreateGathering.route) {
+            val gatheringsVm: GatheringsViewModel = viewModel()
+            CreateGatheringsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onGatheringCreated = { navController.popBackStack() },
+                viewModel = gatheringsVm
+            )
+        }
+
+        composable(
+            route = Screen.GatheringDetails.route,
+            arguments = listOf(navArgument("gatheringId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val gatheringId = backStackEntry.arguments?.getInt("gatheringId") ?: return@composable
+            GatheringDetailsScreen(
+                gatheringId = gatheringId,
+                onNavigateBack = { navController.popBackStack() },
+                onDeleted = {
+                    navController.navigate(Screen.MyGatherings.route) {
+                        popUpTo(Screen.Gatherings.route) { inclusive = false }
+                    }
+                },
+                onEdit = { gathering ->
+                    ua.helpradar.app.presentation.gatherings.GatheringsViewModel.itemToEdit = gathering
+                    navController.navigate(Screen.CreateGathering.route)
+                }
             )
         }
 
@@ -153,6 +232,9 @@ fun AppNavHost(
                 },
                 onAnnouncementClick = { id ->
                     navController.navigate("announcement_details/$id")
+                },
+                onMyGatheringsClick = {
+                    navController.navigate(Screen.MyGatherings.route)
                 }
             )
         }
