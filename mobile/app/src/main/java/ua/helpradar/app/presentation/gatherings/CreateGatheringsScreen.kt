@@ -3,6 +3,8 @@ package ua.helpradar.app.presentation.gatherings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
+
+private val UrgentCardBg = Color(0xFFFBFCFA)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -196,12 +201,45 @@ fun CreateGatheringsScreen(
                 onRemoveSelected = viewModel::onRemoveCreatePhoto
             )
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = state.createIsUrgent,
-                    onCheckedChange = viewModel::onCreateIsUrgentChange
-                )
-                Text("Позначити як терміновий збір", fontFamily = Montserrat, fontSize = 13.sp)
+            // Кнопка терміновості у стилі CreateRequestScreen
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = UrgentCardBg,
+                border = BorderStroke(1.dp, RadarOrange.copy(alpha = 0.7f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { viewModel.onCreateIsUrgentChange(!state.createIsUrgent) }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = state.createIsUrgent,
+                        onCheckedChange = viewModel::onCreateIsUrgentChange,
+                        colors = CheckboxDefaults.colors(checkedColor = RadarOrange)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Терміновий збір",
+                            fontFamily = Montserrat,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = RadarOrange
+                        )
+                        Text(
+                            text = "Виділити збір червоним маячком для швидкого реагування",
+                            fontFamily = Montserrat,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                            color = RadarOrange.copy(alpha = 0.85f)
+                        )
+                    }
+                }
             }
 
             state.generalError?.let { message ->

@@ -67,6 +67,9 @@ class GatheringsViewModelTest {
         val viewModel = GatheringsViewModel(repositoryMock(), profileMock())
         advanceUntilIdle()
 
+        // За замовчуванням у публічній стрічці відображаються лише чужі збори (isMine = false)
+        assertEquals(listOf(1), viewModel.uiState.value.gatherings.map { it.id })
+
         viewModel.onToggleOnlyMine(true)
         advanceUntilIdle()
 
@@ -81,14 +84,21 @@ class GatheringsViewModelTest {
         val viewModel = GatheringsViewModel(repositoryMock(), profileMock())
         advanceUntilIdle()
 
-        viewModel.onSearchQueryChange(" рації ")
+        viewModel.onSearchQueryChange(" тепловізор ")
         assertEquals(1, viewModel.uiState.value.gatherings.size)
+        assertEquals(1, viewModel.uiState.value.gatherings.first().id)
 
         viewModel.onSearchQueryChange("")
-        viewModel.onCategorySelect("ЗСУ")
-        assertTrue(viewModel.uiState.value.gatherings.all { it.category == "ЗСУ" })
+        viewModel.applyDrawerFilters(category = "ЗСУ", onlyMine = false)
+        assertTrue(viewModel.uiState.value.gatherings.all { it.category == "ЗСУ" && !it.isMine })
 
-        viewModel.onCategorySelect("ЗСУ")
+        viewModel.onSortSelect(GatheringSortOption.URGENT)
+        advanceUntilIdle()
+        assertEquals(GatheringSortOption.URGENT, viewModel.getSelectedSort())
+
+        viewModel.resetDrawerFilters()
+        assertEquals(null, viewModel.uiState.value.selectedCategory)
+        assertFalse(viewModel.uiState.value.onlyMine)
     }
 
     @Test

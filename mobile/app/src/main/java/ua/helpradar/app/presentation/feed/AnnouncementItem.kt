@@ -19,11 +19,12 @@ data class AnnouncementItem(
     val postedTimeAgo: String,
     val authorId: Int?,
     val authorName: String,
+    val authorAvatarUrl: String? = null,
     val authorRating: Double,
     val isUrgent: Boolean = false,
     val createdDateFormatted: String? = null,
     val expiryDateFormatted: String? = null,
-    val status: String? = "Active", // FIXME[?]: винести у strings.xml захардкоджені стрінги
+    val status: String? = "Active",
     val latitude: Double? = null,
     val longitude: Double? = null
 )

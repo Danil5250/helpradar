@@ -74,6 +74,7 @@ class AnnouncementRepository(
                         postedTimeAgo = dto.datePosted ?: "нещодавно",
                         authorId = dto.author?.id,
                         authorName = dto.author?.name ?: "Користувач",
+                        authorAvatarUrl = dto.author?.avatarUrl,
                         authorRating = dto.author?.rating
                             ?: dto.author?.id?.let { ProfileRepository.getCachedRating(it) }
                             ?: 0.0,
@@ -120,6 +121,7 @@ class AnnouncementRepository(
                         postedTimeAgo = formatIsoDate(dto.datePosted) ?: "нещодавно",
                         authorId = dto.author?.id,
                         authorName = dto.author?.name ?: "Я",
+                        authorAvatarUrl = dto.author?.avatarUrl,
                         authorRating = dto.author?.rating ?: 5.0,
                         isUrgent = dto.isUrgent,
                         createdDateFormatted = formatIsoDate(dto.createdAt ?: dto.datePosted),

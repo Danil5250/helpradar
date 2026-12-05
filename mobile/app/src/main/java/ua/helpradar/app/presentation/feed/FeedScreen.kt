@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -41,7 +42,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,16 +51,17 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlin.math.roundToInt
+import coil.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ua.helpradar.app.data.local.SessionManager
@@ -75,6 +76,7 @@ import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.ShareUtils.shareAnnouncement
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
 private val SegmentedTrackBg = Color(0xFFEDF1EB)
 private val SegmentedInactiveText = Color(0xFF849084)
@@ -608,7 +610,7 @@ fun FeedScreen(
             }
         }
 
-AppNavigationDrawer(
+        AppNavigationDrawer(
             isOpen = isNavDrawerOpen,
             selectedItem = "Announcements",
             avatarUrl = fullAvatarUrl,
@@ -1108,6 +1110,13 @@ fun AnnouncementCard(
         }
     }
 
+    val authorFullAvatarUrl = remember(item.authorAvatarUrl) {
+        val raw = item.authorAvatarUrl?.trim()
+        if (!raw.isNullOrBlank() && !raw.contains("default")) {
+            if (raw.startsWith("http")) raw else "http://10.0.2.2:3000$raw"
+        } else null
+    }
+
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = cardBgColor),
@@ -1348,20 +1357,47 @@ fun AnnouncementCard(
                         )
                         .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFD5E0B5)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = authorInitials,
-                            fontFamily = Montserrat,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = OliveGreen
+                    if (authorFullAvatarUrl != null) {
+                        SubcomposeAsyncImage(
+                            model = authorFullAvatarUrl,
+                            contentDescription = "Аватар ${item.authorName}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape),
+                            error = {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color(0xFFD5E0B5)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = authorInitials,
+                                        fontFamily = Montserrat,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = OliveGreen
+                                    )
+                                }
+                            }
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFD5E0B5)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = authorInitials,
+                                fontFamily = Montserrat,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = OliveGreen
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
