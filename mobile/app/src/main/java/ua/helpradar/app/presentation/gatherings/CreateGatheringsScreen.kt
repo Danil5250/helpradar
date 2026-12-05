@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ua.helpradar.app.presentation.common.UrgentOptionCard
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 
@@ -170,9 +170,7 @@ fun CreateGatheringsScreen(
                 ) {
                     state.categories.forEach { category ->
                         DropdownMenuItem(
-                            text = {
-                                Text(CategoryLocalization.localize(category.name, category.id))
-                            },
+                            text = { Text(CategoryLocalization.localize(category.name, category.id)) },
                             onClick = {
                                 viewModel.onCreateCategorySelect(category)
                                 isCategoryDropdownExpanded = false
@@ -196,13 +194,12 @@ fun CreateGatheringsScreen(
                 onRemoveSelected = viewModel::onRemoveCreatePhoto
             )
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = state.createIsUrgent,
-                    onCheckedChange = viewModel::onCreateIsUrgentChange
-                )
-                Text("Позначити як терміновий збір", fontFamily = Montserrat, fontSize = 13.sp)
-            }
+            UrgentOptionCard(
+                title = "Терміновий збір",
+                subtitle = "Виділити збір червоним маячком для швидкого реагування",
+                checked = state.createIsUrgent,
+                onCheckedChange = viewModel::onCreateIsUrgentChange
+            )
 
             state.generalError?.let { message ->
                 Surface(

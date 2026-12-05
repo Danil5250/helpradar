@@ -7,6 +7,7 @@ import android.net.Uri
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.Response
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.api.AnnouncementApiService
@@ -26,6 +27,53 @@ data class PagedAnnouncementsResult(
 class AnnouncementRepository(
     private val api: AnnouncementApiService = ApiClient.announcementApiService
 ) {
+
+    private fun AnnouncementApiItem.toDomain(
+        defaultAuthorName: String = "Користувач",
+        defaultRating: Double? = null,
+        formatPostedTime: Boolean = false
+    ): AnnouncementItem = AnnouncementItem(
+        id = id,
+        title = title,
+        description = description ?: excerpt ?: "",
+        categoryName = category.name,
+        type = if (type.equals("HelpOffer", ignoreCase = true)) {
+            AnnouncementType.OFFER
+        } else {
+            AnnouncementType.REQUEST
+        },
+        distanceKm = distanceKm ?: 0.0,
+        postedTimeAgo = if (formatPostedTime) {
+            formatIsoDate(datePosted) ?: "нещодавно"
+        } else {
+            datePosted ?: "нещодавно"
+        },
+        authorId = author?.id,
+        authorName = author?.name ?: defaultAuthorName,
+        authorAvatarUrl = author?.avatarUrl,
+        authorRating = author?.rating
+            ?: defaultRating
+            ?: author?.id?.let { ProfileRepository.getCachedRating(it) }
+            ?: 0.0,
+        isUrgent = isUrgent,
+        createdDateFormatted = formatIsoDate(createdAt ?: datePosted),
+        expiryDateFormatted = formatIsoDate(expiresAt),
+        status = status ?: "Активно",
+        latitude = approxLocation?.latitude,
+        longitude = approxLocation?.longitude
+    )
+
+    private fun extractServerError(response: Response<*>, fallback: String): String {
+        val serverMessage = try {
+            val errorJson = response.errorBody()?.string()
+            if (!errorJson.isNullOrBlank()) {
+                org.json.JSONObject(errorJson).optString("message").ifEmpty { null }
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+        return serverMessage ?: fallback
+    }
 
     suspend fun getCategories(): Resource<List<CategoryDto>> {
         return try {
@@ -59,35 +107,9 @@ class AnnouncementRepository(
             )
             val body = response.body()
             if (response.isSuccessful && body != null) {
-                val items = body.items.map { dto ->
-                    AnnouncementItem(
-                        id = dto.id,
-                        title = dto.title,
-                        description = dto.description ?: dto.excerpt ?: "",
-                        categoryName = dto.category.name,
-                        type = if (dto.type.equals("HelpOffer", ignoreCase = true)) {
-                            AnnouncementType.OFFER
-                        } else {
-                            AnnouncementType.REQUEST
-                        },
-                        distanceKm = dto.distanceKm ?: 0.0,
-                        postedTimeAgo = dto.datePosted ?: "нещодавно",
-                        authorId = dto.author?.id,
-                        authorName = dto.author?.name ?: "Користувач",
-                        authorRating = dto.author?.rating
-                            ?: dto.author?.id?.let { ProfileRepository.getCachedRating(it) }
-                            ?: 0.0,
-                        isUrgent = dto.isUrgent,
-                        createdDateFormatted = formatIsoDate(dto.createdAt ?: dto.datePosted),
-                        expiryDateFormatted = formatIsoDate(dto.expiresAt),
-                        status = dto.status ?: "Активно",
-                        latitude = dto.approxLocation?.latitude,
-                        longitude = dto.approxLocation?.longitude
-                    )
-                }
                 Resource.Success(
                     PagedAnnouncementsResult(
-                        items = items,
+                        items = body.items.map { it.toDomain() },
                         page = body.page,
                         pageSize = body.pageSize,
                         hasMore = body.hasMore
@@ -105,29 +127,8 @@ class AnnouncementRepository(
         return try {
             val response = api.getMyAnnouncements()
             if (response.isSuccessful && response.body() != null) {
-                val items = response.body()!!.items.map { dto ->
-                    AnnouncementItem(
-                        id = dto.id,
-                        title = dto.title,
-                        description = dto.description ?: dto.excerpt ?: "",
-                        categoryName = dto.category.name,
-                        type = if (dto.type.equals("HelpOffer", ignoreCase = true)) {
-                            AnnouncementType.OFFER
-                        } else {
-                            AnnouncementType.REQUEST
-                        },
-                        distanceKm = dto.distanceKm ?: 0.0,
-                        postedTimeAgo = formatIsoDate(dto.datePosted) ?: "нещодавно",
-                        authorId = dto.author?.id,
-                        authorName = dto.author?.name ?: "Я",
-                        authorRating = dto.author?.rating ?: 5.0,
-                        isUrgent = dto.isUrgent,
-                        createdDateFormatted = formatIsoDate(dto.createdAt ?: dto.datePosted),
-                        expiryDateFormatted = formatIsoDate(dto.expiresAt),
-                        status = dto.status ?: "Активно",
-                        latitude = dto.approxLocation?.latitude,
-                        longitude = dto.approxLocation?.longitude
-                    )
+                val items = response.body()!!.items.map {
+                    it.toDomain(defaultAuthorName = "Я", defaultRating = 5.0, formatPostedTime = true)
                 }
                 Resource.Success(items)
             } else {
@@ -144,17 +145,10 @@ class AnnouncementRepository(
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!)
             } else {
-                val serverMessage = try {
-                    val errorJson = response.errorBody()?.string()
-                    if (!errorJson.isNullOrBlank()) {
-                        val jsonObj = org.json.JSONObject(errorJson)
-                        jsonObj.optString("message").ifEmpty { null }
-                    } else null
-                } catch (_: Exception) {
-                    null
-                }
-                val finalErrorMessage = serverMessage ?: "Помилка створення оголошення: ${response.code()}"
-                Resource.Error(finalErrorMessage, response.code())
+                Resource.Error(
+                    extractServerError(response, "Помилка створення оголошення: ${response.code()}"),
+                    response.code()
+                )
             }
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Помилка зв'язку із сервером")
@@ -184,17 +178,10 @@ class AnnouncementRepository(
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!)
             } else {
-                val serverMessage = try {
-                    val errorJson = response.errorBody()?.string()
-                    if (!errorJson.isNullOrBlank()) {
-                        val jsonObj = org.json.JSONObject(errorJson)
-                        jsonObj.optString("message").ifEmpty { null }
-                    } else null
-                } catch (_: Exception) {
-                    null
-                }
-                val finalErrorMessage = serverMessage ?: "Помилка редагування оголошення: ${response.code()}"
-                Resource.Error(finalErrorMessage, response.code())
+                Resource.Error(
+                    extractServerError(response, "Помилка редагування оголошення: ${response.code()}"),
+                    response.code()
+                )
             }
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Помилка зв'язку із сервером")
@@ -207,17 +194,10 @@ class AnnouncementRepository(
             if (response.isSuccessful) {
                 Resource.Success(Unit)
             } else {
-                val serverMessage = try {
-                    val errorJson = response.errorBody()?.string()
-                    if (!errorJson.isNullOrBlank()) {
-                        val jsonObj = org.json.JSONObject(errorJson)
-                        jsonObj.optString("message").ifEmpty { null }
-                    } else null
-                } catch (_: Exception) {
-                    null
-                }
-                val finalErrorMessage = serverMessage ?: "Не вдалося закрити оголошення (${response.code()})"
-                Resource.Error(finalErrorMessage, response.code())
+                Resource.Error(
+                    extractServerError(response, "Не вдалося закрити оголошення (${response.code()})"),
+                    response.code()
+                )
             }
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Помилка зв'язку із сервером при закритті оголошення")
@@ -259,15 +239,10 @@ class AnnouncementRepository(
             if (response.isSuccessful) {
                 Resource.Success(Unit)
             } else {
-                val serverMessage = try {
-                    val errorJson = response.errorBody()?.string()
-                    if (!errorJson.isNullOrBlank()) {
-                        org.json.JSONObject(errorJson).optString("message").ifEmpty { null }
-                    } else null
-                } catch (_: Exception) {
-                    null
-                }
-                Resource.Error(serverMessage ?: "Не вдалося подовжити термін дії (${response.code()})", response.code())
+                Resource.Error(
+                    extractServerError(response, "Не вдалося подовжити термін дії (${response.code()})"),
+                    response.code()
+                )
             }
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Помилка мережі при подовженні оголошення")

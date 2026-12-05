@@ -14,6 +14,7 @@ data class CategoriesResponseDto(
 data class AuthorDto(
     @SerializedName("id") val id: Int,
     @SerializedName("name") val name: String,
+    @SerializedName("avatarUrl") val avatarUrl: String? = null,
     @SerializedName("rating") val rating: Double? = null
 )
 

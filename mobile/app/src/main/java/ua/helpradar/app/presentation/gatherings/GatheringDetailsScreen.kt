@@ -2,10 +2,13 @@ package ua.helpradar.app.presentation.gatherings
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,12 +23,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.data.model.GatheringItem
+import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 
@@ -54,15 +55,33 @@ fun GatheringDetailsScreen(
     Scaffold(
         containerColor = DesertSand,
         topBar = {
-            TopAppBar(
-                title = { Text("Збір", fontFamily = Montserrat, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+            Surface(color = DesertSand, shadowElevation = 0.dp) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Назад",
+                                tint = CharcoalDark
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Деталі збору",
+                            fontFamily = KharkivTone,
+                            fontSize = 18.sp,
+                            color = CharcoalDark
+                        )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DesertSand)
-            )
+                    HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
+                }
+            }
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -71,18 +90,82 @@ fun GatheringDetailsScreen(
                 state.errorMessage != null -> Text(state.errorMessage ?: "", modifier = Modifier.align(Alignment.Center).padding(24.dp))
                 state.gathering != null -> {
                     val gathering = state.gathering!!
+                    val isCompleted = gathering.status == GatheringStatus.COMPLETED
+                    val isUrgent = gathering.status == GatheringStatus.URGENT
+
                     Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text(gathering.title, fontFamily = KharkivTone, fontSize = 24.sp, color = CharcoalDark)
+                        // Pill-теги статусу, категорії та терміновості у стилі AnnouncementDetailsScreen
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isCompleted) CharcoalDark else OliveGreen
+                            ) {
+                                Text(
+                                    text = when (gathering.status) {
+                                        GatheringStatus.COMPLETED -> "Завершено"
+                                        GatheringStatus.NEARLY_DONE -> "Майже готово"
+                                        else -> "Активний"
+                                    },
+                                    fontFamily = Montserrat,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
+                                )
+                            }
+
+                            Surface(
+                                shape = CircleShape,
+                                color = DeepSage
+                            ) {
+                                Text(
+                                    text = CategoryLocalization.localize(gathering.category),
+                                    fontFamily = Montserrat,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
+                                )
+                            }
+
+                            if (isUrgent) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = RadarOrange
+                                ) {
+                                    Text(
+                                        text = "Терміново",
+                                        fontFamily = Montserrat,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Заголовок збору
                         Text(
-                            CategoryLocalization.localize(gathering.category),
-                            fontFamily = Montserrat,
-                            fontSize = 13.sp,
-                            color = DeepSage
+                            text = gathering.title,
+                            fontFamily = KharkivTone,
+                            fontSize = 24.sp,
+                            color = CharcoalDark
                         )
-                        GatheringStatusBadge(gathering.status)
+
+                        // Картка опису та цільового призначення
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = Color.White,
@@ -104,7 +187,14 @@ fun GatheringDetailsScreen(
                                 }
                             }
                         }
-                        Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+
+                        // Прогрес збору
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, BorderSand),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Column(Modifier.padding(16.dp)) {
                                 GatheringProgressSection(
                                     item = gathering,
@@ -113,6 +203,7 @@ fun GatheringDetailsScreen(
                                 )
                             }
                         }
+
                         if (gathering.photos.isNotEmpty()) {
                             Text("Фото", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
                             gathering.photos.forEach { photo ->
@@ -123,6 +214,7 @@ fun GatheringDetailsScreen(
                                 )
                             }
                         }
+
                         if (gathering.status != GatheringStatus.COMPLETED && !gathering.isMine) {
                             Button(
                                 onClick = {
@@ -139,6 +231,7 @@ fun GatheringDetailsScreen(
                                 Text("Підтримати через банку")
                             }
                         }
+
                         if (gathering.isMine) {
                             TextButton(
                                 onClick = {
@@ -149,6 +242,7 @@ fun GatheringDetailsScreen(
                                 modifier = Modifier.align(Alignment.Start)
                             ) { Text("Посилання на банку", color = DeepSage) }
                         }
+
                         if (gathering.isMine && gathering.status != GatheringStatus.COMPLETED) {
                             OutlinedButton(
                                 onClick = { viewModel.close(gatheringId) },
@@ -159,6 +253,7 @@ fun GatheringDetailsScreen(
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
                             ) { Text("Закрити збір") }
                         }
+
                         if (gathering.isMine) {
                             Button(
                                 onClick = { onEdit(gathering) },
@@ -176,6 +271,7 @@ fun GatheringDetailsScreen(
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
                             ) { Text("Видалити збір") }
                         }
+
                         if (gathering.status == GatheringStatus.COMPLETED && gathering.isMine) {
                             Text("Звіт", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
                             OutlinedTextField(
@@ -202,10 +298,12 @@ fun GatheringDetailsScreen(
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
                             ) { Text("Додати фото до звіту") }
                         }
+
                         if (!gathering.report.isNullOrBlank() && !gathering.isMine) {
                             Text("Звіт", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
                             Text(gathering.report ?: "", fontFamily = Montserrat)
                         }
+
                         if (gathering.reportPhotos.isNotEmpty()) {
                             gathering.reportPhotos.forEach { photo ->
                                 AsyncImage(

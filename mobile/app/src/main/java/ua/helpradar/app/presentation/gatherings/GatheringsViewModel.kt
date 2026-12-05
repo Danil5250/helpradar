@@ -19,6 +19,11 @@ import ua.helpradar.app.data.repository.GatheringRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.util.CategoryLocalization
 
+enum class GatheringSortOption(val apiValue: String, val label: String) {
+    NEWEST("newest", "Спочатку нові"),
+    URGENT("urgent", "Спочатку термінові")
+}
+
 class GatheringsViewModel(
     private val repository: GatheringRepository = GatheringRepository(),
     private val profileRepository: ProfileRepository = ProfileRepository()
@@ -31,6 +36,7 @@ class GatheringsViewModel(
     val uiState: StateFlow<GatheringsUiState> = _uiState.asStateFlow()
 
     private var rawGatherings: List<GatheringItem> = emptyList()
+    private var currentSortOption: GatheringSortOption = GatheringSortOption.NEWEST
 
     init {
         loadGatherings()
@@ -38,6 +44,8 @@ class GatheringsViewModel(
         syncUserProfile()
         itemToEdit?.let { setEditGathering(it) }
     }
+
+    fun getSelectedSort(): GatheringSortOption = currentSortOption
 
     fun loadCategories() {
         viewModelScope.launch {
@@ -106,7 +114,14 @@ class GatheringsViewModel(
                 _uiState.update { it.copy(isLoadingMore = true) }
             }
 
-            val sort = if (_uiState.value.selectedStatusFilter == GatheringStatus.URGENT) "urgent" else "newest"
+            val sort = if (_uiState.value.selectedStatusFilter == GatheringStatus.URGENT ||
+                currentSortOption == GatheringSortOption.URGENT
+            ) {
+                "urgent"
+            } else {
+                "newest"
+            }
+
             when (val result = repository.getGatherings(targetPage, sort)) {
                 is Resource.Success -> {
                     rawGatherings = if (reset) result.data.items
@@ -193,12 +208,58 @@ class GatheringsViewModel(
         loadGatherings(reset = true)
     }
 
+    fun onSortSelect(option: GatheringSortOption) {
+        if (currentSortOption == option) return
+        currentSortOption = option
+        if (_uiState.value.onlyMine) {
+            applyFilters()
+        } else {
+            loadGatherings(reset = true)
+        }
+    }
+
+    fun applyDrawerFilters(category: String?, onlyMine: Boolean) {
+        val wasOnlyMine = _uiState.value.onlyMine
+        _uiState.update {
+            it.copy(
+                selectedCategory = category,
+                onlyMine = onlyMine
+            )
+        }
+        if (wasOnlyMine != onlyMine) {
+            loadGatherings(reset = true)
+        } else {
+            applyFilters()
+        }
+    }
+
+    fun resetDrawerFilters() {
+        val wasOnlyMine = _uiState.value.onlyMine
+        _uiState.update {
+            it.copy(
+                selectedCategory = null,
+                onlyMine = false
+            )
+        }
+        if (wasOnlyMine) {
+            loadGatherings(reset = true)
+        } else {
+            applyFilters()
+        }
+    }
+
     private fun applyFilters() {
         val query = _uiState.value.searchQuery.trim().lowercase()
         val category = _uiState.value.selectedCategory
         val onlyMine = _uiState.value.onlyMine
         val statusFilter = _uiState.value.selectedStatusFilter
-        var filtered = (if (onlyMine) _uiState.value.myGatherings else rawGatherings).filter { item ->
+        val sourceList = if (onlyMine) {
+            _uiState.value.myGatherings
+        } else {
+            rawGatherings.filterNot { it.isMine }
+        }
+
+        var filtered = sourceList.filter { item ->
             val matchesQuery = query.isEmpty() ||
                     item.title.lowercase().contains(query) ||
                     item.description.lowercase().contains(query) ||
@@ -212,6 +273,15 @@ class GatheringsViewModel(
             val matchesStatus = statusFilter == null || item.status == statusFilter
 
             matchesQuery && matchesCategory && matchesStatus
+        }
+
+        if (currentSortOption == GatheringSortOption.URGENT) {
+            filtered = filtered.sortedWith(
+                compareByDescending<GatheringItem> { it.status == GatheringStatus.URGENT }
+                    .thenByDescending { it.id }
+            )
+        } else if (onlyMine) {
+            filtered = filtered.sortedByDescending { it.id }
         }
 
         _uiState.update { it.copy(gatherings = filtered) }
@@ -404,7 +474,8 @@ class GatheringsViewModel(
 
         val collectedAmount = collectedAmountStr.toIntOrNull() ?: 0
         if (collectedAmountStr.isNotBlank() &&
-            (collectedAmount < 0 || collectedAmount > 100_000_000 || collectedAmountStr.toIntOrNull() == null)) {
+            (collectedAmount < 0 || collectedAmount > 100_000_000 || collectedAmountStr.toIntOrNull() == null)
+        ) {
             _uiState.update { it.copy(generalError = "Зібрана сума має бути невід'ємним числом") }
             isValid = false
         }
