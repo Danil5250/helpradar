@@ -41,6 +41,7 @@ import ua.helpradar.app.util.CategoryLocalization
 import kotlin.math.roundToInt
 
 private val CommonInactiveTabText = Color(0xFF849084)
+private val SegmentedTrackBg = Color(0xFFEDF1EB)
 
 @Composable
 fun ScreenTopBar(
@@ -188,6 +189,39 @@ fun UrgentOptionCard(
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = RadarOrange.copy(alpha = 0.85f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SegmentedTabsRow(
+    tabs: List<Pair<String, Boolean>>,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(11.dp),
+        color = SegmentedTrackBg,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(43.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { index, (label, isSelected) ->
+                SegmentedTabItem(
+                    label = label,
+                    isSelected = isSelected,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onTabSelected(index) }
                 )
             }
         }

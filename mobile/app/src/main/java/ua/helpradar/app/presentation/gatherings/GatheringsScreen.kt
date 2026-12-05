@@ -34,14 +34,12 @@ import ua.helpradar.app.presentation.common.FeedSearchField
 import ua.helpradar.app.presentation.common.FilterAndSortBar
 import ua.helpradar.app.presentation.common.RightFilterDrawer
 import ua.helpradar.app.presentation.common.ScreenTopBar
-import ua.helpradar.app.presentation.common.SegmentedTabItem
+import ua.helpradar.app.presentation.common.SegmentedTabsRow
 import ua.helpradar.app.presentation.common.UserAvatarBadge
 import ua.helpradar.app.presentation.common.resolveFullAvatarUrl
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import java.util.Locale
-
-private val SegmentedTrackBg = Color(0xFFEDF1EB)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,41 +118,21 @@ fun GatheringsScreen(
                     onQueryChange = viewModel::onSearchQueryChange
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(11.dp),
-                    color = SegmentedTrackBg,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .height(43.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SegmentedTabItem(
-                            label = "Усі",
-                            isSelected = state.selectedStatusFilter == null,
-                            modifier = Modifier.weight(1f),
-                            onClick = { viewModel.selectTab(state.onlyMine, null) }
-                        )
-                        SegmentedTabItem(
-                            label = "Термінові",
-                            isSelected = state.selectedStatusFilter == GatheringStatus.URGENT,
-                            modifier = Modifier.weight(1f),
-                            onClick = { viewModel.selectTab(state.onlyMine, GatheringStatus.URGENT) }
-                        )
-                        SegmentedTabItem(
-                            label = "Завершені",
-                            isSelected = state.selectedStatusFilter == GatheringStatus.COMPLETED,
-                            modifier = Modifier.weight(1f),
-                            onClick = { viewModel.selectTab(state.onlyMine, GatheringStatus.COMPLETED) }
-                        )
+                SegmentedTabsRow(
+                    tabs = listOf(
+                        "Усі" to (state.selectedStatusFilter == null),
+                        "Термінові" to (state.selectedStatusFilter == GatheringStatus.URGENT),
+                        "Завершені" to (state.selectedStatusFilter == GatheringStatus.COMPLETED)
+                    ),
+                    onTabSelected = { index ->
+                        val nextStatus = when (index) {
+                            1 -> GatheringStatus.URGENT
+                            2 -> GatheringStatus.COMPLETED
+                            else -> null
+                        }
+                        viewModel.selectTab(state.onlyMine, nextStatus)
                     }
-                }
+                )
 
                 FilterAndSortBar(
                     activeFiltersCount = activeFiltersCount,
