@@ -4,19 +4,14 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,8 +30,10 @@ import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.presentation.common.AppNavigationDrawer
+import ua.helpradar.app.presentation.common.FeedSearchField
 import ua.helpradar.app.presentation.common.FilterAndSortBar
 import ua.helpradar.app.presentation.common.RightFilterDrawer
+import ua.helpradar.app.presentation.common.ScreenTopBar
 import ua.helpradar.app.presentation.common.SegmentedTabItem
 import ua.helpradar.app.presentation.common.UserAvatarBadge
 import ua.helpradar.app.presentation.common.resolveFullAvatarUrl
@@ -46,7 +42,6 @@ import ua.helpradar.app.util.CategoryLocalization
 import java.util.Locale
 
 private val SegmentedTrackBg = Color(0xFFEDF1EB)
-private val SegmentedInactiveText = Color(0xFF849084)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,7 +58,6 @@ fun GatheringsScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val unreadChatCount by ChatRepository.unreadCount.collectAsState()
-    val badgeBlue = Color(0xFF2563EB)
 
     LaunchedEffect(SessionManager.currentUserId) {
         if (SessionManager.isLoggedIn) {
@@ -95,57 +89,14 @@ fun GatheringsScreen(
         Scaffold(
             containerColor = DesertSand,
             topBar = {
-                Surface(color = DesertSand, shadowElevation = 0.dp) {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                IconButton(onClick = { isDrawerOpen = true }) {
-                                    Box(contentAlignment = Alignment.TopEnd) {
-                                        Icon(
-                                            imageVector = Icons.Default.Menu,
-                                            contentDescription = "Меню",
-                                            tint = OliveGreen
-                                        )
-                                        if (unreadChatCount > 0) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .offset(x = 2.dp, y = (-2).dp)
-                                                    .size(9.dp)
-                                                    .clip(CircleShape)
-                                                    .background(badgeBlue)
-                                                    .border(1.5.dp, DesertSand, CircleShape)
-                                            )
-                                        }
-                                    }
-                                }
-                                Text(
-                                    text = "Збори",
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
-                                    color = OliveGreen
-                                )
-                            }
-
-                            UserAvatarBadge(
-                                avatarUrl = fullAvatarUrl,
-                                fallbackLetter = avatarLetters,
-                                onClick = onProfileClick
-                            )
-                        }
-                        HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
-                    }
-                }
+                ScreenTopBar(
+                    title = "Збори",
+                    unreadChatCount = unreadChatCount,
+                    avatarUrl = fullAvatarUrl,
+                    fallbackLetter = avatarLetters,
+                    onMenuClick = { isDrawerOpen = true },
+                    onProfileClick = onProfileClick
+                )
             },
             floatingActionButton = {
                 FloatingActionButton(
@@ -163,32 +114,10 @@ fun GatheringsScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = viewModel::onSearchQueryChange,
-                    textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
-                    placeholder = {
-                        Text(
-                            text = "Пошук зборів або категорій...",
-                            fontFamily = Montserrat,
-                            color = PlaceholderSage,
-                            fontSize = 14.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = SegmentedInactiveText)
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedBorderColor = OliveGreen,
-                        unfocusedBorderColor = Color.Transparent
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                FeedSearchField(
+                    query = state.searchQuery,
+                    placeholder = "Пошук зборів або категорій...",
+                    onQueryChange = viewModel::onSearchQueryChange
                 )
 
                 Surface(

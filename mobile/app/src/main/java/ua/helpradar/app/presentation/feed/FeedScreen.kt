@@ -6,13 +6,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -23,8 +21,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.WarningAmber
@@ -38,7 +34,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,9 +46,11 @@ import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.presentation.common.AppNavigationDrawer
+import ua.helpradar.app.presentation.common.FeedSearchField
 import ua.helpradar.app.presentation.common.FilterAndSortBar
 import ua.helpradar.app.presentation.common.FilterPillChip
 import ua.helpradar.app.presentation.common.RightFilterDrawer
+import ua.helpradar.app.presentation.common.ScreenTopBar
 import ua.helpradar.app.presentation.common.SegmentedTabItem
 import ua.helpradar.app.presentation.common.UserAvatarBadge
 import ua.helpradar.app.presentation.common.resolveFullAvatarUrl
@@ -65,7 +62,6 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 private val SegmentedTrackBg = Color(0xFFEDF1EB)
-private val SegmentedInactiveText = Color(0xFF849084)
 private val RequestCardBorder = Color(0xFFCDDBBD)
 private val DateStripBg = Color(0xFFF3F2EC)
 
@@ -86,7 +82,6 @@ fun FeedScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val unreadChatCount by ChatRepository.unreadCount.collectAsState()
-    val badgeBlue = Color(0xFF2563EB)
 
     LaunchedEffect(SessionManager.currentUserId) {
         if (SessionManager.isLoggedIn) {
@@ -143,57 +138,14 @@ fun FeedScreen(
         Scaffold(
             containerColor = DesertSand,
             topBar = {
-                Surface(color = DesertSand, shadowElevation = 0.dp) {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                IconButton(onClick = { isNavDrawerOpen = true }) {
-                                    Box(contentAlignment = Alignment.TopEnd) {
-                                        Icon(
-                                            imageVector = Icons.Default.Menu,
-                                            contentDescription = "Меню",
-                                            tint = OliveGreen
-                                        )
-                                        if (unreadChatCount > 0) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .offset(x = 2.dp, y = (-2).dp)
-                                                    .size(9.dp)
-                                                    .clip(CircleShape)
-                                                    .background(badgeBlue)
-                                                    .border(1.5.dp, DesertSand, CircleShape)
-                                            )
-                                        }
-                                    }
-                                }
-                                Text(
-                                    text = "Запити про допомогу",
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
-                                    color = OliveGreen
-                                )
-                            }
-
-                            UserAvatarBadge(
-                                avatarUrl = fullAvatarUrl,
-                                fallbackLetter = avatarLetters,
-                                onClick = onProfileClick
-                            )
-                        }
-                        HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
-                    }
-                }
+                ScreenTopBar(
+                    title = "Запити про допомогу",
+                    unreadChatCount = unreadChatCount,
+                    avatarUrl = fullAvatarUrl,
+                    fallbackLetter = avatarLetters,
+                    onMenuClick = { isNavDrawerOpen = true },
+                    onProfileClick = onProfileClick
+                )
             },
             floatingActionButton = {
                 FloatingActionButton(
@@ -211,32 +163,10 @@ fun FeedScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = viewModel::onSearchQueryChange,
-                    textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
-                    placeholder = {
-                        Text(
-                            text = "Пошук потреб або допомоги...",
-                            fontFamily = Montserrat,
-                            color = PlaceholderSage,
-                            fontSize = 14.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = SegmentedInactiveText)
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedBorderColor = OliveGreen,
-                        unfocusedBorderColor = Color.Transparent
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                FeedSearchField(
+                    query = state.searchQuery,
+                    placeholder = "Пошук потреб або допомоги...",
+                    onQueryChange = viewModel::onSearchQueryChange
                 )
 
                 Surface(

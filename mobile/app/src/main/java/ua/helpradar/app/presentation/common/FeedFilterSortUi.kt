@@ -18,7 +18,9 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +41,158 @@ import ua.helpradar.app.util.CategoryLocalization
 import kotlin.math.roundToInt
 
 private val CommonInactiveTabText = Color(0xFF849084)
+
+@Composable
+fun ScreenTopBar(
+    title: String,
+    unreadChatCount: Int,
+    avatarUrl: String?,
+    fallbackLetter: String,
+    onMenuClick: () -> Unit,
+    onProfileClick: () -> Unit
+) {
+    Surface(color = DesertSand, shadowElevation = 0.dp) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(onClick = onMenuClick) {
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = "Меню",
+                                tint = OliveGreen
+                            )
+                            if (unreadChatCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .offset(x = 2.dp, y = (-2).dp)
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF2563EB))
+                                        .border(1.5.dp, DesertSand, CircleShape)
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = title,
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = OliveGreen
+                    )
+                }
+                UserAvatarBadge(
+                    avatarUrl = avatarUrl,
+                    fallbackLetter = fallbackLetter,
+                    onClick = onProfileClick
+                )
+            }
+            HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
+        }
+    }
+}
+
+@Composable
+fun FeedSearchField(
+    query: String,
+    placeholder: String,
+    onQueryChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        textStyle = TextStyle(
+            fontFamily = Montserrat,
+            fontSize = 14.sp,
+            color = CharcoalDark
+        ),
+        placeholder = {
+            Text(
+                text = placeholder,
+                fontFamily = Montserrat,
+                color = PlaceholderSage,
+                fontSize = 14.sp
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = CommonInactiveTabText
+            )
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White,
+            focusedBorderColor = OliveGreen,
+            unfocusedBorderColor = Color.Transparent
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    )
+}
+
+@Composable
+fun UrgentOptionCard(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFFBFCFA),
+        border = BorderStroke(1.dp, RadarOrange.copy(alpha = 0.7f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onCheckedChange(!checked) }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = CheckboxDefaults.colors(checkedColor = RadarOrange)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    fontFamily = Montserrat,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RadarOrange
+                )
+                Text(
+                    text = subtitle,
+                    fontFamily = Montserrat,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    color = RadarOrange.copy(alpha = 0.85f)
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun SegmentedTabItem(
