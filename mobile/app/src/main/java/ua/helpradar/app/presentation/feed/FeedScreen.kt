@@ -5,42 +5,28 @@ import android.location.Geocoder
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -51,17 +37,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ua.helpradar.app.data.local.SessionManager
@@ -69,14 +51,18 @@ import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.presentation.common.AppNavigationDrawer
+import ua.helpradar.app.presentation.common.FilterAndSortBar
+import ua.helpradar.app.presentation.common.FilterPillChip
+import ua.helpradar.app.presentation.common.RightFilterDrawer
+import ua.helpradar.app.presentation.common.SegmentedTabItem
 import ua.helpradar.app.presentation.common.UserAvatarBadge
+import ua.helpradar.app.presentation.common.resolveFullAvatarUrl
 import ua.helpradar.app.presentation.gatherings.userInitials
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.ShareUtils.shareAnnouncement
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.roundToInt
 
 private val SegmentedTrackBg = Color(0xFFEDF1EB)
 private val SegmentedInactiveText = Color(0xFF849084)
@@ -109,22 +95,12 @@ fun FeedScreen(
     }
 
     var isNavDrawerOpen by remember { mutableStateOf(false) }
-
-    // Праве бокове меню фільтрів (Категорія, Радіус, Мої оголошення)
     var isFilterDrawerOpen by remember { mutableStateOf(false) }
-    val filterDrawerProgress by animateFloatAsState(
-        targetValue = if (isFilterDrawerOpen) 1f else 0f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "filter_drawer_progress"
-    )
 
-    // Локальний чернетковий стан правої шторки фільтрів
     var draftCategory by remember { mutableStateOf<String?>(null) }
     var draftRadiusKm by remember { mutableStateOf<Int?>(null) }
     var draftOnlyMy by remember { mutableStateOf(false) }
 
-    // Меню сортування
-    var isSortMenuExpanded by remember { mutableStateOf(false) }
     var pendingSortAfterPermission by remember { mutableStateOf<AnnouncementSortOption?>(null) }
     var pendingFilterApplyAfterPermission by remember { mutableStateOf(false) }
 
@@ -153,13 +129,7 @@ fun FeedScreen(
     }
 
     val avatarLetters = remember(state.userName) { userInitials(state.userName) }
-
-    val fullAvatarUrl = remember(state.userAvatarUrl) {
-        val raw = state.userAvatarUrl?.trim()
-        if (!raw.isNullOrBlank() && !raw.contains("default")) {
-            if (raw.startsWith("http")) raw else "http://10.0.2.2:3000$raw"
-        } else null
-    }
+    val fullAvatarUrl = remember(state.userAvatarUrl) { resolveFullAvatarUrl(state.userAvatarUrl) }
 
     val visibleSortOptions = remember(state.selectedType) {
         if (state.selectedType == AnnouncementType.OFFER) {
@@ -173,10 +143,7 @@ fun FeedScreen(
         Scaffold(
             containerColor = DesertSand,
             topBar = {
-                Surface(
-                    color = DesertSand,
-                    shadowElevation = 0.dp
-                ) {
+                Surface(color = DesertSand, shadowElevation = 0.dp) {
                     Column {
                         Row(
                             modifier = Modifier
@@ -244,15 +211,10 @@ fun FeedScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                // 1. Пошук
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = viewModel::onSearchQueryChange,
-                    textStyle = TextStyle(
-                        fontFamily = Montserrat,
-                        fontSize = 14.sp,
-                        color = CharcoalDark
-                    ),
+                    textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                     placeholder = {
                         Text(
                             text = "Пошук потреб або допомоги...",
@@ -262,11 +224,7 @@ fun FeedScreen(
                         )
                     },
                     leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = SegmentedInactiveText
-                        )
+                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = SegmentedInactiveText)
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -281,7 +239,6 @@ fun FeedScreen(
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 )
 
-                // 2. Перемикач "Усі / Потреби / Пропозиції" на всю ширину екрана
                 Surface(
                     shape = RoundedCornerShape(11.dp),
                     color = SegmentedTrackBg,
@@ -297,19 +254,19 @@ fun FeedScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FeedTypeTab(
+                        SegmentedTabItem(
                             label = "Усі",
                             isSelected = state.selectedType == null,
                             modifier = Modifier.weight(1f),
                             onClick = { viewModel.onTypeSelect(null) }
                         )
-                        FeedTypeTab(
+                        SegmentedTabItem(
                             label = "Потреби",
                             isSelected = state.selectedType == AnnouncementType.REQUEST,
                             modifier = Modifier.weight(1f),
                             onClick = { viewModel.onTypeSelect(AnnouncementType.REQUEST) }
                         )
-                        FeedTypeTab(
+                        SegmentedTabItem(
                             label = "Пропозиції",
                             isSelected = state.selectedType == AnnouncementType.OFFER,
                             modifier = Modifier.weight(1f),
@@ -318,163 +275,33 @@ fun FeedScreen(
                     }
                 }
 
-                // 3. Дві кнопки на всю ширину: "Фільтри" та "Сортування"
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val hasActiveFilters = state.activeFiltersCount > 0
-                    Surface(
-                        shape = RoundedCornerShape(11.dp),
-                        color = if (hasActiveFilters) Color(0xFFEEF2E0) else Color.White,
-                        border = BorderStroke(1.dp, if (hasActiveFilters) OliveGreen else BorderSand),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(42.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .clickable {
-                                draftCategory = state.selectedCategory
-                                draftRadiusKm = state.selectedRadiusKm
-                                draftOnlyMy = state.onlyMyAnnouncements
-                                isFilterDrawerOpen = true
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = null,
-                                tint = if (hasActiveFilters) OliveGreen else CharcoalDark,
-                                modifier = Modifier.size(18.dp)
+                FilterAndSortBar(
+                    activeFiltersCount = state.activeFiltersCount,
+                    onOpenFilters = {
+                        draftCategory = state.selectedCategory
+                        draftRadiusKm = state.selectedRadiusKm
+                        draftOnlyMy = state.onlyMyAnnouncements
+                        isFilterDrawerOpen = true
+                    },
+                    sortOptions = visibleSortOptions,
+                    selectedSort = state.selectedSort,
+                    isNonDefaultSort = state.selectedSort != AnnouncementSortOption.NEWEST,
+                    sortLabelProvider = { it.label },
+                    onSortSelected = { option ->
+                        if (option == AnnouncementSortOption.NEAREST && (state.userLat == null || state.userLng == null)) {
+                            pendingSortAfterPermission = option
+                            locationPermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Фільтри",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = if (hasActiveFilters) OliveGreen else CharcoalDark
-                            )
-                            if (hasActiveFilters) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Surface(
-                                    shape = CircleShape,
-                                    color = OliveGreen
-                                ) {
-                                    Text(
-                                        text = state.activeFiltersCount.toString(),
-                                        fontFamily = Montserrat,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                    )
-                                }
-                            }
+                        } else {
+                            viewModel.onSortSelect(context, option)
                         }
                     }
+                )
 
-                    Box(modifier = Modifier.weight(1f)) {
-                        val isNonDefaultSort = state.selectedSort != AnnouncementSortOption.NEWEST
-                        Surface(
-                            shape = RoundedCornerShape(11.dp),
-                            color = if (isNonDefaultSort) Color(0xFFEEF2E0) else Color.White,
-                            border = BorderStroke(1.dp, if (isNonDefaultSort) OliveGreen else BorderSand),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(42.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .clickable { isSortMenuExpanded = true }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = null,
-                                    tint = if (isNonDefaultSort) OliveGreen else CharcoalDark,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (isNonDefaultSort) state.selectedSort.label else "Сортування",
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                    color = if (isNonDefaultSort) OliveGreen else CharcoalDark,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Spacer(modifier = Modifier.width(2.dp))
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = if (isNonDefaultSort) OliveGreen else DeepSage,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        DropdownMenu(
-                            expanded = isSortMenuExpanded,
-                            onDismissRequest = { isSortMenuExpanded = false }
-                        ) {
-                            visibleSortOptions.forEach { option ->
-                                val selected = state.selectedSort == option
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = option.label,
-                                            fontFamily = Montserrat,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 13.sp,
-                                            color = if (selected) OliveGreen else CharcoalDark
-                                        )
-                                    },
-                                    trailingIcon = if (selected) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = OliveGreen,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    } else null,
-                                    onClick = {
-                                        isSortMenuExpanded = false
-                                        if (option == AnnouncementSortOption.NEAREST && (state.userLat == null || state.userLng == null)) {
-                                            pendingSortAfterPermission = option
-                                            locationPermissionLauncher.launch(
-                                                arrayOf(
-                                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                                    Manifest.permission.ACCESS_COARSE_LOCATION
-                                                )
-                                            )
-                                        } else {
-                                            viewModel.onSortSelect(context, option)
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Підказка щодо геолокації (якщо користувач обрав радіус/найближчі без GPS)
                 state.locationStatusNote?.let { note ->
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -502,10 +329,7 @@ fun FeedScreen(
                                 color = CharcoalDark,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(
-                                onClick = viewModel::dismissLocationNote,
-                                modifier = Modifier.size(22.dp)
-                            ) {
+                            IconButton(onClick = viewModel::dismissLocationNote, modifier = Modifier.size(22.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Закрити",
@@ -517,15 +341,9 @@ fun FeedScreen(
                     }
                 }
 
-                // 4. Список оголошень
                 when {
                     state.isLoading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = OliveGreen)
                         }
                     }
@@ -565,9 +383,7 @@ fun FeedScreen(
                             if (state.hasMore && !state.onlyMyAnnouncements) {
                                 item(key = "load_more_footer") {
                                     Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 8.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
@@ -582,9 +398,7 @@ fun FeedScreen(
                                             enabled = !state.isLoadingMore,
                                             colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
                                             shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(44.dp)
+                                            modifier = Modifier.fillMaxWidth().height(44.dp)
                                         ) {
                                             if (state.isLoadingMore) {
                                                 CircularProgressIndicator(
@@ -625,358 +439,65 @@ fun FeedScreen(
             onSignOutClick = onSignOutClick
         )
 
-        // Праве бокове меню фільтрів (Категорія, Радіус, Мої оголошення)
-        if (filterDrawerProgress > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f * filterDrawerProgress))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        isFilterDrawerOpen = false
-                    }
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(315.dp)
-                    .fillMaxHeight()
-                    .offset {
-                        val drawerWidthPx = 315.dp.toPx()
-                        IntOffset(
-                            x = (drawerWidthPx * (1f - filterDrawerProgress)).roundToInt(),
-                            y = 0
+        RightFilterDrawer(
+            isOpen = isFilterDrawerOpen,
+            ownItemsLabel = "Мої оголошення",
+            onlyMine = draftOnlyMy,
+            onOnlyMineChange = { draftOnlyMy = it },
+            categories = state.categories,
+            selectedCategory = draftCategory,
+            onCategoryChange = { draftCategory = it },
+            onReset = {
+                draftCategory = null
+                draftRadiusKm = null
+                draftOnlyMy = false
+                viewModel.resetDrawerFilters()
+                isFilterDrawerOpen = false
+            },
+            onApply = {
+                if (draftRadiusKm != null && (state.userLat == null || state.userLng == null)) {
+                    pendingFilterApplyAfterPermission = true
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
                         )
-                    }
-                    .clip(RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp))
-                    .background(DesertSand)
-                    .border(
-                        width = 1.dp,
-                        color = BorderSand,
-                        shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp)
                     )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { }
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
-                ) {
-                    // Шапка бокового меню фільтрів
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                } else {
+                    viewModel.applyDrawerFilters(
+                        context = context,
+                        category = draftCategory,
+                        radiusKm = draftRadiusKm,
+                        onlyMy = draftOnlyMy
+                    )
+                    isFilterDrawerOpen = false
+                }
+            },
+            onDismiss = { isFilterDrawerOpen = false },
+            extraContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Радіус пошуку",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = CharcoalDark
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = null,
-                                tint = OliveGreen,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = "Фільтри",
-                                fontFamily = KharkivTone,
-                                fontSize = 19.sp,
-                                color = CharcoalDark
-                            )
-                        }
-                        IconButton(onClick = { isFilterDrawerOpen = false }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Закрити фільтри",
-                                tint = CharcoalDark
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
-
-                    // Контент фільтрів із прокруткою
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        // Секція 1: Мої оголошення
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Авторство",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = CharcoalDark
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (draftOnlyMy) Color(0xFFEEF2E0) else Color.White,
-                                border = BorderStroke(1.dp, if (draftOnlyMy) OliveGreen else BorderSand),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { draftOnlyMy = !draftOnlyMy }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Person,
-                                            contentDescription = null,
-                                            tint = if (draftOnlyMy) OliveGreen else DeepSage,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Text(
-                                            text = "Мої оголошення",
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 13.sp,
-                                            color = CharcoalDark
-                                        )
-                                    }
-                                    Checkbox(
-                                        checked = draftOnlyMy,
-                                        onCheckedChange = { draftOnlyMy = it },
-                                        colors = CheckboxDefaults.colors(checkedColor = OliveGreen)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Секція 2: Радіус пошуку
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Радіус пошуку",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = CharcoalDark
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FEED_SEARCH_RADII_KM.forEach { radius ->
-                                    val selected = draftRadiusKm == radius
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (selected) OliveGreen else Color.White,
-                                        border = BorderStroke(1.dp, if (selected) OliveGreen else BorderSand),
-                                        modifier = Modifier
-                                            .height(34.dp)
-                                            .clip(CircleShape)
-                                            .clickable { draftRadiusKm = radius }
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier.padding(horizontal = 14.dp)
-                                        ) {
-                                            Text(
-                                                text = if (radius == null) "Будь-яка відстань" else "$radius км",
-                                                fontFamily = Montserrat,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                fontSize = 12.sp,
-                                                color = if (selected) Color.White else CharcoalDark
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Секція 3: Категорії
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Категорія",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = CharcoalDark
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                val allCatSelected = draftCategory == null
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (allCatSelected) OliveGreen else Color.White,
-                                    border = BorderStroke(1.dp, if (allCatSelected) OliveGreen else BorderSand),
-                                    modifier = Modifier
-                                        .height(34.dp)
-                                        .clip(CircleShape)
-                                        .clickable { draftCategory = null }
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.padding(horizontal = 14.dp)
-                                    ) {
-                                        Text(
-                                            text = "Усі категорії",
-                                            fontFamily = Montserrat,
-                                            fontWeight = if (allCatSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 12.sp,
-                                            color = if (allCatSelected) Color.White else CharcoalDark
-                                        )
-                                    }
-                                }
-
-                                state.categories.forEach { category ->
-                                    val isSelected = draftCategory == category.name
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (isSelected) OliveGreen else Color.White,
-                                        border = BorderStroke(1.dp, if (isSelected) OliveGreen else BorderSand),
-                                        modifier = Modifier
-                                            .height(34.dp)
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                draftCategory = if (isSelected) null else category.name
-                                            }
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier.padding(horizontal = 14.dp)
-                                        ) {
-                                            Text(
-                                                text = CategoryLocalization.localize(category.name, category.id),
-                                                fontFamily = Montserrat,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                fontSize = 12.sp,
-                                                color = if (isSelected) Color.White else CharcoalDark
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
-
-                    // Нижні кнопки дії: "Скинути" та "Застосувати"
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                draftCategory = null
-                                draftRadiusKm = null
-                                draftOnlyMy = false
-                                viewModel.resetDrawerFilters()
-                                isFilterDrawerOpen = false
-                            },
-                            shape = CircleShape,
-                            border = BorderStroke(1.dp, BorderSand),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                        ) {
-                            Text(
-                                text = "Скинути",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = CharcoalDark
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                if (draftRadiusKm != null && (state.userLat == null || state.userLng == null)) {
-                                    pendingFilterApplyAfterPermission = true
-                                    locationPermissionLauncher.launch(
-                                        arrayOf(
-                                            Manifest.permission.ACCESS_FINE_LOCATION,
-                                            Manifest.permission.ACCESS_COARSE_LOCATION
-                                        )
-                                    )
-                                } else {
-                                    viewModel.applyDrawerFilters(
-                                        context = context,
-                                        category = draftCategory,
-                                        radiusKm = draftRadiusKm,
-                                        onlyMy = draftOnlyMy
-                                    )
-                                    isFilterDrawerOpen = false
-                                }
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
-                            modifier = Modifier
-                                .weight(1.2f)
-                                .height(44.dp)
-                        ) {
-                            Text(
-                                text = "Застосувати",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = Color.White
+                        FEED_SEARCH_RADII_KM.forEach { radius ->
+                            FilterPillChip(
+                                text = if (radius == null) "Будь-яка відстань" else "$radius км",
+                                selected = draftRadiusKm == radius,
+                                onClick = { draftRadiusKm = radius }
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun FeedTypeTab(
-    label: String,
-    isSelected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = if (isSelected) OliveGreen else Color.Transparent,
-        shadowElevation = if (isSelected) 2.dp else 0.dp,
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onClick() }
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 6.dp)
-        ) {
-            Text(
-                text = label,
-                fontFamily = Montserrat,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                color = if (isSelected) Color.White else SegmentedInactiveText,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        )
     }
 }
 
@@ -1004,13 +525,9 @@ fun AnnouncementCard(
             String.format(Locale.US, "%.4f,%.4f", item.latitude, item.longitude)
         } else null
     }
-    var placeName by remember(coordKey) {
-        mutableStateOf(coordKey?.let { cardLocationCache[it] })
-    }
+    var placeName by remember(coordKey) { mutableStateOf(coordKey?.let { cardLocationCache[it] }) }
     var authorRating by remember(item.authorId, item.authorRating) {
-        mutableDoubleStateOf(
-            item.authorId?.let { ProfileRepository.getCachedRating(it) } ?: item.authorRating
-        )
+        mutableDoubleStateOf(item.authorId?.let { ProfileRepository.getCachedRating(it) } ?: item.authorRating)
     }
 
     LaunchedEffect(item.authorId) {
@@ -1074,12 +591,8 @@ fun AnnouncementCard(
     if (showConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmDialog = false },
-            title = {
-                Text("Закрити оголошення?", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
-            },
-            text = {
-                Text("Оголошення отримає статус «Закрито» та зникне з активного пошуку.", fontFamily = Montserrat)
-            },
+            title = { Text("Закрити оголошення?", fontFamily = Montserrat, fontWeight = FontWeight.Bold) },
+            text = { Text("Оголошення отримає статус «Закрито» та зникне з активного пошуку.", fontFamily = Montserrat) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -1101,21 +614,8 @@ fun AnnouncementCard(
         )
     }
 
-    val authorInitials = remember(item.authorName) {
-        val parts = item.authorName.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
-        when {
-            parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
-            parts.size == 1 -> parts[0].take(2).uppercase(Locale.getDefault())
-            else -> "?"
-        }
-    }
-
-    val authorFullAvatarUrl = remember(item.authorAvatarUrl) {
-        val raw = item.authorAvatarUrl?.trim()
-        if (!raw.isNullOrBlank() && !raw.contains("default")) {
-            if (raw.startsWith("http")) raw else "http://10.0.2.2:3000$raw"
-        } else null
-    }
+    val authorInitials = remember(item.authorName) { userInitials(item.authorName) }
+    val authorFullAvatarUrl = remember(item.authorAvatarUrl) { resolveFullAvatarUrl(item.authorAvatarUrl) }
 
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -1188,10 +688,7 @@ fun AnnouncementCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (isMyAnnouncement) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFEEF2E0)
-                        ) {
+                        Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFEEF2E0)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1213,10 +710,7 @@ fun AnnouncementCard(
                             }
                         }
                     } else if (item.isUrgent && !isOffer) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = RadarOrange.copy(alpha = 0.15f)
-                        ) {
+                        Surface(shape = RoundedCornerShape(8.dp), color = RadarOrange.copy(alpha = 0.15f)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1261,43 +755,22 @@ fun AnnouncementCard(
             )
 
             if (item.createdDateFormatted != null || item.expiryDateFormatted != null) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = DateStripBg,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Surface(shape = RoundedCornerShape(10.dp), color = DateStripBg, modifier = Modifier.fillMaxWidth()) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         item.createdDateFormatted?.let { created ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Event,
-                                    contentDescription = null,
-                                    tint = DeepSage,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                                Icon(imageVector = Icons.Default.Event, contentDescription = null, tint = DeepSage, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Створено: $created",
-                                    fontFamily = Montserrat,
-                                    fontSize = 11.sp,
-                                    color = DeepSage
-                                )
+                                Text(text = "Створено: $created", fontFamily = Montserrat, fontSize = 11.sp, color = DeepSage)
                             }
                         }
                         item.expiryDateFormatted?.let { expiry ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.AccessTime,
-                                    contentDescription = null,
-                                    tint = RadarOrange,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                                Icon(imageVector = Icons.Default.AccessTime, contentDescription = null, tint = RadarOrange, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "Діє до: $expiry",
@@ -1319,9 +792,7 @@ fun AnnouncementCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp)
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.LocationOn,
@@ -1350,55 +821,15 @@ fun AnnouncementCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .then(
-                            if (item.authorId != null) {
-                                Modifier.clickable { onAuthorClick(item.authorId) }
-                            } else Modifier
-                        )
+                        .then(if (item.authorId != null) Modifier.clickable { onAuthorClick(item.authorId) } else Modifier)
                         .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
-                    if (authorFullAvatarUrl != null) {
-                        SubcomposeAsyncImage(
-                            model = authorFullAvatarUrl,
-                            contentDescription = "Аватар ${item.authorName}",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape),
-                            error = {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color(0xFFD5E0B5)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = authorInitials,
-                                        fontFamily = Montserrat,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = OliveGreen
-                                    )
-                                }
-                            }
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFD5E0B5)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = authorInitials,
-                                fontFamily = Montserrat,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = OliveGreen
-                            )
-                        }
-                    }
+                    UserAvatarBadge(
+                        avatarUrl = authorFullAvatarUrl,
+                        fallbackLetter = authorInitials,
+                        size = 22.dp,
+                        fontSize = 9.sp
+                    )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = item.authorName,
@@ -1409,12 +840,7 @@ fun AnnouncementCard(
                     )
                     if (isOffer) {
                         Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = RadarOrange,
-                            modifier = Modifier.size(14.dp)
-                        )
+                        Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = RadarOrange, modifier = Modifier.size(14.dp))
                         Text(
                             text = String.format(Locale.US, "%.1f", authorRating),
                             fontFamily = Montserrat,
@@ -1433,19 +859,12 @@ fun AnnouncementCard(
             ) {
                 if (isClosed) {
                     OutlinedButton(
-                        onClick = { },
+                        onClick = {},
                         enabled = false,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
+                        modifier = Modifier.weight(1f).height(40.dp)
                     ) {
-                        Text(
-                            text = "Оголошення завершено",
-                            fontFamily = Montserrat,
-                            fontSize = 13.sp,
-                            color = DeepSage
-                        )
+                        Text(text = "Оголошення завершено", fontFamily = Montserrat, fontSize = 13.sp, color = DeepSage)
                     }
                 } else if (isMyAnnouncement) {
                     OutlinedButton(
@@ -1456,21 +875,14 @@ fun AnnouncementCard(
                         contentPadding = PaddingValues(0.dp),
                         modifier = Modifier.size(40.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Редагувати",
-                            tint = OliveGreen,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Icon(imageVector = Icons.Default.Edit, contentDescription = "Редагувати", tint = OliveGreen, modifier = Modifier.size(18.dp))
                     }
                     OutlinedButton(
                         onClick = { showConfirmDialog = true },
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
+                        modifier = Modifier.weight(1f).height(40.dp)
                     ) {
                         Text(
                             text = "Позначити як виконане",
@@ -1483,13 +895,9 @@ fun AnnouncementCard(
                 } else {
                     Button(
                         onClick = { onCardClick() },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isOffer) DeepSage else OliveGreen
-                        ),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (isOffer) DeepSage else OliveGreen),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
+                        modifier = Modifier.weight(1f).height(40.dp)
                     ) {
                         Text(
                             text = if (isOffer) "Зв'язатися з волонтером" else "Допомогти",
@@ -1516,12 +924,7 @@ fun AnnouncementCard(
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.size(40.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Поділитися",
-                        tint = DeepSage,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Icon(imageVector = Icons.Default.Share, contentDescription = "Поділитися", tint = DeepSage, modifier = Modifier.size(18.dp))
                 }
             }
         }

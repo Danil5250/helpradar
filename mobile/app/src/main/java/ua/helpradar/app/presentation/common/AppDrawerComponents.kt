@@ -29,7 +29,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -40,6 +42,13 @@ import ua.helpradar.app.ui.theme.DesertSand
 import ua.helpradar.app.ui.theme.Montserrat
 import ua.helpradar.app.ui.theme.OliveGreen
 import kotlin.math.roundToInt
+
+fun resolveFullAvatarUrl(rawUrl: String?): String? {
+    val raw = rawUrl?.trim()
+    return if (!raw.isNullOrBlank() && !raw.contains("default")) {
+        if (raw.startsWith("http")) raw else "http://10.0.2.2:3000$raw"
+    } else null
+}
 
 @Composable
 fun AppNavigationDrawer(
@@ -225,15 +234,17 @@ fun AppNavigationDrawer(
 fun UserAvatarBadge(
     avatarUrl: String?,
     fallbackLetter: String,
-    onClick: () -> Unit
+    size: Dp = 36.dp,
+    fontSize: TextUnit = 13.sp,
+    onClick: (() -> Unit)? = null
 ) {
     var isLoaded by remember(avatarUrl) { mutableStateOf(false) }
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(size)
             .clip(CircleShape)
             .background(Color(0xFFD5E0B5))
-            .clickable(onClick = onClick),
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
         contentAlignment = Alignment.Center
     ) {
         if (!isLoaded) {
@@ -242,7 +253,7 @@ fun UserAvatarBadge(
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 color = OliveGreen,
-                fontSize = 13.sp
+                fontSize = fontSize
             )
         }
         if (avatarUrl != null) {

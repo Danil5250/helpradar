@@ -3,33 +3,21 @@ package ua.helpradar.app.presentation.gatherings
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,9 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,16 +36,19 @@ import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.presentation.common.AppNavigationDrawer
+import ua.helpradar.app.presentation.common.FilterAndSortBar
+import ua.helpradar.app.presentation.common.RightFilterDrawer
+import ua.helpradar.app.presentation.common.SegmentedTabItem
 import ua.helpradar.app.presentation.common.UserAvatarBadge
+import ua.helpradar.app.presentation.common.resolveFullAvatarUrl
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import java.util.Locale
-import kotlin.math.roundToInt
 
 private val SegmentedTrackBg = Color(0xFFEDF1EB)
 private val SegmentedInactiveText = Color(0xFF849084)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GatheringsScreen(
     onNavigateToFeed: () -> Unit = {},
@@ -85,26 +74,13 @@ fun GatheringsScreen(
     OnResumeEffect { viewModel.loadGatherings(reset = true) }
 
     var isDrawerOpen by remember { mutableStateOf(false) }
-
-    // Праве бокове меню фільтрів (Мої збори, Категорія)
     var isFilterDrawerOpen by remember { mutableStateOf(false) }
-    val filterDrawerProgress by animateFloatAsState(
-        targetValue = if (isFilterDrawerOpen) 1f else 0f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "gatherings_filter_drawer_progress"
-    )
     var draftCategory by remember { mutableStateOf<String?>(null) }
     var draftOnlyMine by remember { mutableStateOf(false) }
-
-    // Стан меню сортування
     var selectedSort by remember { mutableStateOf(viewModel.getSelectedSort()) }
-    var isSortMenuExpanded by remember { mutableStateOf(false) }
 
     val activeFiltersCount = remember(state.selectedCategory, state.onlyMine) {
-        listOfNotNull(
-            state.selectedCategory,
-            if (state.onlyMine) true else null
-        ).size
+        listOfNotNull(state.selectedCategory, if (state.onlyMine) true else null).size
     }
 
     BackHandler(enabled = isDrawerOpen || isFilterDrawerOpen) {
@@ -113,22 +89,13 @@ fun GatheringsScreen(
     }
 
     val avatarLetters = remember(state.userName) { userInitials(state.userName) }
-
-    val fullAvatarUrl = remember(state.userAvatarUrl) {
-        val raw = state.userAvatarUrl?.trim()
-        if (!raw.isNullOrBlank() && !raw.contains("default")) {
-            if (raw.startsWith("http")) raw else "http://10.0.2.2:3000$raw"
-        } else null
-    }
+    val fullAvatarUrl = remember(state.userAvatarUrl) { resolveFullAvatarUrl(state.userAvatarUrl) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = DesertSand,
             topBar = {
-                Surface(
-                    color = DesertSand,
-                    shadowElevation = 0.dp
-                ) {
+                Surface(color = DesertSand, shadowElevation = 0.dp) {
                     Column {
                         Row(
                             modifier = Modifier
@@ -196,15 +163,10 @@ fun GatheringsScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                // 1. Пошук
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = viewModel::onSearchQueryChange,
-                    textStyle = TextStyle(
-                        fontFamily = Montserrat,
-                        fontSize = 14.sp,
-                        color = CharcoalDark
-                    ),
+                    textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                     placeholder = {
                         Text(
                             text = "Пошук зборів або категорій...",
@@ -214,11 +176,7 @@ fun GatheringsScreen(
                         )
                     },
                     leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = SegmentedInactiveText
-                        )
+                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = SegmentedInactiveText)
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -233,7 +191,6 @@ fun GatheringsScreen(
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 )
 
-                // 2. Перемикач "Усі / Термінові / Завершені" на всю ширину екрана
                 Surface(
                     shape = RoundedCornerShape(11.dp),
                     color = SegmentedTrackBg,
@@ -249,180 +206,44 @@ fun GatheringsScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GatheringTypeTab(
+                        SegmentedTabItem(
                             label = "Усі",
                             isSelected = state.selectedStatusFilter == null,
                             modifier = Modifier.weight(1f),
-                            onClick = {
-                                viewModel.selectTab(state.onlyMine, null)
-                            }
+                            onClick = { viewModel.selectTab(state.onlyMine, null) }
                         )
-                        GatheringTypeTab(
+                        SegmentedTabItem(
                             label = "Термінові",
                             isSelected = state.selectedStatusFilter == GatheringStatus.URGENT,
                             modifier = Modifier.weight(1f),
-                            onClick = {
-                                viewModel.selectTab(state.onlyMine, GatheringStatus.URGENT)
-                            }
+                            onClick = { viewModel.selectTab(state.onlyMine, GatheringStatus.URGENT) }
                         )
-                        GatheringTypeTab(
+                        SegmentedTabItem(
                             label = "Завершені",
                             isSelected = state.selectedStatusFilter == GatheringStatus.COMPLETED,
                             modifier = Modifier.weight(1f),
-                            onClick = {
-                                viewModel.selectTab(state.onlyMine, GatheringStatus.COMPLETED)
-                            }
+                            onClick = { viewModel.selectTab(state.onlyMine, GatheringStatus.COMPLETED) }
                         )
                     }
                 }
 
-                // 3. Дві кнопки на всю ширину: "Фільтри" та "Сортування"
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val hasActiveFilters = activeFiltersCount > 0
-                    Surface(
-                        shape = RoundedCornerShape(11.dp),
-                        color = if (hasActiveFilters) Color(0xFFEEF2E0) else Color.White,
-                        border = BorderStroke(1.dp, if (hasActiveFilters) OliveGreen else BorderSand),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(42.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .clickable {
-                                draftCategory = state.selectedCategory
-                                draftOnlyMine = state.onlyMine
-                                isFilterDrawerOpen = true
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = null,
-                                tint = if (hasActiveFilters) OliveGreen else CharcoalDark,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Фільтри",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = if (hasActiveFilters) OliveGreen else CharcoalDark
-                            )
-                            if (hasActiveFilters) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Surface(
-                                    shape = CircleShape,
-                                    color = OliveGreen
-                                ) {
-                                    Text(
-                                        text = activeFiltersCount.toString(),
-                                        fontFamily = Montserrat,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                    )
-                                }
-                            }
-                        }
+                FilterAndSortBar(
+                    activeFiltersCount = activeFiltersCount,
+                    onOpenFilters = {
+                        draftCategory = state.selectedCategory
+                        draftOnlyMine = state.onlyMine
+                        isFilterDrawerOpen = true
+                    },
+                    sortOptions = GatheringSortOption.entries,
+                    selectedSort = selectedSort,
+                    isNonDefaultSort = selectedSort != GatheringSortOption.NEWEST,
+                    sortLabelProvider = { it.label },
+                    onSortSelected = { option ->
+                        selectedSort = option
+                        viewModel.onSortSelect(option)
                     }
+                )
 
-                    Box(modifier = Modifier.weight(1f)) {
-                        val isNonDefaultSort = selectedSort != GatheringSortOption.NEWEST
-                        Surface(
-                            shape = RoundedCornerShape(11.dp),
-                            color = if (isNonDefaultSort) Color(0xFFEEF2E0) else Color.White,
-                            border = BorderStroke(1.dp, if (isNonDefaultSort) OliveGreen else BorderSand),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(42.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .clickable { isSortMenuExpanded = true }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = null,
-                                    tint = if (isNonDefaultSort) OliveGreen else CharcoalDark,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (isNonDefaultSort) selectedSort.label else "Сортування",
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                    color = if (isNonDefaultSort) OliveGreen else CharcoalDark,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Spacer(modifier = Modifier.width(2.dp))
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = if (isNonDefaultSort) OliveGreen else DeepSage,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        DropdownMenu(
-                            expanded = isSortMenuExpanded,
-                            onDismissRequest = { isSortMenuExpanded = false }
-                        ) {
-                            GatheringSortOption.entries.forEach { option ->
-                                val selected = selectedSort == option
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = option.label,
-                                            fontFamily = Montserrat,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 13.sp,
-                                            color = if (selected) OliveGreen else CharcoalDark
-                                        )
-                                    },
-                                    trailingIcon = if (selected) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = OliveGreen,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    } else null,
-                                    onClick = {
-                                        isSortMenuExpanded = false
-                                        selectedSort = option
-                                        viewModel.onSortSelect(option)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Підсумковий банер при перегляді "Мої збори"
                 if (state.onlyMine && state.myGatherings.isNotEmpty()) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -432,19 +253,12 @@ fun GatheringsScreen(
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text(
-                                    text = "Зібрано разом",
-                                    fontFamily = Montserrat,
-                                    fontSize = 12.sp,
-                                    color = Color(0xFFC7DDB5)
-                                )
+                                Text(text = "Зібрано разом", fontFamily = Montserrat, fontSize = 12.sp, color = Color(0xFFC7DDB5))
                                 Text(
                                     text = "${formatGatheringAmount(state.totalCollectedAmount)} ₴",
                                     fontFamily = KharkivTone,
@@ -464,23 +278,15 @@ fun GatheringsScreen(
                     }
                 }
 
-                // 4. Список зборів
                 when {
                     state.isLoading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = OliveGreen)
                         }
                     }
                     state.errorMessage != null -> {
                         Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
+                            modifier = Modifier.fillMaxSize().padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -501,12 +307,7 @@ fun GatheringsScreen(
                         }
                     }
                     state.gatherings.isEmpty() -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                             Text(
                                 text = if (state.onlyMine) "У вас немає власних зборів" else "Зборів за вибраними критеріями не знайдено",
                                 fontFamily = Montserrat,
@@ -559,7 +360,6 @@ fun GatheringsScreen(
             }
         }
 
-        // Ліве навігаційне меню
         AppNavigationDrawer(
             isOpen = isDrawerOpen,
             selectedItem = "Gatherings",
@@ -575,301 +375,29 @@ fun GatheringsScreen(
             onSignOutClick = onSignOutClick
         )
 
-        // Праве бокове меню фільтрів (Мої збори, Категорії)
-        if (filterDrawerProgress > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f * filterDrawerProgress))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        isFilterDrawerOpen = false
-                    }
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(315.dp)
-                    .fillMaxHeight()
-                    .offset {
-                        val drawerWidthPx = 315.dp.toPx()
-                        IntOffset(
-                            x = (drawerWidthPx * (1f - filterDrawerProgress)).roundToInt(),
-                            y = 0
-                        )
-                    }
-                    .clip(RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp))
-                    .background(DesertSand)
-                    .border(
-                        width = 1.dp,
-                        color = BorderSand,
-                        shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp)
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { }
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = null,
-                                tint = OliveGreen,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = "Фільтри",
-                                fontFamily = KharkivTone,
-                                fontSize = 19.sp,
-                                color = CharcoalDark
-                            )
-                        }
-                        IconButton(onClick = { isFilterDrawerOpen = false }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Закрити фільтри",
-                                tint = CharcoalDark
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        // Секція 1: Мої збори
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Авторство",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = CharcoalDark
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (draftOnlyMine) Color(0xFFEEF2E0) else Color.White,
-                                border = BorderStroke(1.dp, if (draftOnlyMine) OliveGreen else BorderSand),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { draftOnlyMine = !draftOnlyMine }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Person,
-                                            contentDescription = null,
-                                            tint = if (draftOnlyMine) OliveGreen else DeepSage,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Text(
-                                            text = "Мої збори",
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 13.sp,
-                                            color = CharcoalDark
-                                        )
-                                    }
-                                    Checkbox(
-                                        checked = draftOnlyMine,
-                                        onCheckedChange = { draftOnlyMine = it },
-                                        colors = CheckboxDefaults.colors(checkedColor = OliveGreen)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Секція 2: Категорія
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Категорія",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = CharcoalDark
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                val allCatSelected = draftCategory == null
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (allCatSelected) OliveGreen else Color.White,
-                                    border = BorderStroke(1.dp, if (allCatSelected) OliveGreen else BorderSand),
-                                    modifier = Modifier
-                                        .height(34.dp)
-                                        .clip(CircleShape)
-                                        .clickable { draftCategory = null }
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.padding(horizontal = 14.dp)
-                                    ) {
-                                        Text(
-                                            text = "Усі категорії",
-                                            fontFamily = Montserrat,
-                                            fontWeight = if (allCatSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 12.sp,
-                                            color = if (allCatSelected) Color.White else CharcoalDark
-                                        )
-                                    }
-                                }
-
-                                state.categories.forEach { category ->
-                                    val isSelected = draftCategory == category.name
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (isSelected) OliveGreen else Color.White,
-                                        border = BorderStroke(1.dp, if (isSelected) OliveGreen else BorderSand),
-                                        modifier = Modifier
-                                            .height(34.dp)
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                draftCategory = if (isSelected) null else category.name
-                                            }
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier.padding(horizontal = 14.dp)
-                                        ) {
-                                            Text(
-                                                text = CategoryLocalization.localize(category.name, category.id),
-                                                fontFamily = Montserrat,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                fontSize = 12.sp,
-                                                color = if (isSelected) Color.White else CharcoalDark
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = BorderSand.copy(alpha = 0.6f), thickness = 1.dp)
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                draftCategory = null
-                                draftOnlyMine = false
-                                viewModel.resetDrawerFilters()
-                                isFilterDrawerOpen = false
-                            },
-                            shape = CircleShape,
-                            border = BorderStroke(1.dp, BorderSand),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                        ) {
-                            Text(
-                                text = "Скинути",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = CharcoalDark
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                viewModel.applyDrawerFilters(
-                                    category = draftCategory,
-                                    onlyMine = draftOnlyMine
-                                )
-                                isFilterDrawerOpen = false
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
-                            modifier = Modifier
-                                .weight(1.2f)
-                                .height(44.dp)
-                        ) {
-                            Text(
-                                text = "Застосувати",
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = Color.White
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GatheringTypeTab(
-    label: String,
-    isSelected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = if (isSelected) OliveGreen else Color.Transparent,
-        shadowElevation = if (isSelected) 2.dp else 0.dp,
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onClick() }
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 6.dp)
-        ) {
-            Text(
-                text = label,
-                fontFamily = Montserrat,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                color = if (isSelected) Color.White else SegmentedInactiveText,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        RightFilterDrawer(
+            isOpen = isFilterDrawerOpen,
+            ownItemsLabel = "Мої збори",
+            onlyMine = draftOnlyMine,
+            onOnlyMineChange = { draftOnlyMine = it },
+            categories = state.categories,
+            selectedCategory = draftCategory,
+            onCategoryChange = { draftCategory = it },
+            onReset = {
+                draftCategory = null
+                draftOnlyMine = false
+                viewModel.resetDrawerFilters()
+                isFilterDrawerOpen = false
+            },
+            onApply = {
+                viewModel.applyDrawerFilters(
+                    category = draftCategory,
+                    onlyMine = draftOnlyMine
+                )
+                isFilterDrawerOpen = false
+            },
+            onDismiss = { isFilterDrawerOpen = false }
+        )
     }
 }
 
@@ -898,7 +426,6 @@ fun GatheringCardItem(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // Author Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -908,21 +435,12 @@ fun GatheringCardItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFC4D5B9)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = item.authorInitials,
-                            fontFamily = Montserrat,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = OliveGreen
-                        )
-                    }
+                    UserAvatarBadge(
+                        avatarUrl = resolveFullAvatarUrl(item.authorAvatarUrl),
+                        fallbackLetter = item.authorInitials,
+                        size = 38.dp,
+                        fontSize = 13.sp
+                    )
 
                     Column {
                         Text(
@@ -950,12 +468,7 @@ fun GatheringCardItem(
                                     modifier = Modifier.size(12.dp)
                                 )
                             } else {
-                                Text(
-                                    text = "Користувач",
-                                    fontFamily = Montserrat,
-                                    fontSize = 11.sp,
-                                    color = DeepSage
-                                )
+                                Text(text = "Користувач", fontFamily = Montserrat, fontSize = 11.sp, color = DeepSage)
                             }
                         }
                     }
@@ -966,7 +479,6 @@ fun GatheringCardItem(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Title
             Text(
                 text = item.title,
                 fontFamily = KharkivTone,
@@ -979,7 +491,6 @@ fun GatheringCardItem(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Description
             Text(
                 text = item.description,
                 fontFamily = Montserrat,
@@ -991,11 +502,7 @@ fun GatheringCardItem(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Category Badge
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFECEFE6)
-            ) {
+            Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFECEFE6)) {
                 Text(
                     text = CategoryLocalization.localize(item.category),
                     fontFamily = Montserrat,
@@ -1012,7 +519,6 @@ fun GatheringCardItem(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Monobank Jar Link
             Row(
                 modifier = Modifier.clickable {
                     val url = if (item.jarUrl.startsWith("http")) item.jarUrl else "https://${item.jarUrl}"
@@ -1029,7 +535,6 @@ fun GatheringCardItem(
                 )
             }
 
-            // Кнопки дій (без кнопки "Детальніше" — деталі відкриваються по кліку на картку)
             if (showSupportBtn || showCloseBtn) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(
@@ -1041,9 +546,7 @@ fun GatheringCardItem(
                             onClick = onSupportClick,
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
+                            modifier = Modifier.weight(1f).height(42.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Favorite,
@@ -1068,9 +571,7 @@ fun GatheringCardItem(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
+                            modifier = Modifier.weight(1f).height(42.dp)
                         ) {
                             Text(
                                 text = "Закрити збір",
