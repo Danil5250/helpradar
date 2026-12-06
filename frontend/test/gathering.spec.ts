@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, jarLabel, progressPercent } from '../utils/gathering';
+import { formatMoney, fundedPercent, jarLabel, progressPercent, progressState } from '../utils/gathering';
 import { normalizeJarUrl, validateGathering, type GatheringFormValues } from '../utils/validation';
 
 const form: GatheringFormValues = {
@@ -59,5 +59,16 @@ describe('gatherings', () => {
     expect(progressPercent(44999, 45000)).toBe(99);
     expect(progressPercent(90000, 45000)).toBe(100);
     expect(progressPercent(0, 0)).toBe(0);
+  });
+
+  it('colours the bar by progress, not by urgency, and keeps the real share past the goal', () => {
+    expect(fundedPercent(1750, 1000)).toBe(175);
+    expect(fundedPercent(999, 1000)).toBe(99);
+    expect(fundedPercent(10, 0)).toBe(0);
+    expect(progressState(999, 1000, 'Active')).toBe('collecting');
+    expect(progressState(1000, 1000, 'Active')).toBe('reached');
+    expect(progressState(1750, 1000, 'Active')).toBe('reached');
+    expect(progressState(90000, 119936, 'Closed')).toBe('closed');
+    expect(progressState(1750, 1000, 'Closed')).toBe('closed');
   });
 });

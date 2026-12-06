@@ -38,16 +38,9 @@
       </template>
     </template>
     <template v-else>
-      <NuxtLink
-        v-if="gathering.cardPaymentsEnabled && !detailed"
-        :to="`/gatherings/${gathering.id}#donate`"
-        :class="[buttonClass, 'border-radar bg-radar font-bold text-charcoal']"
-        data-test="gathering-support"
-        ><AppIcon name="wallet" class="h-5 w-5" />{{ t('gathering.support') }}</NuxtLink
-      >
-      <!-- with card payments on, the details page donates through the form above, so there is no jar button -->
+      <!-- with card payments on, donations go through the form on the details page ("More details" on the card), so there is no extra button -->
       <a
-        v-else-if="gathering.status === 'Active' && !gathering.cardPaymentsEnabled"
+        v-if="gathering.status === 'Active' && !gathering.cardPaymentsEnabled"
         :href="gathering.jarUrl"
         target="_blank"
         rel="noopener noreferrer"
