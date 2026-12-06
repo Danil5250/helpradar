@@ -142,7 +142,7 @@ fun AppNavHost(
             )
         }
 
-        composable(Screen.Gatherings.route) {
+        composable(Screen.Gatherings.route) { backStackEntry ->
             val gatheringsVm: GatheringsViewModel = viewModel()
             GatheringsScreen(
                 onNavigateToFeed = { navController.navigate(Screen.Feed.route) },
@@ -163,6 +163,7 @@ fun AppNavHost(
                 onGatheringClick = { id ->
                     navController.navigate(Screen.GatheringDetails.createRoute(id))
                 },
+                lifecycleOwner = backStackEntry,
                 viewModel = gatheringsVm
             )
         }
