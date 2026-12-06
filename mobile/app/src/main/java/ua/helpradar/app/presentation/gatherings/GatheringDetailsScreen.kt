@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,7 +52,21 @@ fun GatheringDetailsScreen(
         viewModel.load(gatheringId)
     }
 
-    OnResumeEffect { viewModel.load(gatheringId) }
+    OnResumeEffect {
+        if (state.pendingInvoiceId != null) viewModel.checkPendingPayment(gatheringId)
+        else viewModel.load(gatheringId)
+    }
+
+    LaunchedEffect(state.pendingPaymentUrl) {
+        val url = state.pendingPaymentUrl ?: return@LaunchedEffect
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: Exception) {
+            viewModel.onPaymentLaunchError(e.localizedMessage ?: "Не вдалося відкрити сторінку оплати")
+        } finally {
+            viewModel.consumePendingPaymentUrl()
+        }
+    }
 
     Scaffold(
         containerColor = DesertSand,
@@ -215,15 +231,142 @@ fun GatheringDetailsScreen(
                             }
                         }
 
+                        if ((gathering.cardPaymentsEnabled && !gathering.isMine &&
+                                gathering.status != GatheringStatus.COMPLETED) ||
+                            state.paymentStatus != null
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, BorderSand),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    state.paymentStatus?.let { status ->
+                                        val (message, canRetry) = when (status) {
+                                            "checking" -> "Перевіряємо платіж…" to false
+                                            "created", "processing", "hold" ->
+                                                "Очікуємо підтвердження платежу." to true
+                                            "success" -> "Дякуємо! Ваш внесок зараховано до збору." to false
+                                            "failure", "expired" ->
+                                                "Оплату не завершено. Ви можете зробити новий внесок." to false
+                                            "reversed" ->
+                                                "Платіж повернено, тому він більше не враховується у зборі." to false
+                                            else -> "Не вдалося перевірити платіж. Перевірте його статус ще раз перед наступним внеском." to true
+                                        }
+                                        Text(
+                                            text = message,
+                                            fontFamily = Montserrat,
+                                            color = if (status == "success") OliveGreen else CharcoalDark,
+                                            fontWeight = if (status == "success") {
+                                                FontWeight.SemiBold
+                                            } else {
+                                                FontWeight.Normal
+                                            }
+                                        )
+                                        if (canRetry) {
+                                            OutlinedButton(
+                                                onClick = { viewModel.checkPendingPayment(gatheringId) },
+                                                enabled = state.pendingInvoiceId != null,
+                                                shape = RoundedCornerShape(12.dp),
+                                                border = BorderStroke(1.dp, BorderSand),
+                                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                            ) {
+                                                Text("Перевірити статус платежу")
+                                            }
+                                        }
+                                    }
+
+                                    if (gathering.cardPaymentsEnabled && !gathering.isMine &&
+                                        gathering.status != GatheringStatus.COMPLETED
+                                    ) {
+                                        Text(
+                                            "Сума внеску карткою (грн)",
+                                            fontFamily = Montserrat,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = CharcoalDark
+                                        )
+                                        OutlinedTextField(
+                                            value = state.donationAmount,
+                                            onValueChange = viewModel::onDonationAmountChange,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            singleLine = true,
+                                            isError = state.donationAmountError != null,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = OliveGreen,
+                                                unfocusedBorderColor = BorderSand
+                                            )
+                                        )
+                                        state.donationAmountError?.let {
+                                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            listOf(50, 100, 200, 500).forEach { amount ->
+                                                FilterChip(
+                                                    selected = state.donationAmount == amount.toString(),
+                                                    onClick = { viewModel.onDonationAmountChange(amount.toString()) },
+                                                    label = { Text("$amount ₴") },
+                                                    modifier = Modifier.weight(1f),
+                                                    colors = FilterChipDefaults.filterChipColors(
+                                                        containerColor = Color.White,
+                                                        labelColor = CharcoalDark,
+                                                        selectedContainerColor = Color(0xFFEEF2E0),
+                                                        selectedLabelColor = OliveGreen
+                                                    ),
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        if (state.donationAmount == amount.toString()) OliveGreen else BorderSand
+                                                    )
+                                                )
+                                            }
+                                        }
+                                        state.paymentError?.let {
+                                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                        }
+                                        Button(
+                                            onClick = { viewModel.submitCardDonation(gatheringId) },
+                                            enabled = !state.isStartingPayment &&
+                                                (state.pendingInvoiceId == null || state.paymentStatus == "unknown"),
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
+                                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                                        ) {
+                                            if (state.isStartingPayment) {
+                                                CircularProgressIndicator(
+                                                    color = Color.White,
+                                                    strokeWidth = 2.dp,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                            }
+                                            Text(
+                                                if (state.isStartingPayment) "Відкриваємо monobank…"
+                                                else "Підтримати карткою (monobank)"
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         if (gathering.status != GatheringStatus.COMPLETED && !gathering.isMine) {
-                            Button(
+                            OutlinedButton(
                                 onClick = {
                                     val url = if (gathering.jarUrl.startsWith("http")) gathering.jarUrl
                                     else "https://${gathering.jarUrl}"
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
+                                border = BorderStroke(1.dp, BorderSand),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
                             ) {
                                 Icon(Icons.Default.Favorite, contentDescription = null)

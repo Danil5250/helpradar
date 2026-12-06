@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.repository.GatheringRepository
@@ -17,6 +19,7 @@ class GatheringDetailsViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GatheringDetailsUiState())
     val uiState: StateFlow<GatheringDetailsUiState> = _uiState.asStateFlow()
+    private var paymentPollingJob: Job? = null
 
     fun load(id: Int) {
         viewModelScope.launch {
@@ -64,6 +67,96 @@ class GatheringDetailsViewModel(
 
     fun onReportTextChange(value: String) {
         _uiState.update { it.copy(reportText = value) }
+    }
+
+    fun onDonationAmountChange(value: String) {
+        _uiState.update { it.copy(donationAmount = value, donationAmountError = null) }
+    }
+
+    fun consumePendingPaymentUrl() {
+        _uiState.update { it.copy(pendingPaymentUrl = null) }
+    }
+
+    fun onPaymentLaunchError(message: String) {
+        _uiState.update { it.copy(paymentError = message) }
+    }
+
+    fun submitCardDonation(gatheringId: Int) {
+        val amountText = _uiState.value.donationAmount
+        val amount = amountText.toIntOrNull()
+        if (amount == null || amount !in 1..999_999) {
+            _uiState.update {
+                it.copy(donationAmountError = "Введіть цілу суму від 1 до 999 999 грн.")
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isStartingPayment = true,
+                    donationAmountError = null,
+                    paymentError = null
+                )
+            }
+            when (val result = repository.createPayment(gatheringId, amount)) {
+                is Resource.Success -> _uiState.update {
+                    it.copy(
+                        isStartingPayment = false,
+                        pendingInvoiceId = result.data.invoiceId,
+                        pendingPaymentUrl = result.data.pageUrl,
+                        paymentStatus = null,
+                        paymentError = null
+                    )
+                }
+                is Resource.Error -> _uiState.update {
+                    it.copy(isStartingPayment = false, paymentError = result.message)
+                }
+            }
+        }
+    }
+
+    fun checkPendingPayment(gatheringId: Int) {
+        paymentPollingJob?.cancel()
+        val invoiceId = _uiState.value.pendingInvoiceId ?: return
+        paymentPollingJob = viewModelScope.launch {
+            _uiState.update { it.copy(paymentStatus = "checking", paymentError = null) }
+            repeat(5) { attempt ->
+                when (val result = repository.getPaymentStatus(invoiceId)) {
+                    is Resource.Success -> {
+                        val status = result.data.status
+                        when (status) {
+                            "success", "reversed", "failure", "expired" -> {
+                                _uiState.update {
+                                    it.copy(
+                                        paymentStatus = status,
+                                        pendingInvoiceId = null
+                                    )
+                                }
+                                if (status == "success" || status == "reversed") load(gatheringId)
+                                return@launch
+                            }
+                            "created", "processing", "hold" -> {
+                                _uiState.update { it.copy(paymentStatus = status) }
+                                if (attempt < 4) delay(2_000)
+                            }
+                            else -> {
+                                _uiState.update {
+                                    it.copy(paymentStatus = "unknown", pendingInvoiceId = invoiceId)
+                                }
+                                return@launch
+                            }
+                        }
+                    }
+                    is Resource.Error -> {
+                        _uiState.update {
+                            it.copy(paymentStatus = "unknown", pendingInvoiceId = invoiceId)
+                        }
+                        return@launch
+                    }
+                }
+            }
+        }
     }
 
     fun saveReport(id: Int) {

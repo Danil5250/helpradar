@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringPhoto
@@ -47,12 +51,12 @@ import java.util.Locale
 fun OnResumeEffect(onResume: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnResume by rememberUpdatedState(onResume)
+    var hasResumedOnce by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
-        var isFirstResume = true
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (isFirstResume) isFirstResume = false
+                if (!hasResumedOnce) hasResumedOnce = true
                 else currentOnResume()
             }
         }
@@ -133,7 +137,7 @@ fun GatheringProgressSection(
         ) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = "${formatGatheringAmount(item.currentAmount)} ₴ ",
+                    text = "${formatGatheringAmount(item.totalCollected)} ₴ ",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = amountFontSize,
