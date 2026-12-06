@@ -69,9 +69,13 @@ fun ChatListScreen(
     var unreadOnly by remember { mutableStateOf(false) }
     var channelToDelete by remember { mutableStateOf<Channel?>(null) }
 
-    fun reloadChannels() {
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    fun reloadChannels(showSpinner: Boolean = channels.isEmpty()) {
+        if (isRefreshing) return
         coroutineScope.launch {
-            isLoading = channels.isEmpty()
+            isRefreshing = true
+            if (showSpinner) isLoading = true
             errorMessage = null
             when (val res = repository.loadChannels(context, searchQuery, unreadOnly)) {
                 is Resource.Success -> {
@@ -79,15 +83,18 @@ fun ChatListScreen(
                     isLoading = false
                 }
                 is Resource.Error -> {
-                    errorMessage = res.message
+                    if (channels.isEmpty()) {
+                        errorMessage = res.message
+                    }
                     isLoading = false
                 }
             }
+            isRefreshing = false
         }
     }
 
     LaunchedEffect(searchQuery, unreadOnly) {
-        reloadChannels()
+        reloadChannels(showSpinner = channels.isEmpty())
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -97,7 +104,7 @@ fun ChatListScreen(
                 if (isFirstResume) {
                     isFirstResume = false
                 } else {
-                    reloadChannels()
+                    reloadChannels(showSpinner = false)
                 }
             }
         }
@@ -106,7 +113,7 @@ fun ChatListScreen(
         if (ChatClient.isInitialized) {
             eventSubscription = ChatClient.instance().subscribe { event ->
                 if (event is NewMessageEvent || event is NotificationMessageNewEvent) {
-                    reloadChannels()
+                    reloadChannels(showSpinner = false)
                 }
             }
         }
