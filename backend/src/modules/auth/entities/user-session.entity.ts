@@ -32,6 +32,10 @@ export class UserSession {
   @Column({ type: 'timestamptz', nullable: true })
   revokedAt: Date | null;
 
+  /** SRS 3.2.21.1: the administrator entered a valid second-factor code in this session. */
+  @Column({ type: 'timestamptz', nullable: true })
+  adminVerifiedAt: Date | null;
+
   @Column({ type: 'varchar', length: 64, nullable: true })
   ip: string | null;
 

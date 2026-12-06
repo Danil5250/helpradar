@@ -53,6 +53,7 @@ import { AnnouncementAction } from './enums/announcement-action.type';
 import { AnnouncementStatus } from './enums/announcement-status.enum';
 import { AnnouncementType } from './enums/announcement-type.enum';
 import { ModerationService } from './moderation.service';
+import { isBlocked } from '../users/users.service';
 
 /** Great-circle distance in km between the parameters :lat/:lng and the public point of the announcement. */
 const DISTANCE_SQL = `6371 * 2 * ASIN(LEAST(1, SQRT(
@@ -307,7 +308,9 @@ export class AnnouncementService {
       .innerJoinAndSelect('a.user', 'user')
       .leftJoinAndSelect('user.volunteer', 'volunteer')
       .where('a.status = :status', { status: AnnouncementStatus.Active })
-      .andWhere('a.expiresAt > now()');
+      .andWhere('a.expiresAt > now()')
+      // SRS 3.2.22: the active announcements of a blocked user are hidden while the block lasts
+      .andWhere('(user.blockedUntil IS NULL OR user.blockedUntil <= now())');
     if (viewer && !includeOwn)
       qb.andWhere('a.userId != :viewerId', { viewerId: viewer.id });
     if (type)
@@ -387,7 +390,11 @@ export class AnnouncementService {
 
     const isOwner = viewer?.id === entity.userId;
     const isAdmin = viewer?.role === Role.Administrator;
-    if (entity.status === AnnouncementStatus.Hidden && !isOwner && !isAdmin) {
+    if (
+      (entity.status === AnnouncementStatus.Hidden || isBlocked(entity.user)) &&
+      !isOwner &&
+      !isAdmin
+    ) {
       throw new AppException('ANNOUNCEMENT_UNAVAILABLE');
     }
     await this.ensureCurrent(entity);
@@ -1007,6 +1014,7 @@ export class AnnouncementService {
         longitude: entity.approxLongitude,
       },
       isOwner,
+      moderationNote: isOwner ? entity.moderationNote : null,
       exactLocation:
         isOwner || isConfirmedVolunteer
           ? {

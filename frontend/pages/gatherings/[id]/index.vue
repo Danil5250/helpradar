@@ -47,6 +47,18 @@
               @updated="gathering = $event"
               @deleted="navigateTo('/gatherings/mine')"
             />
+            <div v-if="!gathering.isOwner" class="mt-3 w-full max-w-sm mx-auto">
+              <ReportButton target-type="Gathering" :target-id="gathering.id" block />
+            </div>
+            <!-- SRS 3.2.21: the author learns why an administrator suspended the gathering or asks for changes -->
+            <p
+              v-if="gathering.isOwner && gathering.moderationNote"
+              class="mt-5 rounded-2xl bg-red-50 text-red-900 text-sm px-4 py-3"
+              role="status"
+              data-test="moderation-note"
+            >
+              {{ t(gathering.status === 'Hidden' ? 'report.suspended_note' : 'report.changes_note') }} {{ gathering.moderationNote }}
+            </p>
           </div>
         </aside>
       </div>

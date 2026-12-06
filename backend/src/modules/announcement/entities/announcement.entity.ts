@@ -116,6 +116,10 @@ export class Announcement {
   @Column({ type: 'boolean', default: false })
   isFlaggedForModeration: boolean;
 
+  /** Reason of the last moderation decision shown to the author (hidden, changes requested). */
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  moderationNote: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

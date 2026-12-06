@@ -31,6 +31,8 @@ export class GatheringResponseDto {
   createdAt: string;
   closedAt: string | null;
   isOwner: boolean;
+  /** Reason of an administrator's decision (hidden, changes requested); the author only. */
+  moderationNote: string | null;
 }
 
 export class GatheringPageResponseDto {

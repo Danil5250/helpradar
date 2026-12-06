@@ -50,7 +50,8 @@
 
 <script setup lang="ts">
 // Composables
-const { user, isAuthenticated, logout: doLogout } = useAuth();
+const { user, isAuthenticated, role, logout: doLogout } = useAuth();
+const adminPending = useAdminBadge();
 const { show } = useFlash();
 const { unread } = useChat();
 
@@ -64,12 +65,15 @@ const isVisible = ref(true);
 const lastScrollY = ref(0);
 
 // Computed
+const isAdmin = computed(() => role.value === 'administrator');
 const navItems = computed<{ text: string; to: string; badge?: number; nested?: boolean }[]>(() => [
   { text: t('advertisementUPPER'), to: '/main' },
   { text: t('gathering.title'), to: '/gatherings', nested: true },
-  ...(isAuthenticated.value ? [{ text: t('my_announcementsUPPER'), to: '/my-announcements' }] : []),
-  ...(isAuthenticated.value ? [{ text: t('help.my_help'), to: '/my-help' }] : []),
+  ...(isAuthenticated.value && !isAdmin.value ? [{ text: t('my_announcementsUPPER'), to: '/my-announcements' }] : []),
+  ...(isAuthenticated.value && !isAdmin.value ? [{ text: t('help.my_help'), to: '/my-help' }] : []),
   ...(isAuthenticated.value ? [{ text: t('chat.title'), to: '/chat', badge: unread.value }] : []),
+  // SRS 3.2.21: the admin panel is shown to administrators only
+  ...(isAdmin.value ? [{ text: t('admin.title'), to: '/admin', badge: adminPending.value, nested: true }] : []),
 ]);
 
 // Methods

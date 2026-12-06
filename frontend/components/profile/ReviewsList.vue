@@ -22,6 +22,9 @@
         <ProfileReviewForm v-if="editingId === review.id" :announcement-id="review.announcementId" :review="review" @saved="saved" @cancel="editingId = null" />
         <template v-else>
           <p v-if="review.description" class="mt-3 whitespace-pre-line break-words">{{ review.description }}</p>
+          <div v-if="review.author.id !== user?.id" class="mt-2">
+            <ReportButton target-type="Comment" :target-id="review.id" compact />
+          </div>
           <AppButton
             v-if="canEditReview(review, user?.id, now)"
             variant="secondary"

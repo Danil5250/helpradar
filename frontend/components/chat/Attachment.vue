@@ -34,14 +34,19 @@
         <span class="block font-bold text-sm truncate">{{ attachment.name }}</span>
         <span v-if="attachment.size" class="block text-[13px] font-mono text-[#5F6B66]">{{ formatFileSize(attachment.size, locale) }}</span>
       </span>
+      <!-- the link still works without JavaScript; the click saves the file under its own name -->
       <a
         :href="attachment.url"
         :download="attachment.name"
         target="_blank"
         rel="noopener noreferrer"
-        class="rounded-full border border-sand-dark bg-chat-surface inline-flex items-center h-[38px] px-3.5 text-sm font-bold hover:border-sage"
+        class="rounded-full border border-sand-dark bg-chat-surface inline-flex items-center gap-1.5 h-[38px] px-3.5 text-sm font-bold hover:border-sage"
+        :aria-busy="saving || undefined"
         data-test="chat-download"
-        >{{ t('chat.download') }}</a
+        @click.prevent="save"
+        ><span v-if="saving" class="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />{{
+          t('chat.download')
+        }}</a
       >
     </div>
     <audio v-if="attachment.kind === 'audio'" :src="attachment.url" controls preload="none" class="w-full mt-2" />
@@ -51,7 +56,7 @@
 <script setup lang="ts">
 // Imports
 import type { ChatAttachmentView } from '~/types/chat';
-import { formatFileSize } from '~/utils/files';
+import { downloadFile, formatFileSize } from '~/utils/files';
 
 // Props
 const props = withDefaults(defineProps<{ attachment: ChatAttachmentView; locked?: boolean }>(), { locked: false });
@@ -61,6 +66,20 @@ const emit = defineEmits<{ join: [callId: string] }>();
 
 // Utils
 const { t, locale } = useI18n();
+
+// Data
+const saving = ref(false);
+
+// Methods
+async function save() {
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    await downloadFile(props.attachment.url, props.attachment.name);
+  } finally {
+    saving.value = false;
+  }
+}
 
 // Computed
 const details = computed(() =>

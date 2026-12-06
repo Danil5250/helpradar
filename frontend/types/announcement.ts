@@ -65,6 +65,8 @@ export interface AnnouncementDetails {
   photos: Photo[];
   approxLocation: GeoPoint;
   isOwner: boolean;
+  /** Reason of an administrator's decision; the author only. */
+  moderationNote?: string | null;
   exactLocation: (GeoPoint & { address: string | null }) | null;
   canBuildRoute: boolean;
   allowedActions: AnnouncementAction[];

@@ -29,7 +29,7 @@
 
     <div class="p-4 ml-4 flex-1">
       <h3 class="font-montserratMedium text-lg mb-1 break-words">{{ a.title }}</h3>
-      <p class="text-sm text-sage mb-2">{{ t(`category.${a.category.id}`, a.category.name) }}</p>
+      <p class="text-sm text-sage mb-2">{{ categoryLabel(a.category) }}</p>
       <p class="mb-2 font-montserratMedium break-words">{{ a.excerpt }}</p>
       <p v-if="a.distanceKm !== null" class="text-sm flex items-center gap-1">
         <AppIcon name="pin" class="h-4 w-4 text-forest" />{{ formatDistance(a.distanceKm, locale) }}
@@ -55,6 +55,7 @@ const props = defineProps<{ announcement: AnnouncementListItem; showStatus?: boo
 
 // Utils
 const { t, locale } = useI18n();
+const categoryLabel = useCategoryLabel();
 
 // Constants
 const statusLook: Record<AnnouncementStatus, string> = {

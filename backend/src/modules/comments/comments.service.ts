@@ -159,7 +159,9 @@ export class CommentsService {
     const qb = this.comments
       .createQueryBuilder('c')
       .innerJoinAndSelect('c.author', 'author')
-      .where('c.volunteerId = :volunteerId', { volunteerId: volunteer.id });
+      .where('c.volunteerId = :volunteerId', { volunteerId: volunteer.id })
+      // reviews hidden by an administrator (SRS 3.2.21) are not shown
+      .andWhere('c.hiddenAt IS NULL');
     if (query.sort === CommentSort.Rating)
       qb.orderBy('c.rating', 'DESC').addOrderBy('c.dateCreated', 'DESC');
     else qb.orderBy('c.dateCreated', 'DESC');
@@ -223,16 +225,11 @@ export class CommentsService {
   }
 
   /** SRS 3.2.14.3 step 5: the average rating of the volunteer, rounded to 0.1. */
-  private async recalculateRating(
+  private recalculateRating(
     manager: EntityManager,
     volunteerId: number,
   ): Promise<void> {
-    await manager.query(
-      `UPDATE "volunteers" SET "rating" = (
-         SELECT COALESCE(ROUND(AVG("rating"), 1), 0) FROM "comments" WHERE "volunteer_id" = $1
-       ) WHERE "id" = $1`,
-      [volunteerId],
-    );
+    return recalculateVolunteerRating(manager, volunteerId);
   }
 
   private async getOne(id: number): Promise<CommentResponseDto> {
@@ -257,4 +254,21 @@ export class CommentsService {
       },
     };
   }
+}
+
+/**
+ * SRS 3.2.14.3 step 5: the average rating of the volunteer, rounded to 0.1. Reviews hidden by an
+ * administrator (SRS 3.2.21) do not count.
+ */
+export async function recalculateVolunteerRating(
+  manager: EntityManager,
+  volunteerId: number,
+): Promise<void> {
+  await manager.query(
+    `UPDATE "volunteers" SET "rating" = (
+       SELECT COALESCE(ROUND(AVG("rating"), 1), 0) FROM "comments"
+       WHERE "volunteer_id" = $1 AND "hidden_at" IS NULL
+     ) WHERE "id" = $1`,
+    [volunteerId],
+  );
 }

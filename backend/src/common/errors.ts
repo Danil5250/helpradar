@@ -229,6 +229,73 @@ export const ERR = {
     status: 403,
     message: 'You cannot open this chat.',
   },
+  // SRS 3.2.21 complaints and moderation
+  COMPLAINT_DUPLICATE: {
+    status: 409,
+    message: 'You have already reported this. Administrators will review it.',
+  },
+  COMPLAINT_TARGET_UNAVAILABLE: {
+    status: 404,
+    message: 'This object is no longer available.',
+  },
+  COMPLAINT_OWN_TARGET: {
+    status: 400,
+    message: 'You cannot report your own content.',
+  },
+  MODERATION_LOCKED: {
+    status: 409,
+    message: 'Another administrator is reviewing this item.',
+  },
+  MODERATION_ACTION_UNAVAILABLE: {
+    status: 409,
+    message: 'This decision is not available for this item. Refresh the page.',
+  },
+  // SRS 3.2.21.1 second factor of administrators
+  ADMIN_2FA_REQUIRED: {
+    status: 403,
+    message: 'Enter the code from your authenticator app.',
+  },
+  ADMIN_2FA_INVALID: {
+    status: 400,
+    message: 'The code is incorrect. Try again.',
+  },
+  ADMIN_2FA_LOCKED: {
+    status: 429,
+    message: 'Too many wrong codes. Try again in 15 minutes.',
+  },
+  ADMIN_2FA_NOT_SET_UP: {
+    status: 409,
+    message: 'Set up two-factor authentication first.',
+  },
+  // SRS 3.2.22 user management
+  ADMIN_SELF_ACTION: {
+    status: 409,
+    message: 'You cannot do this with your own account.',
+  },
+  ADMIN_LAST_ADMIN: {
+    status: 409,
+    message: 'The platform must keep at least one administrator.',
+  },
+  ADMIN_TARGET_IS_ADMIN: {
+    status: 409,
+    message:
+      'Revoke the administrator role before blocking or deleting this account.',
+  },
+  USER_NOT_ACTIVE: {
+    status: 409,
+    message: 'This action is not available for this account.',
+  },
+  // SRS 3.2.23 category management
+  CATEGORY_NOT_FOUND: { status: 404, message: 'Category not found.' },
+  CATEGORY_NAME_TAKEN: {
+    status: 409,
+    message: 'A category with this name already exists.',
+  },
+  CATEGORY_IN_USE: {
+    status: 409,
+    message:
+      'This category is used by announcements or gatherings and cannot be deleted.',
+  },
 } as const;
 
 export type ErrorCode = keyof typeof ERR;

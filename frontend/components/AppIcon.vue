@@ -122,38 +122,53 @@
       <line x1="12" y1="6" x2="12" y2="2" />
       <line x1="12" y1="22" x2="12" y2="18" />
     </template>
+    <template v-else-if="name === 'flag'">
+      <path d="M4 22V4a1 1 0 0 1 1-1h12l-2 5 2 5H5" />
+    </template>
+    <template v-else-if="name === 'users'">
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1" />
+      <path d="M16 3.5a4 4 0 0 1 0 8" />
+      <path d="M22 21v-1a6 6 0 0 0-4-5.7" />
+    </template>
+    <template v-else-if="name === 'chart'">
+      <line x1="4" y1="20" x2="20" y2="20" />
+      <rect x="6" y="11" width="3" height="6" rx="1" />
+      <rect x="11" y="6" width="3" height="11" rx="1" />
+      <rect x="16" y="13" width="3" height="4" rx="1" />
+    </template>
+    <template v-else-if="name === 'tag'">
+      <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </template>
+    <template v-else-if="name === 'history'">
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <polyline points="3 3 3 8 8 8" />
+      <polyline points="12 7 12 12 15 14" />
+    </template>
+    <template v-else-if="name === 'lock'">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </template>
+    <template v-else-if="name === 'search'">
+      <circle cx="11" cy="11" r="7" />
+      <line x1="21" y1="21" x2="16.5" y2="16.5" />
+    </template>
+    <template v-else-if="name === 'info'">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="16" x2="12" y2="11" />
+      <line x1="12" y1="8" x2="12.01" y2="8" />
+    </template>
+    <template v-else-if="name === 'pencil'">
+      <path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z" />
+    </template>
   </svg>
 </template>
 
 <script setup lang="ts">
+// Imports
+import type { IconName } from '~/types/icon';
+
 // Props
-defineProps<{
-  name:
-    | 'eye'
-    | 'eye-off'
-    | 'menu'
-    | 'close'
-    | 'pin'
-    | 'calendar'
-    | 'user'
-    | 'chevron-down'
-    | 'trash'
-    | 'plus'
-    | 'camera'
-    | 'check'
-    | 'share'
-    | 'copy'
-    | 'alert'
-    | 'clock'
-    | 'video'
-    | 'shield'
-    | 'image'
-    | 'file'
-    | 'clip'
-    | 'send'
-    | 'chat'
-    | 'wallet'
-    | 'check-circle'
-    | 'crosshair';
-}>();
+defineProps<{ name: IconName }>();
 </script>

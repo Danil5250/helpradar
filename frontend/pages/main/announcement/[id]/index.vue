@@ -17,7 +17,7 @@
 
       <div class="flex sm:flex-col xl:flex-row h-auto gap-8 mt-8">
         <div class="w-full h-auto xl:w-2/3 sm:order-2 xl:order-1">
-          <p class="text-sm text-sage mb-2">{{ t(`category.${details.category.id}`, details.category.name) }}</p>
+          <p class="text-sm text-sage mb-2">{{ categoryLabel(details.category) }}</p>
           <p class="font-montserratRegular text-lg whitespace-pre-line break-words mt-2" data-test="description">{{ details.description }}</p>
           <template v-if="photos.length > 0">
             <div class="flex justify-center my-[4vh]">
@@ -139,6 +139,15 @@
           <!-- the buttons of the panel: one centred column, all of the same width -->
           <div class="mt-6 px-6 w-full max-w-sm mx-auto flex flex-col gap-3">
             <AnnouncementShare v-if="details.status !== 'Hidden' && details.status !== 'Deleted'" :announcement="details" />
+            <!-- SRS 3.2.21: the author learns why an administrator hid the announcement or asks for changes -->
+            <p
+              v-if="details.isOwner && details.moderationNote"
+              class="rounded-2xl bg-red-50 text-red-900 text-sm px-4 py-3"
+              role="status"
+              data-test="moderation-note"
+            >
+              {{ t(details.status === 'Hidden' ? 'report.hidden_note' : 'report.changes_note') }} {{ details.moderationNote }}
+            </p>
             <AnnouncementOwnerActions
               v-if="details.isOwner && (details.allowedActions.length > 0 || details.deleteBlockedByOngoingHelp)"
               :id="details.id"
@@ -148,6 +157,7 @@
               @deleted="deleted"
               @refresh="load"
             />
+            <ReportButton v-if="!details.isOwner" target-type="Announcement" :target-id="details.id" block />
             <p v-if="details.isOwner && ['Closed', 'Resolved'].includes(details.status) && details.republishUntil" class="text-sm text-sage text-center">
               {{ t('republish_until', { date: formatDate(details.republishUntil, locale) }) }}
             </p>
@@ -178,6 +188,7 @@ const viewerOpen = ref(false);
 
 // Utils
 const { t, locale } = useI18n();
+const categoryLabel = useCategoryLabel();
 const route = useRoute();
 const errorText = useApiErrorText();
 useHead({ title: computed(() => (details.value ? `${details.value.title} - HelpRadar` : t('helmet_details'))) });

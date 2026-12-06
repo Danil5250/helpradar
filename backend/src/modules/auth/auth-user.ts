@@ -10,6 +10,8 @@ export interface AuthUser {
   role: Role;
   isConfirmedEmail: boolean;
   sessionId: string;
+  /** Administrators: the second factor was confirmed in this session (SRS 3.2.21.1). */
+  adminVerified?: boolean;
 }
 
 export interface AuthenticatedRequest extends Request {
