@@ -2,14 +2,6 @@
   <div class="flex flex-wrap justify-center gap-3">
     <template v-if="gathering.isOwner && manage">
       <template v-if="gathering.status === 'Active'">
-        <a
-          :href="gathering.jarUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          :class="[buttonClass, 'border-forest text-forest']"
-          data-test="gathering-to-jar"
-          >{{ t('gathering.to_jar') }}</a
-        >
         <button type="button" :class="[buttonClass, 'border-radar text-charcoal']" :disabled="busy" data-test="gathering-urgent" @click="toggleUrgent">
           {{ t(gathering.isUrgent ? 'gathering.remove_urgent' : 'gathering.make_urgent') }}
         </button>
@@ -53,18 +45,23 @@
         data-test="gathering-support"
         ><AppIcon name="wallet" class="h-5 w-5" />{{ t('gathering.support') }}</NuxtLink
       >
+      <!-- with card payments on, the details page donates through the form above, so there is no jar button -->
       <a
-        v-else-if="gathering.status === 'Active'"
+        v-else-if="gathering.status === 'Active' && !gathering.cardPaymentsEnabled"
         :href="gathering.jarUrl"
         target="_blank"
         rel="noopener noreferrer"
         :class="[buttonClass, 'border-radar bg-radar font-bold text-charcoal']"
         data-test="gathering-support"
-        ><AppIcon name="wallet" class="h-5 w-5" />{{ t(gathering.cardPaymentsEnabled ? 'gathering.to_jar' : 'gathering.support') }}</a
+        ><AppIcon name="wallet" class="h-5 w-5" />{{ t('gathering.support') }}</a
       >
-      <NuxtLink v-else :to="`/gatherings/${gathering.id}#report`" :class="[buttonClass, 'border-radar text-charcoal']" data-test="gathering-report">{{
-        t('gathering.view_report')
-      }}</NuxtLink>
+      <NuxtLink
+        v-else-if="gathering.status !== 'Active'"
+        :to="`/gatherings/${gathering.id}#report`"
+        :class="[buttonClass, 'border-radar text-charcoal']"
+        data-test="gathering-report"
+        >{{ t('gathering.view_report') }}</NuxtLink
+      >
       <button
         v-if="!gathering.isOwner"
         type="button"

@@ -6,7 +6,8 @@
         {{ t('gathering.check_payment') }}
       </button>
     </template>
-    <form v-if="gathering.cardPaymentsEnabled && (!returned || view === 'failed' || view === 'unknown')" class="mt-3" @submit.prevent="donate">
+    <!-- a donor may give again after a payment; the form waits only while the last payment is still being checked -->
+    <form v-if="gathering.cardPaymentsEnabled && !(returned && (view === 'checking' || view === 'pending'))" class="mt-3" @submit.prevent="donate">
       <label for="donation-amount" class="block font-montserratMedium">{{ t('gathering.donation_amount') }}</label>
       <div class="flex flex-wrap items-center gap-2 mt-2">
         <input
@@ -20,7 +21,11 @@
           :disabled="busy"
           class="w-28 border border-sage rounded-lg px-3 py-2"
         />
-        <button type="submit" :disabled="busy" class="rounded-full bg-radar px-4 py-2 font-montserratMedium text-charcoal disabled:opacity-60">
+        <button
+          type="submit"
+          :disabled="busy"
+          class="rounded-full border-2 border-radar bg-radar px-4 py-2 text-sm uppercase font-montserratMedium font-bold text-charcoal transition hover:ring-2 hover:ring-olive/40 disabled:opacity-60"
+        >
           {{ t(busy ? 'gathering.opening_checkout' : 'gathering.donate_card') }}
         </button>
       </div>

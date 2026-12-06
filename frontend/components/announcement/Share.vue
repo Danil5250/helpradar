@@ -1,7 +1,7 @@
 <template>
   <AppButton
     has-outline
-    class="inline-flex items-center justify-center gap-2"
+    class="inline-flex items-center justify-center gap-2 uppercase"
     aria-haspopup="dialog"
     :aria-expanded="isOpen"
     data-test="share-open"
