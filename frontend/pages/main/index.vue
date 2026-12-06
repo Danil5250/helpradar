@@ -2,7 +2,7 @@
   <div class="w-full mt-[2vh] px-4">
     <!-- the title stays on one line; when the controls do not fit next to it, they move under it -->
     <div class="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-4">
-      <h1 class="font-kharkiv text-h3 xl:text-h2 whitespace-nowrap">{{ t('advertisement') }}</h1>
+      <h1 class="font-kharkiv text-h5 sm:text-h3 xl:text-h2 md:whitespace-nowrap break-words">{{ t('advertisement') }}</h1>
 
       <div class="flex flex-col md:flex-row md:space-x-4 gap-4 md:gap-0 items-stretch md:items-center">
         <AppButton v-if="canPublish" to="/add-announcement" data-test="add-announcement" class="w-full md:w-auto"

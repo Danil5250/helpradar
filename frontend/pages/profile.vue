@@ -1,6 +1,6 @@
 <template>
   <div class="px-4 mt-[2vh]">
-    <h1 class="font-kharkiv text-h3 xl:text-h2">{{ t('my_profile') }}</h1>
+    <h1 class="font-kharkiv text-h5 sm:text-h3 xl:text-h2 break-words">{{ t('my_profile') }}</h1>
 
     <LoadingSpinner v-if="loading" />
 

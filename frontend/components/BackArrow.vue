@@ -1,6 +1,6 @@
 <template>
   <button type="button" class="ml-2 mt-10 cursor-pointer" :aria-label="t('back')" @click="emit('click')">
-    <img :src="backArrow" alt="" class="sm:hidden md:block" />
+    <img :src="backArrow" alt="" class="hidden md:block" />
     <img :src="backArrowMini" alt="" class="md:hidden" />
   </button>
 </template>

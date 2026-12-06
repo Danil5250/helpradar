@@ -2,7 +2,7 @@
   <div class="max-w-screen-lg mx-auto px-4 mt-[2vh]">
     <header class="bg-almost-white rounded-3xl p-6 md:p-8 mb-7">
       <p class="uppercase tracking-widest text-xs text-sage mb-3">HelpRadar · {{ t('help.together') }}</p>
-      <h1 class="font-kharkiv text-h3 md:text-h2 mb-3">{{ t('help.my_help') }}</h1>
+      <h1 class="font-kharkiv text-h5 sm:text-h3 md:text-h2 mb-3 break-words">{{ t('help.my_help') }}</h1>
       <p class="text-sage leading-relaxed max-w-2xl">{{ t(role === 'volunteer' ? 'help.volunteer_intro' : 'help.requester_intro') }}</p>
       <div class="grid grid-cols-3 gap-3 mt-6">
         <div v-for="tab in countedTabs" :key="tab.key" class="rounded-2xl p-3 md:p-4" :class="tab.key === 'active' ? 'bg-radar/10' : 'bg-sand/50'">

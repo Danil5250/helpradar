@@ -2,7 +2,7 @@
   <div class="px-4">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-[2vh]">
       <div>
-        <h1 class="font-kharkiv text-h3 xl:text-h2">{{ t('my_announcements') }}</h1>
+        <h1 class="font-kharkiv text-h5 sm:text-h3 xl:text-h2 break-words">{{ t('my_announcements') }}</h1>
         <p class="text-sm text-sage mt-1" data-test="active-count">{{ t('active_count', { count: activeCount, max: 10 }) }}</p>
       </div>
       <AppButton v-if="canPublish" to="/add-announcement"><AppIcon name="plus" />{{ role === 'volunteer' ? t('offer_help') : t('create_request') }}</AppButton>

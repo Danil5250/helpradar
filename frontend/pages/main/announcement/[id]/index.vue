@@ -15,8 +15,8 @@
       </p>
       <h1 class="xl:text-h3 sm:text-h4 font-kharkiv uppercase text-center break-words" data-test="title">{{ details.title }}</h1>
 
-      <div class="flex sm:flex-col xl:flex-row h-auto gap-8 mt-8">
-        <div class="w-full h-auto xl:w-2/3 sm:order-2 xl:order-1">
+      <div class="flex flex-col xl:flex-row h-auto gap-8 mt-8">
+        <div class="w-full h-auto xl:w-2/3 order-2 xl:order-1">
           <p class="text-sm text-sage mb-2">{{ categoryLabel(details.category) }}</p>
           <p class="font-montserratRegular text-lg whitespace-pre-line break-words mt-2" data-test="description">{{ details.description }}</p>
           <template v-if="photos.length > 0">
@@ -82,7 +82,7 @@
             </p>
           </div>
         </div>
-        <aside class="w-full xl:w-1/3 sm:order-1 xl:order-2 flex flex-col bg-almost-white h-auto rounded-3xl pr-[2vw] py-[4vh] flex-1 self-start">
+        <aside class="w-full xl:w-1/3 order-1 xl:order-2 flex flex-col bg-almost-white h-auto rounded-3xl pr-[2vw] py-[4vh] flex-1 self-start">
           <div class="flex justify-between w-full items-center gap-2">
             <span
               class="text-almost-white px-4 pr-[5vw] py-1 rounded-r-full"
