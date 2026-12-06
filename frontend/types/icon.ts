@@ -33,4 +33,5 @@ export type IconName =
   | 'history'
   | 'lock'
   | 'search'
-  | 'pencil';
+  | 'pencil'
+  | 'info';

@@ -555,14 +555,17 @@
     "load_failed": "Messages could not be loaded.",
     "action_failed": "The action failed. Please try again.",
     "upload_failed": "{name} could not be uploaded.",
-    "attachments_limit": "Up to {max} files can be added to one message.",
+    "attachments_limit": "A message can have up to {max} files.",
     "no_unread": "There are no unread messages.",
     "blocked_by_partner": "This user has restricted communication with you. You cannot send messages.",
     "camera_is_off": "{name}: the camera is off",
     "own_camera_off": "Your camera is off",
     "device_denied": "The browser denied access to the camera or microphone. Allow it next to the address bar (incognito has its own permission) and press “Turn on”.",
     "device_busy": "The camera or microphone is used by another application or browser.",
-    "device_missing": "No camera or microphone was found."
+    "device_missing": "No camera or microphone was found.",
+    "limits_summary": "Attachments: {count} of {max} · up to {size} MB each",
+    "limits_privacy": "Location and device data (EXIF) are removed from photos automatically.",
+    "too_large": "The file is too large: up to {size} MB."
   },
   "gathering": {
     "title": "Gatherings",
