@@ -125,7 +125,8 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
         AUTH_RATE_LIMIT_PER_MINUTE: '10000',
         RATE_LIMIT_PER_MINUTE: '10000',
         MONOBANK_TOKEN: 'integration-token',
-        MONOBANK_WEBHOOK_URL: 'https://api.helpradar.test/api/payments/mono-webhook',
+        MONOBANK_WEBHOOK_URL:
+          'https://api.helpradar.test/api/payments/mono-webhook',
       });
       storageDir = await mkdtemp(join(tmpdir(), 'helpradar-integration-'));
       const { AppModule } = require('../dist/app.module');
@@ -242,10 +243,7 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     assert.equal(invoice.amount, 10000);
     assert.equal(invoice.ccy, 980);
     assert.equal(invoice.validity, 3600);
-    assert.equal(
-      invoice.redirectUrl,
-      `${config.appUrl}${path}?payment=mono`,
-    );
+    assert.equal(invoice.redirectUrl, `${config.appUrl}${path}?payment=mono`);
     assert.equal(
       invoice.webHookUrl,
       'https://api.helpradar.test/api/payments/mono-webhook',
@@ -275,9 +273,11 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
           'Content-Type': 'application/json',
           'X-Sign':
             signature ??
-            signBody('sha256', Buffer.from(payload), monoKeys.privateKey).toString(
-              'base64',
-            ),
+            signBody(
+              'sha256',
+              Buffer.from(payload),
+              monoKeys.privateKey,
+            ).toString('base64'),
         },
         body: payload,
       });
@@ -313,8 +313,12 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     // a repeated or older event is acknowledged and ignored
     assert.equal((await deliver()).status, 200);
     assert.equal(
-      (await deliver({ status: 'processing', modifiedDate: '2026-12-02T11:00:00Z' }))
-        .status,
+      (
+        await deliver({
+          status: 'processing',
+          modifiedDate: '2026-12-02T11:00:00Z',
+        })
+      ).status,
       200,
     );
     mono.state[invoiceId] = state();
