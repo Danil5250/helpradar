@@ -10,7 +10,8 @@
     <!-- a donor may give again after a payment; the form waits only while the last payment is still being checked -->
     <form v-if="gathering.cardPaymentsEnabled && !(returned && (view === 'checking' || view === 'pending'))" class="mt-3" @submit.prevent="donate">
       <label for="donation-amount" class="block font-montserratMedium">{{ t('gathering.donation_amount') }}</label>
-      <div class="flex flex-wrap items-center gap-2 mt-2">
+      <!-- the panel is narrow, so the sum and the button sit one under the other at full width -->
+      <div class="flex flex-col gap-3 mt-2">
         <input
           id="donation-amount"
           v-model.number="amount"
@@ -20,9 +21,9 @@
           step="1"
           required
           :disabled="busy"
-          class="w-28 h-11 border border-sage rounded-lg px-3"
+          class="w-full h-11 border border-sage rounded-lg px-3"
         />
-        <AppButton type="submit" :loading="busy">{{ t(busy ? 'gathering.opening_checkout' : 'gathering.donate_card') }}</AppButton>
+        <AppButton type="submit" block :loading="busy">{{ t(busy ? 'gathering.opening_checkout' : 'gathering.donate_card') }}</AppButton>
       </div>
       <p v-if="errorMessage" role="alert" class="mt-2 text-sm text-red-700">{{ errorMessage }}</p>
     </form>

@@ -1,8 +1,9 @@
 <template>
   <div>
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <!-- the title stays on one line; when the controls do not fit next to it, they move under it -->
+    <div class="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-4">
       <div>
-        <h1 class="font-kharkiv text-h3 xl:text-h2">{{ title }}</h1>
+        <h1 class="font-kharkiv text-h3 xl:text-h2 whitespace-nowrap">{{ title }}</h1>
         <p class="text-sm text-sage mt-1" data-test="gathering-count">{{ t('gathering.active_count', { count: activeCount }) }}</p>
       </div>
       <div class="flex flex-col md:flex-row gap-4 items-stretch md:items-center">
