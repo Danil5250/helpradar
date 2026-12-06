@@ -77,6 +77,27 @@ export class User {
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
+  /** Administrators only (SRS 3.2.21.1): AES-256-GCM encrypted TOTP secret; enabled once a code was confirmed. */
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+  twoFactorSecret: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  twoFactorEnabledAt: Date | null;
+
+  /** Last accepted 30-second time step: a code cannot be used twice. */
+  @Column({ type: 'bigint', nullable: true, select: false })
+  twoFactorLastStep: string | null;
+
+  @Column({ type: 'int', default: 0, select: false })
+  twoFactorFailedCount: number;
+
+  @Column({ type: 'timestamptz', nullable: true, select: false })
+  twoFactorLockedUntil: Date | null;
+
+  /** Set when an administrator deleted the account: personal data is anonymised, the row is kept for the audit trail. */
+  @Column({ type: 'timestamptz', nullable: true })
+  deletedAt: Date | null;
+
   @OneToOne(() => PersonInNeed, (profile) => profile.user)
   personInNeed?: PersonInNeed;
 

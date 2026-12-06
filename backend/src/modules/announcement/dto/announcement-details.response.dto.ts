@@ -22,6 +22,8 @@ export class AnnouncementDetailsResponseDto {
   photos: AnnouncementPhotoResponseDto[];
   approxLocation: { latitude: number; longitude: number };
   isOwner: boolean;
+  /** Reason of an administrator's decision (hidden, changes requested); the author only. */
+  moderationNote: string | null;
   exactLocation: {
     latitude: number;
     longitude: number;

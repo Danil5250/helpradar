@@ -38,6 +38,10 @@ export class Comment {
   @Column({ type: 'varchar', length: 1000, default: '' })
   description: string;
 
+  /** Hidden by an administrator (SRS 3.2.21): kept for the complaint history, not shown and not rated. */
+  @Column({ type: 'timestamptz', nullable: true })
+  hiddenAt: Date | null;
+
   @Column({ type: 'int' })
   authorId: number;
 

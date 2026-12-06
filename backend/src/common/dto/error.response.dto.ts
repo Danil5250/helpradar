@@ -15,4 +15,7 @@ export class ErrorResponseDto {
   /** ACCOUNT_BLOCKED: end of the block and its reason. */
   blockedUntil?: string;
   reason?: string | null;
+  /** MODERATION_LOCKED: who reviews the item and until when. */
+  lockedBy?: string;
+  lockedUntil?: string;
 }

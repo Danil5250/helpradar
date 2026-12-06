@@ -162,3 +162,172 @@ export function passwordResetEmail(
     }),
   };
 }
+
+type MailContent = Pick<OutgoingMail, 'subject' | 'text' | 'html'>;
+
+function notice(
+  title: string,
+  lines: string[],
+  button: { label: string; url: string },
+): MailContent {
+  return {
+    subject: title,
+    text: `${lines.join('\n\n')}\n${button.url}`,
+    html: html(title, lines, button),
+  };
+}
+
+export type ModerationNoticeKind =
+  'hide' | 'delete' | 'request_changes' | 'restore';
+
+/** SRS 3.2.21.3 step 5: the author learns about the moderation decision and its reason. */
+export function moderationNoticeEmail(
+  locale: MailLocale,
+  firstName: string,
+  kind: ModerationNoticeKind,
+  object: 'announcement' | 'gathering',
+  title: string,
+  reason: string | null,
+  url: string,
+): MailContent {
+  const en = locale === 'en';
+  const what = en
+    ? object === 'gathering'
+      ? 'gathering'
+      : 'announcement'
+    : object === 'gathering'
+      ? 'збір'
+      : 'оголошення';
+  // "збір" is masculine, "оголошення" is neuter
+  const your = object === 'gathering' ? 'ваш' : 'ваше';
+  const Your = object === 'gathering' ? 'Ваш' : 'Ваше';
+  const texts: Record<ModerationNoticeKind, [string, string]> = en
+    ? {
+        hide: [
+          `Your ${what} was hidden`,
+          `An administrator hid your ${what} "${title}". It is not visible to other users.`,
+        ],
+        delete: [
+          `Your ${what} was removed`,
+          `An administrator removed your ${what} "${title}".`,
+        ],
+        request_changes: [
+          `Please update your ${what}`,
+          `An administrator asks you to change your ${what} "${title}".`,
+        ],
+        restore: [
+          `Your ${what} is visible again`,
+          `An administrator restored your ${what} "${title}".`,
+        ],
+      }
+    : {
+        hide: [
+          `${Your} ${what} приховано`,
+          `Адміністратор приховав ${your} ${what} «${title}». Інші користувачі його не бачать.`,
+        ],
+        delete: [
+          `${Your} ${what} видалено`,
+          `Адміністратор видалив ${your} ${what} «${title}».`,
+        ],
+        request_changes: [
+          `Будь ласка, змініть ${what}`,
+          `Адміністратор просить вас змінити ${what} «${title}».`,
+        ],
+        restore: [
+          `${Your} ${what} знову видно`,
+          `Адміністратор відновив ${your} ${what} «${title}».`,
+        ],
+      };
+  const [subject, line] = texts[kind];
+  const lines = [en ? `Hello, ${firstName}!` : `Вітаємо, ${firstName}!`, line];
+  if (reason) lines.push(en ? `Reason: ${reason}` : `Причина: ${reason}`);
+  return notice(subject, lines, {
+    label: en ? 'Open HelpRadar' : 'Відкрити HelpRadar',
+    url,
+  });
+}
+
+/** SRS 3.2.22.3: the user is told about the block, its end and the reason. */
+export function accountBlockedEmail(
+  locale: MailLocale,
+  firstName: string,
+  until: Date | null,
+  reason: string,
+  url: string,
+): MailContent {
+  if (locale === 'en') {
+    const end = until
+      ? `until ${until.toISOString().slice(0, 10)}`
+      : 'permanently';
+    return notice(
+      'Your HelpRadar account is blocked',
+      [
+        `Hello, ${firstName}!`,
+        `Your account is blocked ${end}.`,
+        `Reason: ${reason}`,
+      ],
+      { label: 'Open HelpRadar', url },
+    );
+  }
+  const end = until ? `до ${until.toISOString().slice(0, 10)}` : 'назавжди';
+  return notice(
+    'Ваш акаунт HelpRadar заблоковано',
+    [
+      `Вітаємо, ${firstName}!`,
+      `Ваш акаунт заблоковано ${end}.`,
+      `Причина: ${reason}`,
+    ],
+    { label: 'Відкрити HelpRadar', url },
+  );
+}
+
+export function accountUnblockedEmail(
+  locale: MailLocale,
+  firstName: string,
+  url: string,
+): MailContent {
+  return locale === 'en'
+    ? notice(
+        'Your HelpRadar account is unblocked',
+        [
+          `Hello, ${firstName}!`,
+          'An administrator unblocked your account. You can log in again.',
+        ],
+        { label: 'Log in', url },
+      )
+    : notice(
+        'Ваш акаунт HelpRadar розблоковано',
+        [
+          `Вітаємо, ${firstName}!`,
+          'Адміністратор розблокував ваш акаунт. Ви знову можете увійти.',
+        ],
+        { label: 'Увійти', url },
+      );
+}
+
+export function accountDeletedEmail(
+  locale: MailLocale,
+  firstName: string,
+  reason: string,
+  url: string,
+): MailContent {
+  return locale === 'en'
+    ? notice(
+        'Your HelpRadar account was deleted',
+        [
+          `Hello, ${firstName}!`,
+          'An administrator deleted your account and its personal data.',
+          `Reason: ${reason}`,
+        ],
+        { label: 'Open HelpRadar', url },
+      )
+    : notice(
+        'Ваш акаунт HelpRadar видалено',
+        [
+          `Вітаємо, ${firstName}!`,
+          'Адміністратор видалив ваш акаунт і персональні дані.',
+          `Причина: ${reason}`,
+        ],
+        { label: 'Відкрити HelpRadar', url },
+      );
+}

@@ -101,10 +101,14 @@ export class GatheringsService {
     const entity = await this.fullQuery()
       .where('gathering.id = :id', { id })
       .getOne();
+    const privileged =
+      entity?.userId === viewer?.id || viewer?.role === Role.Administrator;
     if (
       !entity ||
       entity.status === GatheringStatus.Deleted ||
-      (isBlocked(entity.user) && entity.userId !== viewer?.id)
+      // suspended by an administrator, or the author is blocked (SRS 3.2.21, 3.2.22)
+      ((entity.status === GatheringStatus.Hidden || isBlocked(entity.user)) &&
+        !privileged)
     )
       throw new AppException('GATHERING_UNAVAILABLE');
     return this.toDto(entity, viewer);
@@ -312,13 +316,13 @@ export class GatheringsService {
     );
   }
 
-  /** Active and closed gatherings of users who are not blocked. */
+  /** Active and closed gatherings of users who are not blocked (suspended ones are not public). */
   private publicQuery() {
     return this.gatherings
       .createQueryBuilder('gathering')
       .innerJoin('gathering.user', 'user')
-      .where('gathering.status != :deleted', {
-        deleted: GatheringStatus.Deleted,
+      .where('gathering.status IN (:...visible)', {
+        visible: [GatheringStatus.Active, GatheringStatus.Closed],
       })
       .andWhere('(user.blockedUntil IS NULL OR user.blockedUntil <= now())');
   }
@@ -371,6 +375,9 @@ export class GatheringsService {
       createdAt: entity.createdAt.toISOString(),
       closedAt: entity.closedAt?.toISOString() ?? null,
       isOwner: entity.userId === viewer?.id,
+      // the reason of a moderation decision is shown to the author only
+      moderationNote:
+        entity.userId === viewer?.id ? entity.moderationNote : null,
     };
   }
 }

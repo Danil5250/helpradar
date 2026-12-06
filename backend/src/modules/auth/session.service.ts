@@ -55,7 +55,8 @@ export class SessionService {
       .andWhere('session.revokedAt IS NULL')
       .andWhere('session.expiresAt > now()')
       .getOne();
-    if (!session || !session.user.isConfirmedEmail) return null;
+    if (!session || !session.user.isConfirmedEmail || session.user.deletedAt)
+      return null;
     const { user } = session;
     if (isBlocked(user)) throw blockedException(user);
     return {
@@ -66,7 +67,16 @@ export class SessionService {
       role: user.role,
       isConfirmedEmail: user.isConfirmedEmail,
       sessionId: session.id,
+      adminVerified: !!session.adminVerifiedAt,
     };
+  }
+
+  /** SRS 3.2.21.1: the administrator passed the second factor in this session. */
+  async markAdminVerified(sessionId: string): Promise<void> {
+    await this.sessions.update(
+      { id: sessionId },
+      { adminVerifiedAt: new Date() },
+    );
   }
 
   async revoke(sessionId: string): Promise<void> {

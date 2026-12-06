@@ -220,7 +220,8 @@ export class ProfileService {
 
   async getPublic(id: number): Promise<PublicProfileResponseDto> {
     const user = await this.loadUser(id);
-    if (!user || !PROFILE_ROLES.includes(user.role))
+    // an account deleted by an administrator keeps only an anonymised row (SRS 3.2.22)
+    if (!user || user.deletedAt || !PROFILE_ROLES.includes(user.role))
       throw new AppException('USER_NOT_FOUND');
     if (isBlocked(user)) throw new AppException('PROFILE_BLOCKED');
 
@@ -252,7 +253,9 @@ export class ProfileService {
 
   private reviewsCount(volunteer: Volunteer | undefined): Promise<number> {
     return volunteer
-      ? this.comments.count({ where: { volunteerId: volunteer.id } })
+      ? this.comments.count({
+          where: { volunteerId: volunteer.id, hiddenAt: IsNull() },
+        })
       : Promise.resolve(0);
   }
 

@@ -16,6 +16,8 @@ import { GatheringPhoto } from './gathering-photo.entity';
 export enum GatheringStatus {
   Active = 'Active',
   Closed = 'Closed',
+  /** Suspended by an administrator (SRS 3.2.21): not public, donations are off. */
+  Hidden = 'Hidden',
   Deleted = 'Deleted',
 }
 
@@ -71,6 +73,10 @@ export class Gathering {
 
   @Column({ type: 'boolean', default: false })
   isFlaggedForModeration: boolean;
+
+  /** Reason of the last moderation decision shown to the author (hidden, changes requested). */
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  moderationNote: string | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

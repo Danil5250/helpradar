@@ -54,6 +54,8 @@ export interface AppConfig {
   geocoder: { baseUrl: string; userAgent: string; countryCodes: string };
   /** Extra stop words (comma separated STOP_WORDS) on top of the built-in list. */
   extraStopWords: string[];
+  /** Key that encrypts the administrators' TOTP secrets at rest (ADMIN_2FA_KEY, defaults to FILE_URL_SECRET). */
+  adminTwoFactorKey: string;
 }
 
 const DEV_FILE_URL_SECRET = 'dev-only-insecure-secret-change-me';
@@ -206,6 +208,8 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       countryCodes: env.GEOCODER_COUNTRY_CODES?.trim() || 'ua',
     },
     extraStopWords: list(env.STOP_WORDS, []),
+    adminTwoFactorKey:
+      env.ADMIN_2FA_KEY?.trim() || fileUrlSecret || DEV_FILE_URL_SECRET,
   };
 }
 

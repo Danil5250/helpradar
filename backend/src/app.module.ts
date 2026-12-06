@@ -19,6 +19,8 @@ import { SharingModule } from './modules/sharing/sharing.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { GatheringsModule } from './modules/gatherings/gatherings.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { ComplaintsModule } from './modules/complaints/complaints.module';
+import { AdminModule } from './modules/admin/admin.module';
 
 @Module({
   imports: [
@@ -54,6 +56,8 @@ import { PaymentsModule } from './modules/payments/payments.module';
     ChatModule,
     GatheringsModule,
     PaymentsModule,
+    ComplaintsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
 })

@@ -168,6 +168,7 @@ describe('CommentsService', () => {
     const query = {
       innerJoinAndSelect: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
       addOrderBy: jest.fn().mockReturnThis(),
       skip: jest.fn().mockReturnThis(),
@@ -187,5 +188,7 @@ describe('CommentsService', () => {
     expect(result.hasMore).toBe(true);
     expect(query.skip).toHaveBeenCalledWith(10);
     expect(query.orderBy).toHaveBeenCalledWith('c.rating', 'DESC');
+    // reviews hidden by an administrator are not listed
+    expect(query.andWhere).toHaveBeenCalledWith('c.hiddenAt IS NULL');
   });
 });

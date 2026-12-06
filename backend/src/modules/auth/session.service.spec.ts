@@ -70,6 +70,7 @@ describe('SessionService', () => {
       role: Role.Volunteer,
       isConfirmedEmail: true,
       sessionId: 'session-id',
+      adminVerified: false,
     });
     expect(query.where).toHaveBeenCalledWith('session.tokenHash = :hash', {
       hash: hashToken('token'),
