@@ -207,6 +207,10 @@ export const ERR = {
     status: 503,
     message: 'Card payments are currently unavailable.',
   },
+  PAYMENT_OWN_GATHERING: {
+    status: 403,
+    message: 'You cannot donate to your own gathering.',
+  },
   PAYMENT_NOT_FOUND: { status: 404, message: 'This payment was not found.' },
   WEBHOOK_SIGNATURE_INVALID: {
     status: 401,

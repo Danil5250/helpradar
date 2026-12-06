@@ -250,6 +250,7 @@
     "GATHERING_ACTION_UNAVAILABLE": "This action is no longer available. Refresh the page.",
     "GATHERINGS_UNAVAILABLE": "Gatherings could not be loaded. Please try again.",
     "PAYMENT_UNAVAILABLE": "Card payments are currently unavailable. Please try again later.",
+    "PAYMENT_OWN_GATHERING": "You cannot donate to your own gathering.",
     "CHAT_BLOCKED": "You cannot write to this user."
   },
   "category": {

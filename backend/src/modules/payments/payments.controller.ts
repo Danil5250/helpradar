@@ -12,10 +12,13 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
+import type { AuthUser } from '../auth/auth-user';
+import { CurrentUser } from '../auth/current-user.decorator';
 import {
   IpRateLimit,
   IpRateLimitGuard,
 } from '../auth/guards/ip-rate-limit.guard';
+import { OptionalSessionGuard } from '../auth/guards/session-auth.guard';
 import { CreatePaymentRequestDto } from './dto/create-payment.request.dto';
 import {
   CreatePaymentResponseDto,
@@ -28,14 +31,16 @@ import { PaymentsService } from './payments.service';
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
+  /** Guests may donate too; a signed-in author may not donate to their own gathering. */
   @Post('create')
-  @UseGuards(IpRateLimitGuard)
+  @UseGuards(OptionalSessionGuard, IpRateLimitGuard)
   @IpRateLimit(20)
   @ApiOperation({ summary: 'Start a card donation to a gathering (monobank)' })
   create(
     @Body() dto: CreatePaymentRequestDto,
+    @CurrentUser() user?: AuthUser,
   ): Promise<CreatePaymentResponseDto> {
-    return this.payments.create(dto);
+    return this.payments.create(dto, user);
   }
 
   /** The body is a raw Buffer here: see app.setup, the signature covers its exact bytes. */

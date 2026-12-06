@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { DataSource, Repository } from 'typeorm';
 import { AppException } from '../../common/errors';
 import appConfig from '../../config/app.config';
+import type { AuthUser } from '../auth/auth-user';
 import {
   Gathering,
   GatheringStatus,
@@ -46,10 +47,10 @@ export class PaymentsService {
     private readonly config: ConfigType<typeof appConfig>,
   ) {}
 
-  async create({
-    gatheringId,
-    amount,
-  }: CreatePaymentRequestDto): Promise<CreatePaymentResponseDto> {
+  async create(
+    { gatheringId, amount }: CreatePaymentRequestDto,
+    donor?: AuthUser,
+  ): Promise<CreatePaymentResponseDto> {
     const gathering = await this.gatherings.findOne({
       where: { id: gatheringId, status: GatheringStatus.Active },
       relations: { user: true },
@@ -61,6 +62,8 @@ export class PaymentsService {
     });
     if (!gathering || isBlocked(gathering.user))
       throw new AppException('GATHERING_UNAVAILABLE');
+    if (donor && donor.id === gathering.user.id)
+      throw new AppException('PAYMENT_OWN_GATHERING');
     if (!this.mono.isConfigured) throw new AppException('PAYMENT_UNAVAILABLE');
 
     const donation = await this.donations.save(

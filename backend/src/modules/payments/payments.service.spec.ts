@@ -88,6 +88,29 @@ describe('PaymentsService', () => {
     );
   });
 
+  it('does not let the author donate to their own gathering', async () => {
+    const gatherings = {
+      findOne: jest.fn(async () => ({
+        id: 7,
+        title: 'Hospital',
+        user: { id: 3, blockedUntil: null },
+      })),
+    };
+    const create = jest.fn();
+    service = new PaymentsService(
+      gatherings as never,
+      { create, save: jest.fn() } as never,
+      {} as never,
+      mono as never,
+      { monobank: { redirectUrl: '', webhookUrl: '' } } as never,
+    );
+    await expect(
+      service.create({ gatheringId: 7, amount: 100 }, { id: 3 } as never),
+    ).rejects.toMatchObject({ code: 'PAYMENT_OWN_GATHERING' });
+    expect(create).not.toHaveBeenCalled();
+    expect(mono.createInvoice).not.toHaveBeenCalled();
+  });
+
   it('rejects a webhook with an invalid signature without touching the data', async () => {
     mono.verifySignature.mockResolvedValue(false);
     await expect(deliver()).rejects.toMatchObject({

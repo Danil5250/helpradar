@@ -1,5 +1,6 @@
 <template>
-  <section v-if="gathering.cardPaymentsEnabled || returned" id="donate" class="mt-6 border-t border-sand pt-5">
+  <!-- the author does not donate to their own gathering (the API refuses it too) -->
+  <section v-if="!gathering.isOwner && (gathering.cardPaymentsEnabled || returned)" id="donate" class="mt-6 border-t border-sand pt-5">
     <template v-if="returned">
       <p role="status">{{ t(`gathering.payment_${view}`) }}</p>
       <button v-if="invoiceId && (view === 'pending' || view === 'unknown')" type="button" class="mt-2 underline text-forest" @click="refresh++">

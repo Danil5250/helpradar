@@ -225,6 +225,12 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
       assert.equal((await create({ amount })).status, 400);
     assert.equal((await create({ extra: true })).status, 400);
     assert.equal((await create({ gatheringId: 999999 })).status, 404);
+    const own = await api(author, '/payments/create', 'POST', {
+      gatheringId: body.gathering.id,
+      amount: 100,
+    });
+    assert.equal(own.status, 403, JSON.stringify(own.body));
+    assert.equal(own.body.code, 'PAYMENT_OWN_GATHERING');
 
     const created = await create();
     assert.equal(created.status, 201, JSON.stringify(created.body));
