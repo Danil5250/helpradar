@@ -10,6 +10,7 @@ import {
   Gathering,
   GatheringStatus,
 } from '../gatherings/entities/gathering.entity';
+import { isOpen } from '../gatherings/gatherings.service';
 import { isBlocked } from '../users/users.service';
 import { CreatePaymentRequestDto } from './dto/create-payment.request.dto';
 import {
@@ -57,10 +58,12 @@ export class PaymentsService {
       select: {
         id: true,
         title: true,
+        status: true,
+        expiresAt: true,
         user: { id: true, blockedUntil: true },
       },
     });
-    if (!gathering || isBlocked(gathering.user))
+    if (!gathering || !isOpen(gathering) || isBlocked(gathering.user))
       throw new AppException('GATHERING_UNAVAILABLE');
     if (donor && donor.id === gathering.user.id)
       throw new AppException('PAYMENT_OWN_GATHERING');

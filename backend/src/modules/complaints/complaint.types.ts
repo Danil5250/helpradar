@@ -8,8 +8,8 @@ export enum ComplaintReason {
 }
 
 /**
- * Objects a complaint can point at. `Message` is part of the data model, but chat messages live in
- * the external chat service, so the web client does not offer it yet.
+ * Objects a complaint can point at. Chat messages live in the external chat service: a complaint about
+ * one points at the copy kept in reported_messages (see ReportedMessagesService).
  */
 export enum ComplaintTargetType {
   Announcement = 'Announcement',

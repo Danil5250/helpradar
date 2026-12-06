@@ -77,7 +77,7 @@ const actionLabel = (value: string) => (te(`admin.audit.actions.${value}`) ? t(`
 function targetLink(entry: AuditEntry) {
   if (!entry.targetId) return null;
   if (entry.targetType === 'User') return `/admin/users/${entry.targetId}`;
-  if (['Announcement', 'Gathering', 'Comment'].includes(entry.targetType)) return `/admin/moderation/${entry.targetType}/${entry.targetId}`;
+  if (['Announcement', 'Gathering', 'Comment', 'Message'].includes(entry.targetType)) return `/admin/moderation/${entry.targetType}/${entry.targetId}`;
   if (entry.targetType === 'Category') return '/admin/categories';
   return null;
 }

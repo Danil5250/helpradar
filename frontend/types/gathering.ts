@@ -25,6 +25,8 @@ export interface Gathering {
   reportPhotos: Photo[];
   createdAt: string;
   closedAt: string | null;
+  /** End of the period (SRS 3.2.25); the gathering closes on its own after it. */
+  expiresAt: string;
   isOwner: boolean;
   /** Reason of an administrator's decision; the author only. */
   moderationNote?: string | null;
@@ -40,6 +42,8 @@ export interface GatheringPayload {
   collected: number;
   jarUrl: string;
   isUrgent: boolean;
+  /** Period in days, set only when the gathering is created. */
+  durationDays?: number;
 }
 
 export interface GatheringPage {

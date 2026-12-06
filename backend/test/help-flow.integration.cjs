@@ -961,7 +961,8 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     );
     assert.equal(publicProfile.body.name, 'Olena Shevchenko');
     assert.equal(publicProfile.body.phoneNumber, '+380671234567');
-    assert.equal(publicProfile.body.email, 'stranger@example.test');
+    // the e-mail stays private (SRS): other users see the name and the phone only
+    assert.equal(publicProfile.body.email, undefined);
     assert.equal(
       (
         await api(actors.stranger, '/profile', 'PATCH', {

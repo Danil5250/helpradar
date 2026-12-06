@@ -1,11 +1,10 @@
 import { Role } from '../../users/enums/role.enum';
 
-/** Profile identity and current contact details (Sprint 2, profile AC6). */
+/** Profile identity and current contact details (Sprint 2, profile AC6). The e-mail stays private (SRS). */
 export class PublicProfileResponseDto {
   id: number;
   /** Full display name. */
   name: string;
-  email: string;
   phoneNumber: string | null;
   avatarUrl: string;
   city: string | null;

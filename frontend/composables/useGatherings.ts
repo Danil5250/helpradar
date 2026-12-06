@@ -12,6 +12,7 @@ export const useGatherings = () => ({
   paymentStatus: (invoiceId: string): Promise<{ invoiceId: string; status: DonationStatus }> => apiFetch(`/payments/${encodeURIComponent(invoiceId)}/status`),
   create: (body: GatheringPayload): Promise<Gathering> => unwrap(apiFetch('/gatherings', { method: 'POST', body })),
   update: (id: number, body: Partial<GatheringPayload>): Promise<Gathering> => unwrap(apiFetch(`/gatherings/${id}`, { method: 'PATCH', body })),
+  extend: (id: number, days: number): Promise<Gathering> => unwrap(apiFetch(`/gatherings/${id}/extend`, { method: 'POST', body: { days } })),
   close: (id: number): Promise<Gathering> => unwrap(apiFetch(`/gatherings/${id}/close`, { method: 'POST' })),
   saveReport: (id: number, text: string): Promise<Gathering> => unwrap(apiFetch(`/gatherings/${id}/report`, { method: 'PUT', body: { text } })),
   remove: (id: number): Promise<{ code: string }> => apiFetch(`/gatherings/${id}`, { method: 'DELETE' }),

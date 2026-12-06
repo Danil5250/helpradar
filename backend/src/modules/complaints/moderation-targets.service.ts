@@ -12,6 +12,7 @@ import { SignedUrlService } from '../storage/signed-url.service';
 import { User } from '../users/entities/user.entity';
 import { isBlocked } from '../users/users.service';
 import { ComplaintTargetType } from './complaint.types';
+import { ReportedMessage } from './entities/reported-message.entity';
 
 /** Short description of a reported object, used by complaints and the moderation queue. */
 export interface TargetSummary {
@@ -62,6 +63,8 @@ export class ModerationTargetsService {
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Comment) private readonly comments: Repository<Comment>,
     private readonly signer: SignedUrlService,
+    @InjectRepository(ReportedMessage)
+    private readonly messages?: Repository<ReportedMessage>,
   ) {}
 
   async summary(
@@ -109,6 +112,14 @@ export class ModerationTargetsService {
         relations: { author: true, volunteer: { user: true } },
       }))
         result.push(this.commentSummary(c));
+
+    const messageIds = ids(ComplaintTargetType.Message);
+    if (messageIds.length && this.messages)
+      for (const m of await this.messages.find({
+        where: { id: In(messageIds) },
+        relations: { author: true },
+      }))
+        result.push(this.messageSummary(m));
 
     return result;
   }
@@ -213,9 +224,48 @@ export class ModerationTargetsService {
           createdAt: c.dateCreated.toISOString(),
         };
       }
+      case ComplaintTargetType.Message: {
+        const m = await this.messages?.findOne({
+          where: { id },
+          relations: { author: true },
+        });
+        if (!m) return null;
+        return {
+          ...this.messageSummary(m),
+          text: m.text,
+          facts: [
+            { key: 'sent', value: m.sentAt.toISOString() },
+            ...m.attachments
+              .filter((item) => item.type !== 'image')
+              .map((item) => ({ key: 'file', value: item.name || item.url })),
+          ],
+          photos: m.attachments
+            .filter((item) => item.type === 'image' && item.url)
+            .map((item) => item.url),
+          isFlagged: false,
+          moderationNote: null,
+          createdAt: m.createdAt.toISOString(),
+        };
+      }
       default:
         return null;
     }
+  }
+
+  private messageSummary(m: ReportedMessage): TargetSummary {
+    const files = m.attachments.map((item) => item.name).filter(Boolean);
+    return {
+      type: ComplaintTargetType.Message,
+      id: m.id,
+      ownerId: m.authorId,
+      ownerName: fullName(m.author),
+      label:
+        m.text.slice(0, 100) || files.join(', ').slice(0, 100) || `#${m.id}`,
+      status: m.deletedAt ? 'Deleted' : 'Visible',
+      available: !m.deletedAt,
+      // dialogues are private: the administrator sees the copy, not the chat itself
+      path: null,
+    };
   }
 
   private announcementSummary(a: Announcement): TargetSummary {

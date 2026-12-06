@@ -32,6 +32,7 @@ import {
 } from '../auth/guards/session-auth.guard';
 import { MAX_PHOTO_BYTES } from '../storage/image-sanitizer.service';
 import { CreateGatheringRequestDto } from './dto/create-gathering.request.dto';
+import { ExtendGatheringRequestDto } from './dto/extend-gathering.request.dto';
 import { GatheringReportRequestDto } from './dto/gathering-report.request.dto';
 import {
   GatheringActionResponseDto,
@@ -134,6 +135,22 @@ export class GatheringsController {
     return {
       code: 'GATHERING_CLOSED',
       gathering: await this.gatherings.close(user, id),
+    };
+  }
+
+  @Post(':id/extend')
+  @HttpCode(200)
+  @UseGuards(SessionAuthGuard)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Extend an active gathering by 1 to 14 days' })
+  async extend(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseGatheringIdPipe) id: number,
+    @Body() dto: ExtendGatheringRequestDto,
+  ): Promise<GatheringActionResponseDto> {
+    return {
+      code: 'GATHERING_EXTENDED',
+      gathering: await this.gatherings.extend(user, id, dto.days),
     };
   }
 

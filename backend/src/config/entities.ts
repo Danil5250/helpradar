@@ -18,6 +18,7 @@ import { ChatDialog } from '../modules/chat/entities/chat-dialog.entity';
 import { HelpResponse } from '../modules/help/entities/help-response.entity';
 import { AnnouncementShare } from '../modules/sharing/entities/announcement-share.entity';
 import { Complaint } from '../modules/complaints/entities/complaint.entity';
+import { ReportedMessage } from '../modules/complaints/entities/reported-message.entity';
 import { AdminAuditLog } from '../modules/admin/entities/admin-audit-log.entity';
 import { ModerationLock } from '../modules/admin/entities/moderation-lock.entity';
 
@@ -42,6 +43,7 @@ export const ALL_ENTITIES = [
   ChatDialog,
   ChatBlock,
   Complaint,
+  ReportedMessage,
   ModerationLock,
   AdminAuditLog,
 ];

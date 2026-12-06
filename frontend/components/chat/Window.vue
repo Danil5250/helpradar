@@ -1,13 +1,13 @@
 <template>
-  <section class="flex flex-col h-full min-h-0" :aria-label="dialog.partnerName">
+  <section class="chat-window flex flex-col h-full min-h-0" :aria-label="dialog.partnerName">
     <header class="flex items-center gap-2 px-4 xl:px-6 py-5">
       <button type="button" class="xl:hidden text-forest" :aria-label="t('back')" data-test="chat-back" @click="emit('back')">
         <AppIcon name="chevron-down" class="rotate-90" />
       </button>
       <ChatAvatar :name="dialog.partnerName" :role="dialog.partnerRole" :online="dialog.online" />
       <div class="flex-1 min-w-0">
-        <p class="flex flex-wrap md:flex-nowrap items-center gap-x-2.5">
-          <NuxtLink :to="`/users/${dialog.partnerId.replace('user-', '')}`" class="font-bold text-lg leading-6 truncate hover:text-forest">{{
+        <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+          <NuxtLink :to="`/users/${dialog.partnerId.replace('user-', '')}`" class="font-bold text-lg leading-6 truncate max-w-full hover:text-forest">{{
             dialog.partnerName
           }}</NuxtLink>
           <ChatRoleBadge :role="dialog.partnerRole" />
@@ -16,9 +16,10 @@
           {{ t(typing ? 'chat.typing' : dialog.online ? 'chat.online' : 'chat.offline') }}
         </p>
       </div>
-      <div class="flex gap-1">
+      <!-- labels only when the chat column itself is wide enough, so they never cover the name -->
+      <div class="flex gap-1 shrink-0">
         <AppButton size="sm" :disabled="blocked || calling" :aria-label="t('chat.video_call')" data-test="chat-call" @click="startCall">
-          <AppIcon name="video" /><span class="hidden md:inline">{{ t('chat.video_call') }}</span>
+          <AppIcon name="video" /><span class="chat-action-label">{{ t('chat.video_call') }}</span>
         </AppButton>
         <AppButton
           variant="danger"
@@ -28,7 +29,7 @@
           data-test="chat-block"
           @click="blockedByMe ? toggleBlock() : (confirming = 'block')"
         >
-          <AppIcon name="shield" /><span class="hidden md:inline">{{ t(blockedByMe ? 'chat.unblock' : 'chat.block') }}</span>
+          <AppIcon name="shield" /><span class="chat-action-label">{{ t(blockedByMe ? 'chat.unblock' : 'chat.block') }}</span>
         </AppButton>
       </div>
     </header>
@@ -372,3 +373,17 @@ onMounted(() => {
 });
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', markRead));
 </script>
+
+<style scoped>
+.chat-window {
+  container-type: inline-size;
+}
+.chat-action-label {
+  display: none;
+}
+@container (min-width: 640px) {
+  .chat-action-label {
+    display: inline;
+  }
+}
+</style>

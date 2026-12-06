@@ -38,6 +38,24 @@
         <FieldError :id="`gathering-${field.name}-error`" :text="fieldText(errors[field.name])" />
       </div>
     </div>
+    <div v-if="!initial" class="w-full flex flex-col mb-4">
+      <label for="gathering-durationDays" class="mb-2">{{ t('gathering.duration') }}*</label>
+      <input
+        id="gathering-durationDays"
+        v-model.number="values.durationDays"
+        type="number"
+        inputmode="numeric"
+        step="1"
+        min="1"
+        :max="LIMITS.gatheringDaysMax"
+        :class="[inputClass, 'md:max-w-[calc(50%-0.5rem)]', { 'border-radar': errors.durationDays }]"
+        :aria-invalid="!!errors.durationDays"
+        aria-describedby="gathering-durationDays-hint gathering-durationDays-error"
+        data-test="gathering-durationDays"
+      />
+      <p id="gathering-durationDays-hint" class="text-sm text-sage mt-1">{{ t('gathering.duration_hint') }}</p>
+      <FieldError id="gathering-durationDays-error" :text="fieldText(errors.durationDays)" />
+    </div>
     <div class="w-full flex flex-col mb-4">
       <label for="gathering-jar" class="mb-2">{{ t('gathering.jar') }}*</label>
       <input
@@ -102,6 +120,7 @@ const values = reactive<GatheringFormValues>({
   collected: props.initial?.collected ?? 0,
   jarUrl: props.initial?.jarUrl ?? '',
   isUrgent: props.initial?.isUrgent ?? false,
+  ...(props.initial ? {} : { durationDays: LIMITS.gatheringDaysMax }),
 });
 const newPhotos = ref<File[]>([]);
 const existingPhotos = ref<Photo[]>([...(props.initial?.photos ?? [])]);
@@ -148,6 +167,7 @@ function payload(): GatheringPayload {
     collected: values.collected || 0,
     jarUrl: normalizeJarUrl(values.jarUrl),
     isUrgent: values.isUrgent,
+    ...(props.initial ? {} : { durationDays: values.durationDays as number }),
   };
 }
 

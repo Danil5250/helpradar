@@ -11,7 +11,12 @@ import {
   Min,
 } from 'class-validator';
 import { v } from '../../../common/validation';
-import { JAR_URL_REGEX, MAX_GOAL } from '../gatherings.constants';
+import {
+  GATHERING_DEFAULT_DAYS,
+  GATHERING_MAX_DAYS,
+  JAR_URL_REGEX,
+  MAX_GOAL,
+} from '../gatherings.constants';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -21,8 +26,10 @@ const DESCRIPTION = v(
   'DESCRIPTION_INVALID',
   'Description must be 10–2000 characters.',
 );
-const WHO = v('WHO_NEEDS_HELP_INVALID', 'Enter 2–225 characters.');
-const WHERE = v('WHERE_SPENT_INVALID', 'Enter 2–225 characters.');
+// SRS 3.2.25.2: both texts are 5 to 225 characters long
+const WHO = v('WHO_NEEDS_HELP_INVALID', 'Enter 5–225 characters.');
+const WHERE = v('WHERE_SPENT_INVALID', 'Enter 5–225 characters.');
+const DURATION = v('DURATION_INVALID', 'Choose a period of 1 to 30 days.');
 const GOAL = v('GOAL_INVALID', 'Enter a whole sum from 1 to 100 000 000 UAH.');
 const COLLECTED = v(
   'COLLECTED_INVALID',
@@ -43,16 +50,16 @@ export class CreateGatheringRequestDto {
   @Length(10, 2000, DESCRIPTION)
   description: string;
 
-  @ApiProperty({ minLength: 2, maxLength: 225 })
+  @ApiProperty({ minLength: 5, maxLength: 225 })
   @Transform(trim)
   @IsString(WHO)
-  @Length(2, 225, WHO)
+  @Length(5, 225, WHO)
   whoNeedsHelp: string;
 
-  @ApiProperty({ minLength: 2, maxLength: 225 })
+  @ApiProperty({ minLength: 5, maxLength: 225 })
   @Transform(trim)
   @IsString(WHERE)
-  @Length(2, 225, WHERE)
+  @Length(5, 225, WHERE)
   whereSpent: string;
 
   @ApiProperty({ example: 2 })
@@ -86,4 +93,16 @@ export class CreateGatheringRequestDto {
   @IsOptional()
   @IsBoolean(v('URGENT_INVALID', 'Invalid value.'))
   isUrgent?: boolean;
+
+  /** SRS 3.2.25.2: how long the gathering accepts support, 1 to 30 days (default 30). */
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: GATHERING_MAX_DAYS,
+    default: GATHERING_DEFAULT_DAYS,
+  })
+  @IsOptional()
+  @IsInt(DURATION)
+  @Min(1, DURATION)
+  @Max(GATHERING_MAX_DAYS, DURATION)
+  durationDays?: number;
 }

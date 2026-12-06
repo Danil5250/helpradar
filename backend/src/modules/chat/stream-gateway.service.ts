@@ -30,6 +30,23 @@ export interface ChatChannel {
 }
 
 /** Everything that talks to Stream. The secret never leaves the server: browsers only get user tokens. */
+export interface StoredMessage {
+  id: string;
+  channelId: string;
+  /** Stream user id (user-N). */
+  userId: string;
+  text: string;
+  type: string;
+  deleted: boolean;
+  attachments: Array<{ type: string; name: string; url: string }>;
+  createdAt: Date;
+}
+
+const isNotFound = (error: unknown): boolean => {
+  const failure = error as { status?: number; response?: { status?: number } };
+  return failure?.status === 404 || failure?.response?.status === 404;
+};
+
 @Injectable()
 export class StreamGateway {
   private readonly logger = new Logger(StreamGateway.name);
@@ -74,6 +91,47 @@ export class StreamGateway {
       } as never);
       await remote.create();
       await remote.updatePartial({ set: subject as never });
+    });
+  }
+
+  /** A message as stored in Stream, or null when there is no such message. */
+  async getMessage(id: string): Promise<StoredMessage | null> {
+    return this.run(async (client) => {
+      try {
+        const { message } = await client.getMessage(id);
+        const [type, channelId] = (message.cid ?? '').split(':');
+        if (type !== CHAT_CHANNEL_TYPE || !channelId) return null;
+        return {
+          id: message.id,
+          channelId,
+          userId: message.user?.id ?? '',
+          text: message.text ?? '',
+          type: message.type ?? 'regular',
+          deleted: !!message.deleted_at || message.type === 'deleted',
+          attachments: (message.attachments ?? []).map((item) => ({
+            type: item.type ?? 'file',
+            name: item.title ?? item.fallback ?? '',
+            url: item.image_url ?? item.asset_url ?? item.thumb_url ?? '',
+          })),
+          createdAt: message.created_at
+            ? new Date(message.created_at as string)
+            : new Date(),
+        };
+      } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+      }
+    });
+  }
+
+  /** Removes a message for everybody (an administrator's decision); a missing message counts as removed. */
+  async deleteMessage(id: string): Promise<void> {
+    await this.run(async (client) => {
+      try {
+        await client.deleteMessage(id);
+      } catch (error) {
+        if (!isNotFound(error)) throw error;
+      }
     });
   }
 

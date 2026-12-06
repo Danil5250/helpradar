@@ -33,6 +33,14 @@ describe('allowedDecisions', () => {
     expect(of(ComplaintTargetType.User, 'Active')).toEqual(['approve']);
   });
 
+  it('dismisses a complaint about a chat message or deletes the message', () => {
+    expect(of(ComplaintTargetType.Message, 'Visible')).toEqual([
+      'approve',
+      'delete',
+    ]);
+    expect(of(ComplaintTargetType.Message, 'Deleted', false)).toEqual([]);
+  });
+
   it('offers nothing for deleted objects', () => {
     expect(of(ComplaintTargetType.Announcement, 'Deleted', false)).toEqual([]);
   });

@@ -36,6 +36,19 @@ describe('gatherings', () => {
     for (const goal of [0, 1.5, 100_000_001]) expect(validateGathering({ ...form, goal }).goal).toBe('GOAL_INVALID');
   });
 
+  it('asks for 5 to 225 characters about who is helped and where the money goes (SRS 3.2.25)', () => {
+    expect(validateGathering({ ...form, whoNeedsHelp: 'Мамі', whereSpent: 'Ліки' })).toEqual({
+      whoNeedsHelp: 'WHO_NEEDS_HELP_INVALID',
+      whereSpent: 'WHERE_SPENT_INVALID',
+    });
+    expect(validateGathering({ ...form, whoNeedsHelp: 'Мамі.', whereSpent: 'x'.repeat(225) })).toEqual({});
+  });
+
+  it('accepts a period of 1 to 30 whole days on creation', () => {
+    for (const durationDays of [1, 30]) expect(validateGathering({ ...form, durationDays })).toEqual({});
+    for (const durationDays of [0, 31, 2.5, '' as const]) expect(validateGathering({ ...form, durationDays }).durationDays).toBe('DURATION_INVALID');
+  });
+
   it('brings the jar link to one form', () => {
     const url = 'https://send.monobank.ua/jar/3wR9tL5bYz';
     for (const value of [
