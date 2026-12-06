@@ -30,6 +30,8 @@ export class GatheringResponseDto {
   reportPhotos: GatheringPhotoResponseDto[];
   createdAt: string;
   closedAt: string | null;
+  /** End of the gathering (SRS 3.2.25); an active one is extended before it. */
+  expiresAt: string;
   isOwner: boolean;
   /** Reason of an administrator's decision (hidden, changes requested); the author only. */
   moderationNote: string | null;

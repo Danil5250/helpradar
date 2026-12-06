@@ -3,8 +3,8 @@ import type { UserRole } from '~/composables/useAuth';
 export type ComplaintReason = 'Spam' | 'Fraud' | 'OffensiveContent' | 'PersonalDataViolation' | 'Other';
 export const COMPLAINT_REASONS: ComplaintReason[] = ['Spam', 'Fraud', 'OffensiveContent', 'PersonalDataViolation', 'Other'];
 export type ComplaintStatus = 'Pending' | 'InReview' | 'Resolved' | 'Rejected';
-export type ModeratedType = 'Announcement' | 'Gathering' | 'User' | 'Comment';
-export const MODERATED_TYPES: ModeratedType[] = ['Announcement', 'Gathering', 'User', 'Comment'];
+export type ModeratedType = 'Announcement' | 'Gathering' | 'User' | 'Comment' | 'Message';
+export const MODERATED_TYPES: ModeratedType[] = ['Announcement', 'Gathering', 'User', 'Comment', 'Message'];
 export type ModerationDecision = 'approve' | 'hide' | 'delete' | 'request_changes' | 'restore';
 /** SRS 3.2.21.3 step 4: these decisions need a reason. */
 export const REASON_REQUIRED: ModerationDecision[] = ['hide', 'delete', 'request_changes'];

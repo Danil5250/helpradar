@@ -7,6 +7,9 @@
         <AppButton variant="secondary" block :disabled="busy" data-test="gathering-urgent" @click="toggleUrgent">
           {{ t(gathering.isUrgent ? 'gathering.remove_urgent' : 'gathering.make_urgent') }}
         </AppButton>
+        <AppButton v-if="!ended" variant="secondary" block :disabled="busy" data-test="gathering-extend" @click="extending = true">
+          <AppIcon name="calendar" class="h-4 w-4" />{{ t('gathering.extend') }}
+        </AppButton>
         <AppButton variant="secondary" block :disabled="busy" data-test="gathering-close" @click="confirming = 'close'">
           <AppIcon name="check-circle" class="h-4 w-4" />{{ t('gathering.close') }}
         </AppButton>
@@ -48,6 +51,7 @@
       @confirm="confirmed"
       @close="confirming = null"
     />
+    <GatheringExtendModal :is-open="extending" :expires-at="gathering.expiresAt" :busy="busy" @confirm="extend" @close="extending = false" />
   </div>
 </template>
 
@@ -68,13 +72,18 @@ const gatherings = useGatherings();
 const chat = useChat();
 
 // Utils
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const errorText = useApiErrorText();
 
 // Data
 const busy = ref(false);
 const confirming = ref<'close' | 'delete' | null>(null);
+const extending = ref(false);
+
+// Computed
+/** The period is over: the gathering waits for the automatic closing and cannot be extended. */
+const ended = computed(() => new Date(props.gathering.expiresAt).getTime() <= Date.now());
 
 // Methods
 async function run(action: () => Promise<void>) {
@@ -99,6 +108,15 @@ function toggleUrgent() {
   return run(async () => {
     emit('updated', await gatherings.update(props.gathering.id, { isUrgent: !props.gathering.isUrgent }));
     show(t('changes_saved'));
+  });
+}
+
+function extend(days: number) {
+  return run(async () => {
+    const updated = await gatherings.extend(props.gathering.id, days);
+    extending.value = false;
+    emit('updated', updated);
+    show(t('gathering.extended', { date: formatDate(updated.expiresAt, locale.value) }));
   });
 }
 

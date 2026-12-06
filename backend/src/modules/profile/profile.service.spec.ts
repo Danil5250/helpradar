@@ -79,11 +79,10 @@ describe('ProfileService', () => {
     expect(publicProfile).toMatchObject({
       id: 1,
       name: 'Anna Test',
-      email: user.email,
       phoneNumber: user.phoneNumber,
       city: 'Kyiv',
     });
-    for (const field of ['street', 'password', 'pendingEmail'])
+    for (const field of ['email', 'street', 'password', 'pendingEmail'])
       expect(publicProfile).not.toHaveProperty(field);
   });
   it('includes volunteer rating and review count', async () => {

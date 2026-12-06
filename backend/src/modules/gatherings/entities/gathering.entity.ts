@@ -24,6 +24,7 @@ export enum GatheringStatus {
 /** SRS 3.4.4 Gathering class. */
 @Entity('gatherings')
 @Index('idx_gatherings_status_created', ['status', 'createdAt'])
+@Index('idx_gatherings_status_expires', ['status', 'expiresAt'])
 @Index('idx_gatherings_user', ['userId'])
 @Check('chk_gatherings_goal', '"goal" > 0')
 @Check('chk_gatherings_collected', '"collected" >= 0')
@@ -70,6 +71,10 @@ export class Gathering {
 
   @Column({ type: 'timestamptz', nullable: true })
   closedAt: Date | null;
+
+  /** SRS 3.2.25 - 3.2.26: the end of the gathering; it closes on its own then and can be extended before. */
+  @Column({ type: 'timestamptz' })
+  expiresAt: Date;
 
   @Column({ type: 'boolean', default: false })
   isFlaggedForModeration: boolean;

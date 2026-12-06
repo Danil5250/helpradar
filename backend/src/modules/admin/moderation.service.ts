@@ -16,6 +16,7 @@ import {
   OPEN_COMPLAINT_STATUSES,
 } from '../complaints/complaint.types';
 import { Complaint } from '../complaints/entities/complaint.entity';
+import { ReportedMessagesService } from '../complaints/reported-messages.service';
 import {
   ModerationTargetsService,
   type TargetSummary,
@@ -59,6 +60,7 @@ export const MODERATED_TYPES = [
   ComplaintTargetType.Gathering,
   ComplaintTargetType.User,
   ComplaintTargetType.Comment,
+  ComplaintTargetType.Message,
 ] as const;
 export type ModeratedType = (typeof MODERATED_TYPES)[number];
 
@@ -95,6 +97,8 @@ export function allowedDecisions(
         : ['approve', 'hide'];
     case ComplaintTargetType.User:
       return ['approve'];
+    case ComplaintTargetType.Message:
+      return ['approve', 'delete'];
     default:
       return [];
   }
@@ -112,6 +116,7 @@ export class ModerationService {
     private readonly mail: MailService,
     @Inject(appConfig.KEY)
     private readonly config: ConfigType<typeof appConfig>,
+    private readonly messages?: ReportedMessagesService,
   ) {}
 
   /**
@@ -413,6 +418,13 @@ export class ModerationService {
         reason,
         `/gatherings/${id}`,
       );
+    }
+    if (type === ComplaintTargetType.Message) {
+      if (decision === 'delete') {
+        if (!this.messages) throw new AppException('CHAT_UNAVAILABLE');
+        await this.messages.remove(manager, id);
+      }
+      return null;
     }
     if (type === ComplaintTargetType.Comment) {
       const c = await manager.findOneByOrFail(Comment, { id });

@@ -8,6 +8,7 @@ import { GatheringPhoto } from './entities/gathering-photo.entity';
 import { Gathering } from './entities/gathering.entity';
 import { GatheringsController } from './gatherings.controller';
 import { GatheringsService } from './gatherings.service';
+import { GatheringsTasks } from './gatherings.tasks';
 
 @Module({
   imports: [
@@ -18,6 +19,6 @@ import { GatheringsService } from './gatherings.service';
     StorageModule,
   ],
   controllers: [GatheringsController],
-  providers: [GatheringsService],
+  providers: [GatheringsService, GatheringsTasks],
 })
 export class GatheringsModule {}

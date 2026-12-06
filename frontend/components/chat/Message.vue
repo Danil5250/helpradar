@@ -67,6 +67,13 @@
           <button type="button" class="underline hover:text-forest" data-test="message-delete" @click="emit('remove')">{{ t('delete') }}</button>
         </template>
       </span>
+      <!-- a message of the other person can be reported even in a blocked dialogue (SRS 3.2.21) -->
+      <span
+        v-if="!message.mine && !message.deleted && !message.sending && !message.failed"
+        class="xl:opacity-0 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100 transition-opacity"
+      >
+        <ReportButton target-type="Message" :target-id="message.id" compact inherit />
+      </span>
     </div>
   </li>
 </template>

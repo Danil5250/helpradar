@@ -237,8 +237,10 @@
     "FILE_EMPTY": "The file is empty.",
     "CHAT_UNAVAILABLE": "The chat is temporarily unavailable. Please try again later.",
     "CHAT_NOT_ALLOWED": "This chat is not available.",
-    "WHO_NEEDS_HELP_INVALID": "Enter who needs help (2–225 characters).",
-    "WHERE_SPENT_INVALID": "Enter where the money will be spent (2–225 characters).",
+    "WHO_NEEDS_HELP_INVALID": "Enter who needs help (5–225 characters).",
+    "WHERE_SPENT_INVALID": "Enter where the money will be spent (5–225 characters).",
+    "DURATION_INVALID": "Choose a period of 1 to 30 days.",
+    "EXTENSION_INVALID": "Choose 1 to 14 days.",
     "GOAL_INVALID": "Enter a whole sum from 1 to 100,000,000 ₴.",
     "COLLECTED_INVALID": "Enter a whole sum from 0 to 100,000,000 ₴.",
     "JAR_URL_INVALID": "Enter a link like send.monobank.ua/jar/3wR9tL5bYz.",
@@ -628,6 +630,16 @@
     "edit_report": "Edit the report",
     "author": "Author",
     "closed_on": "Closed on {date}",
+    "expires_on": "Open until {date}",
+    "ended": "The gathering period is over; it will close automatically.",
+    "duration": "Period, days",
+    "duration_hint": "From 1 to 30 days. When it ends, the gathering closes automatically; you can extend it before that.",
+    "extend": "Extend",
+    "extend_title": "Extend the gathering",
+    "extend_message": "How many days should the gathering be extended by? Up to 14 days at a time.",
+    "extend_days": "Days",
+    "extend_until": "New end: {date}",
+    "extended": "The gathering is extended until {date}.",
     "back": "Back to gatherings",
     "back_one": "Back to the gathering",
     "helmet": "Gatherings - HelpRadar",
@@ -652,7 +664,8 @@
       "Gathering": "Gathering",
       "User": "User",
       "Comment": "Review",
-      "Category": "Category"
+      "Category": "Category",
+      "Message": "Chat message"
     },
     "role": {
       "volunteer": "Volunteer",
@@ -696,7 +709,9 @@
       "city": "City",
       "rating": "Rating",
       "volunteer": "Volunteer",
-      "announcement": "Announcement"
+      "announcement": "Announcement",
+      "sent": "Sent",
+      "file": "File"
     },
     "decision": {
       "approve": "No violation",

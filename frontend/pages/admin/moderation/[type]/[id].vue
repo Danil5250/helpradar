@@ -189,7 +189,7 @@ const localeTag = () => (locale.value === 'en' ? 'en-GB' : 'uk-UA');
 const dateTime = (value: string) => new Date(value).toLocaleString(localeTag(), { dateStyle: 'medium', timeStyle: 'short' });
 const time = (value: string) => new Date(value).toLocaleTimeString(localeTag(), { timeStyle: 'short' });
 function factValue(fact: { key: string; value: string }) {
-  if (fact.key === 'expires') return dateTime(fact.value);
+  if (fact.key === 'expires' || fact.key === 'sent') return dateTime(fact.value);
   if (fact.key === 'category') return translatedCategory(fact.value);
   if (fact.key === 'goal' || fact.key === 'collected') return `${new Intl.NumberFormat(localeTag()).format(Number(fact.value))} ₴`;
   if (fact.key === 'urgent') return t(fact.value === 'yes' ? 'yes' : 'no');

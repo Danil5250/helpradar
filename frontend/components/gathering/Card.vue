@@ -18,6 +18,9 @@
       <p class="text-sm text-sage mb-3 break-words line-clamp-3">{{ gathering.description }}</p>
       <p class="mb-2 break-words line-clamp-2">{{ gathering.whoNeedsHelp }}</p>
       <p class="mb-5 break-words line-clamp-2">{{ gathering.whereSpent }}</p>
+      <p v-if="gathering.status === 'Active'" class="text-sm text-sage mb-3" data-test="gathering-expires">
+        {{ t('gathering.expires_on', { date: formatDate(gathering.expiresAt, locale) }) }}
+      </p>
       <GatheringProgress :gathering="gathering" class="mt-auto" />
     </div>
     <div class="px-8 pb-8 w-full max-w-xs mx-auto flex flex-col gap-3">

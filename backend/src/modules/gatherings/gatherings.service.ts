@@ -26,6 +26,7 @@ import {
 } from './entities/gathering-photo.entity';
 import { Gathering, GatheringStatus } from './entities/gathering.entity';
 import {
+  GATHERING_DEFAULT_DAYS,
   GATHERINGS_PAGE_SIZE,
   MAX_ACTIVE_GATHERINGS,
   MAX_GATHERING_PHOTOS,
@@ -144,6 +145,9 @@ export class GatheringsService {
           isUrgent: dto.isUrgent ?? false,
           userId: user.id,
           status: GatheringStatus.Active,
+          expiresAt: new Date(
+            Date.now() + (dto.durationDays ?? GATHERING_DEFAULT_DAYS) * DAY_MS,
+          ),
           isFlaggedForModeration: this.hasStopWord(dto),
         }),
       );
@@ -166,6 +170,36 @@ export class GatheringsService {
       if (this.hasStopWord(entity)) entity.isFlaggedForModeration = true;
     });
     return this.getOne(id, user);
+  }
+
+  /** SRS 3.2.26: an active gathering is extended by up to 14 days before it ends. */
+  async extend(
+    user: AuthUser,
+    id: number,
+    days: number,
+  ): Promise<GatheringResponseDto> {
+    await this.change(user, id, (entity) => {
+      this.assertStatus(entity, GatheringStatus.Active);
+      // an ended gathering waits for the automatic closing and cannot be extended any more
+      if (entity.expiresAt.getTime() <= Date.now())
+        throw new AppException('GATHERING_ACTION_UNAVAILABLE');
+      entity.expiresAt = new Date(entity.expiresAt.getTime() + days * DAY_MS);
+    });
+    return this.getOne(id, user);
+  }
+
+  /**
+   * SRS 3.2.26: gatherings close on their own when their period ends; the report can be added then.
+   * Returns the number of closed gatherings.
+   */
+  async closeExpired(): Promise<number> {
+    const rows = await this.gatherings.query(
+      `UPDATE "gatherings" SET "status" = 'Closed', "closed_at" = "expires_at"
+       WHERE "status" = 'Active' AND "expires_at" <= now()
+       RETURNING "id"`,
+    );
+    const closed = Array.isArray(rows[0]) ? rows[0] : rows;
+    return closed.length;
   }
 
   async close(user: AuthUser, id: number): Promise<GatheringResponseDto> {
@@ -356,9 +390,7 @@ export class GatheringsService {
       goal: entity.goal,
       collected: entity.collected,
       cardCollected: entity.cardCollected,
-      cardPaymentsEnabled:
-        entity.status === GatheringStatus.Active &&
-        !!this.config.monobank.token,
+      cardPaymentsEnabled: isOpen(entity) && !!this.config.monobank.token,
       jarUrl: entity.jarUrl,
       isUrgent: entity.isUrgent,
       status: entity.status,
@@ -374,10 +406,23 @@ export class GatheringsService {
       reportPhotos: photos('report'),
       createdAt: entity.createdAt.toISOString(),
       closedAt: entity.closedAt?.toISOString() ?? null,
+      expiresAt: entity.expiresAt.toISOString(),
       isOwner: entity.userId === viewer?.id,
       // the reason of a moderation decision is shown to the author only
       moderationNote:
         entity.userId === viewer?.id ? entity.moderationNote : null,
     };
   }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Takes support: active and not past its end (the automatic closing runs every few minutes). */
+export function isOpen(
+  entity: Pick<Gathering, 'status' | 'expiresAt'>,
+  now = Date.now(),
+): boolean {
+  return (
+    entity.status === GatheringStatus.Active && entity.expiresAt.getTime() > now
+  );
 }

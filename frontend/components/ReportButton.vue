@@ -3,7 +3,8 @@
   <button
     v-if="compact && !isAdmin"
     type="button"
-    class="inline-flex items-center gap-1 text-xs text-sage hover:text-red-800 underline"
+    class="inline-flex items-center gap-1 text-xs hover:text-red-800 underline"
+    :class="inherit ? '' : 'text-sage'"
     :data-test="`report-${targetType}`"
     @click="start"
   >
@@ -67,10 +68,19 @@ import { COMPLAINT_REASONS, type ComplaintReason } from '~/types/admin';
 
 // Props
 const props = withDefaults(
-  defineProps<{ targetType: 'Announcement' | 'Gathering' | 'User' | 'Comment'; targetId: number; compact?: boolean; block?: boolean }>(),
+  defineProps<{
+    targetType: 'Announcement' | 'Gathering' | 'User' | 'Comment' | 'Message';
+    /** For chat messages: the id of the message in the chat service. */
+    targetId: number | string;
+    compact?: boolean;
+    block?: boolean;
+    /** Takes the text colour of the surrounding line (chat message actions). */
+    inherit?: boolean;
+  }>(),
   {
     compact: false,
     block: false,
+    inherit: false,
   }
 );
 
@@ -116,14 +126,11 @@ async function send() {
   busy.value = true;
   error.value = '';
   try {
-    await apiFetch('/complaints', {
+    const details = { reason: reason.value, ...(comment.value.trim() ? { comment: comment.value.trim() } : {}) };
+    // chat messages live in the chat service and are known by their own id there
+    await apiFetch(props.targetType === 'Message' ? '/complaints/message' : '/complaints', {
       method: 'POST',
-      body: {
-        targetType: props.targetType,
-        targetId: props.targetId,
-        reason: reason.value,
-        ...(comment.value.trim() ? { comment: comment.value.trim() } : {}),
-      },
+      body: props.targetType === 'Message' ? { messageId: props.targetId, ...details } : { targetType: props.targetType, targetId: props.targetId, ...details },
     });
     open.value = false;
     show(t('report.sent'));

@@ -25,5 +25,6 @@ import { StreamGateway } from './stream-gateway.service';
   ],
   controllers: [ChatController],
   providers: [ChatService, StreamGateway],
+  exports: [StreamGateway],
 })
 export class ChatModule {}

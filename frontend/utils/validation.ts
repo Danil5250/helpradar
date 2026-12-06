@@ -17,7 +17,10 @@ export const LIMITS = {
   expiryDefault: 14,
   maxPhotos: 5,
   aboutMax: 500,
+  gatheringTextMin: 5,
   gatheringTextMax: 225,
+  gatheringDaysMax: 30,
+  gatheringExtendMax: 14,
   goalMax: 100_000_000,
   streetMax: 255,
   commentMax: 1000,
@@ -141,6 +144,8 @@ export interface GatheringFormValues {
   collected: number | '';
   jarUrl: string;
   isUrgent: boolean;
+  /** Only on creation: the period cannot be edited later, only extended. */
+  durationDays?: number | '';
 }
 
 export type GatheringField = keyof GatheringFormValues;
@@ -151,12 +156,16 @@ export function validateGathering(form: GatheringFormValues): Errors<GatheringFi
   const sum = (value: number | '', min: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= LIMITS.goalMax;
   if (!between(form.title, LIMITS.titleMin, LIMITS.titleMax)) errors.title = 'TITLE_INVALID';
   if (!between(form.description, LIMITS.descriptionMin, LIMITS.descriptionMax)) errors.description = 'DESCRIPTION_INVALID';
-  if (!between(form.whoNeedsHelp, 2, LIMITS.gatheringTextMax)) errors.whoNeedsHelp = 'WHO_NEEDS_HELP_INVALID';
-  if (!between(form.whereSpent, 2, LIMITS.gatheringTextMax)) errors.whereSpent = 'WHERE_SPENT_INVALID';
+  if (!between(form.whoNeedsHelp, LIMITS.gatheringTextMin, LIMITS.gatheringTextMax)) errors.whoNeedsHelp = 'WHO_NEEDS_HELP_INVALID';
+  if (!between(form.whereSpent, LIMITS.gatheringTextMin, LIMITS.gatheringTextMax)) errors.whereSpent = 'WHERE_SPENT_INVALID';
   if (!form.categoryId) errors.categoryId = 'CATEGORY_INVALID';
   if (!sum(form.goal, 1)) errors.goal = 'GOAL_INVALID';
   if (form.collected !== '' && !sum(form.collected, 0)) errors.collected = 'COLLECTED_INVALID';
   if (!JAR_URL_REGEX.test(normalizeJarUrl(form.jarUrl))) errors.jarUrl = 'JAR_URL_INVALID';
+  if (form.durationDays !== undefined) {
+    const days = form.durationDays;
+    if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > LIMITS.gatheringDaysMax) errors.durationDays = 'DURATION_INVALID';
+  }
   return errors;
 }
 

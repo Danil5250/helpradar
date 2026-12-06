@@ -3,7 +3,9 @@ import { validate } from 'class-validator';
 import { Role } from '../users/enums/role.enum';
 import { CreateGatheringRequestDto } from './dto/create-gathering.request.dto';
 import { GatheringStatus } from './entities/gathering.entity';
-import { GatheringsService } from './gatherings.service';
+import { GatheringsService, isOpen } from './gatherings.service';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 describe('GatheringsService', () => {
   let service: GatheringsService;
@@ -35,6 +37,7 @@ describe('GatheringsService', () => {
       status: GatheringStatus.Active,
       report: null,
       closedAt: null,
+      expiresAt: new Date(Date.now() + 3 * DAY),
       createdAt: new Date('2026-01-01'),
       category: { id: 2, name: 'Medicine' },
       user: { id: 1, firstName: 'Anna', lastName: 'Test', avatarUrl: '/a' },
@@ -110,6 +113,49 @@ describe('GatheringsService', () => {
       reportPhotos: [{ id: 2, url: '/r' }],
       isOwner: true,
     });
+  });
+
+  it('sets the period: 30 days by default or the chosen number of days', async () => {
+    const before = Date.now();
+    await service.create(author, input);
+    await service.create(author, { ...input, durationDays: 5 });
+    const [first, second] = manager.save.mock.calls.map(
+      (call: any[]) => call[0].expiresAt.getTime() - before,
+    );
+    expect(Math.round(first / DAY)).toBe(30);
+    expect(Math.round(second / DAY)).toBe(5);
+  });
+
+  it('extends an active gathering and refuses an ended one', async () => {
+    const end = entity.expiresAt.getTime();
+    const result = await service.extend(author, 7, 14);
+    expect(entity.expiresAt.getTime()).toBe(end + 14 * DAY);
+    expect(result.expiresAt).toBe(entity.expiresAt.toISOString());
+    await expect(
+      service.extend({ ...author, id: 2 }, 7, 1),
+    ).rejects.toMatchObject({ code: 'GATHERING_NOT_AUTHOR' });
+    entity.expiresAt = new Date(Date.now() - 1000);
+    await expect(service.extend(author, 7, 1)).rejects.toMatchObject({
+      code: 'GATHERING_ACTION_UNAVAILABLE',
+    });
+    entity.expiresAt = new Date(Date.now() + DAY);
+    entity.status = GatheringStatus.Closed;
+    await expect(service.extend(author, 7, 1)).rejects.toMatchObject({
+      code: 'GATHERING_ACTION_UNAVAILABLE',
+    });
+  });
+
+  it('takes support only until the end of the period', () => {
+    const now = Date.now();
+    const active = {
+      status: GatheringStatus.Active,
+      expiresAt: new Date(now + 1),
+    };
+    expect(isOpen(active, now)).toBe(true);
+    expect(isOpen({ ...active, expiresAt: new Date(now) }, now)).toBe(false);
+    expect(isOpen({ ...active, status: GatheringStatus.Closed }, now)).toBe(
+      false,
+    );
   });
 
   it('checks the role, the e-mail, the category and the limit', async () => {

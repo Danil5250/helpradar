@@ -229,7 +229,6 @@ export class ProfileService {
     return {
       id: user.id,
       name: `${user.firstName} ${user.lastName}`,
-      email: user.email,
       phoneNumber: user.phoneNumber,
       avatarUrl: this.signer.resolve(user.avatarUrl),
       city: volunteer?.city ?? personInNeed?.city ?? null,

@@ -93,6 +93,8 @@ describe('PaymentsService', () => {
       findOne: jest.fn(async () => ({
         id: 7,
         title: 'Hospital',
+        status: 'Active',
+        expiresAt: new Date(Date.now() + 60_000),
         user: { id: 3, blockedUntil: null },
       })),
     };

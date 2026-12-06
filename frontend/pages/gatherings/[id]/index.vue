@@ -36,6 +36,11 @@
                 gathering.closedAt ? t('gathering.closed_on', { date: formatDate(gathering.closedAt, locale) }) : formatDate(gathering.createdAt, locale)
               }}
             </p>
+            <p v-if="gathering.status === 'Active'" class="flex items-center -mt-3 mb-6" data-test="gathering-expires">
+              <AppIcon name="clock" class="mr-2 text-forest" />{{
+                ended ? t('gathering.ended') : t('gathering.expires_on', { date: formatDate(gathering.expiresAt, locale) })
+              }}
+            </p>
             <GatheringProgress :gathering="gathering" />
             <GatheringPayment :gathering="gathering" @paid="load" />
             <p v-if="gathering.status === 'Active'" class="text-sm text-sage my-5">{{ t('gathering.jar_note') }}</p>
@@ -84,6 +89,9 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const errorText = useApiErrorText();
 useHead({ title: computed(() => (gathering.value ? `${gathering.value.title} - HelpRadar` : t('gathering.helmet'))) });
+
+// Computed
+const ended = computed(() => !!gathering.value && new Date(gathering.value.expiresAt).getTime() <= Date.now());
 
 // Methods
 async function load() {
