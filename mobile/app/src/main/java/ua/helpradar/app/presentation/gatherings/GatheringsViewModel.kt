@@ -157,7 +157,7 @@ class GatheringsViewModel(
         _uiState.update {
             it.copy(
                 myGatherings = items,
-                totalCollectedAmount = items.sumOf { item -> item.currentAmount },
+                totalCollectedAmount = items.sumOf { item -> item.totalCollected },
                 activeCampaignsCount = items.count { item -> item.status != GatheringStatus.COMPLETED }
             )
         }

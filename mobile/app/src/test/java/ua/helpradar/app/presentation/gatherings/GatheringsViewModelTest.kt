@@ -41,7 +41,7 @@ class GatheringsViewModelTest {
         GatheringItem(
             id = 102, title = "Павербанки для медиків",
             description = "Джерела живлення", category = "Медицина",
-            currentAmount = 38200, targetAmount = 40000, jarUrl = "send.monobank.ua/powerbanks",
+            currentAmount = 38200, cardCollected = 200, targetAmount = 40000, jarUrl = "send.monobank.ua/powerbanks",
             authorName = "Я", authorInitials = "Я", status = GatheringStatus.NEARLY_DONE, isMine = true
         )
     )
@@ -75,7 +75,7 @@ class GatheringsViewModelTest {
 
         assertFalse(viewModel.uiState.value.gatherings.isEmpty())
         assertEquals(2, viewModel.uiState.value.myGatherings.size)
-        assertEquals(110600, viewModel.uiState.value.totalCollectedAmount)
+        assertEquals(110800, viewModel.uiState.value.totalCollectedAmount)
         assertEquals(2, viewModel.uiState.value.activeCampaignsCount)
     }
 
