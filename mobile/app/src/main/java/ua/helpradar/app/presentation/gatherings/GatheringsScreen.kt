@@ -25,6 +25,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
@@ -51,6 +53,7 @@ fun GatheringsScreen(
     onProfileClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onGatheringClick: (Int) -> Unit = {},
+    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
     viewModel: GatheringsViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
