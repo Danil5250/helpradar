@@ -14,6 +14,7 @@
 <script setup lang="ts">
 // Imports
 import type { MapMarker } from '~/types/announcement';
+import { buttonClasses } from '~/utils/button';
 import { groupMapMarkers, expandedMarkerPoints } from '~/utils/map';
 
 // Props
@@ -49,7 +50,7 @@ function cardHtml(marker: MapMarker): string {
     <p class="text-sm text-sage">${escapeHtml(t(`category.${marker.category.id}`, marker.category.name))}</p>
     <p class="text-sm mt-1 break-words">${escapeHtml(marker.description)}</p>
     <p class="text-sm mt-1">${escapeHtml(formatDistance(marker.distanceKm, locale.value))} · ${escapeHtml(timeAgo(marker.datePosted, locale.value))}</p>
-    <button type="button" data-announcement="${marker.id}" class="mt-2 bg-radar text-charcoal font-bold rounded-full px-4 py-1 uppercase text-sm">${escapeHtml(t('more_details'))}</button>
+    <button type="button" data-announcement="${marker.id}" class="mt-2 ${buttonClasses('primary', 'sm')}">${escapeHtml(t('more_details'))}</button>
   </div>`;
 }
 

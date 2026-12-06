@@ -7,11 +7,9 @@
       </div>
       <div class="flex flex-col md:flex-row gap-4 items-stretch md:items-center">
         <AppSelect v-model="sort" :options="sortOptions" :prefix="t('sort_by')" data-test="gathering-sort" />
-        <NuxtLink v-if="canPublish" to="/gatherings/create">
-          <AppButton is-filled class="px-4 w-full md:w-auto" data-test="gathering-create"
-            ><AppIcon name="plus" class="inline mr-1" />{{ t('gathering.create') }}</AppButton
-          >
-        </NuxtLink>
+        <AppButton v-if="canPublish" to="/gatherings/create" data-test="gathering-create" class="w-full md:w-auto"
+          ><AppIcon name="plus" />{{ t('gathering.create') }}</AppButton
+        >
       </div>
     </div>
     <nav v-if="canPublish" class="inline-flex rounded-full border-2 border-forest overflow-hidden mt-6" :aria-label="t('gathering.title')">

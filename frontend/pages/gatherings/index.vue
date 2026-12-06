@@ -14,11 +14,11 @@
         {{ errorText(loadError, 'errors.GATHERINGS_UNAVAILABLE') }}
       </p>
       <div>
-        <AppButton has-outline @click="load(items.length === 0)">{{ t('try_again') }}</AppButton>
+        <AppButton variant="secondary" @click="load(items.length === 0)">{{ t('try_again') }}</AppButton>
       </div>
     </div>
     <div v-else-if="hasMore" class="flex justify-center mt-8">
-      <AppButton is-filled class="uppercase" :loading="loading" data-test="show-more" @click="load(false)">{{ t('show_more') }}</AppButton>
+      <AppButton :loading="loading" data-test="show-more" @click="load(false)">{{ t('show_more') }}</AppButton>
     </div>
   </div>
 </template>

@@ -57,14 +57,9 @@
         @input="emit('typing')"
         @keydown.enter.exact="onEnter"
       />
-      <button
-        type="submit"
-        class="inline-flex items-center gap-2 h-[43px] rounded-full bg-forest text-almost-white px-4 md:px-5 text-sm font-bold hover:bg-forest-dark disabled:opacity-60 disabled:cursor-not-allowed"
-        :disabled="!canSend"
-        data-test="chat-send"
-      >
-        <AppIcon name="send" class="!h-4 !w-4" /><span class="sr-only md:not-sr-only">{{ t(editing ? 'save_changes' : 'chat.send') }}</span>
-      </button>
+      <AppButton type="submit" :disabled="!canSend" data-test="chat-send">
+        <AppIcon name="send" /><span class="sr-only md:not-sr-only">{{ t(editing ? 'save_changes' : 'chat.send') }}</span>
+      </AppButton>
     </div>
     <FileFormatsHint v-if="!editing" :kinds="['chatMedia', 'chatFile']" class="mt-2 !text-xs hidden md:block" />
   </form>

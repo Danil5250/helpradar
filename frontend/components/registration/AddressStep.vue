@@ -72,7 +72,7 @@
       </p>
     </div>
 
-    <AppButton type="submit" is-filled :loading="submitting" class="w-full text-charcoal py-3 rounded-full mb-5" data-test="register-submit">
+    <AppButton size="lg" type="submit" :loading="submitting" class="w-full mb-5" data-test="register-submit">
       {{ t('create_accountUPPER') }}
     </AppButton>
   </form>

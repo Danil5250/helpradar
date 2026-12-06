@@ -20,10 +20,8 @@
       <p class="mb-5 break-words line-clamp-2">{{ gathering.whereSpent }}</p>
       <GatheringProgress :gathering="gathering" class="mt-auto" />
     </div>
-    <div class="px-4 pb-8 flex flex-col items-center gap-5">
-      <NuxtLink :to="`/gatherings/${gathering.id}`" :data-test="`gathering-details-${gathering.id}`"
-        ><AppButton is-filled class="uppercase">{{ t('more_details') }}</AppButton></NuxtLink
-      >
+    <div class="px-8 pb-8 w-full max-w-xs mx-auto flex flex-col gap-3">
+      <AppButton :to="`/gatherings/${gathering.id}`" block :data-test="`gathering-details-${gathering.id}`">{{ t('more_details') }}</AppButton>
       <GatheringActions :gathering="gathering" :manage="manage" @updated="emit('updated', $event)" @deleted="emit('deleted')" />
     </div>
   </article>

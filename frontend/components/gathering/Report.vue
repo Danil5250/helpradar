@@ -17,15 +17,17 @@
       <FieldError id="gathering-report-error" :text="error" class="mb-3" />
       <AnnouncementPhotoUploader v-model="newPhotos" :existing="existing" class="mt-3" @remove-existing="removeExisting" />
       <div class="flex flex-wrap gap-3">
-        <AppButton type="submit" is-filled :loading="saving" data-test="gathering-report-save">{{ t('gathering.save_report') }}</AppButton>
-        <AppButton v-if="gathering.report" has-outline @click="editing = false">{{ t('close') }}</AppButton>
+        <AppButton type="submit" :loading="saving" data-test="gathering-report-save">{{ t('gathering.save_report') }}</AppButton>
+        <AppButton v-if="gathering.report" variant="secondary" @click="editing = false">{{ t('close') }}</AppButton>
       </div>
     </form>
     <template v-else>
       <p v-if="gathering.report" class="whitespace-pre-line break-words" data-test="gathering-report-view">{{ gathering.report }}</p>
       <p v-else class="text-sage">{{ t('gathering.report_empty') }}</p>
       <GatheringPhotos v-if="gathering.reportPhotos.length" :photos="gathering.reportPhotos" class="mt-4" />
-      <AppButton v-if="gathering.isOwner" has-outline class="mt-5" data-test="gathering-report-edit" @click="edit">{{ t('gathering.edit_report') }}</AppButton>
+      <AppButton v-if="gathering.isOwner" variant="secondary" class="mt-5" data-test="gathering-report-edit" @click="edit">{{
+        t('gathering.edit_report')
+      }}</AppButton>
     </template>
   </section>
 </template>

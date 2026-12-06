@@ -4,9 +4,7 @@
     <div v-else-if="problem" class="text-center my-16" role="alert">
       <p class="inline-block border-l-4 border-radar bg-almost-white rounded-r-lg px-4 py-3 mb-6" data-test="gathering-problem">{{ problem }}</p>
       <div>
-        <NuxtLink to="/gatherings"
-          ><AppButton has-outline>{{ t('gathering.back') }}</AppButton></NuxtLink
-        >
+        <AppButton to="/gatherings" variant="secondary">{{ t('gathering.back') }}</AppButton>
       </div>
     </div>
     <template v-else-if="gathering">
@@ -41,7 +39,14 @@
             <GatheringProgress :gathering="gathering" />
             <GatheringPayment :gathering="gathering" @paid="load" />
             <p v-if="gathering.status === 'Active'" class="text-sm text-sage my-5">{{ t('gathering.jar_note') }}</p>
-            <GatheringActions :gathering="gathering" manage detailed class="mt-5" @updated="gathering = $event" @deleted="navigateTo('/gatherings/mine')" />
+            <GatheringActions
+              :gathering="gathering"
+              manage
+              detailed
+              class="mt-5 w-full max-w-sm mx-auto"
+              @updated="gathering = $event"
+              @deleted="navigateTo('/gatherings/mine')"
+            />
           </div>
         </aside>
       </div>

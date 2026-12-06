@@ -20,15 +20,9 @@
           step="1"
           required
           :disabled="busy"
-          class="w-28 border border-sage rounded-lg px-3 py-2"
+          class="w-28 h-11 border border-sage rounded-lg px-3"
         />
-        <button
-          type="submit"
-          :disabled="busy"
-          class="rounded-full border-2 border-radar bg-radar px-4 py-2 text-sm uppercase font-montserratMedium font-bold text-charcoal transition hover:ring-2 hover:ring-olive/40 disabled:opacity-60"
-        >
-          {{ t(busy ? 'gathering.opening_checkout' : 'gathering.donate_card') }}
-        </button>
+        <AppButton type="submit" :loading="busy">{{ t(busy ? 'gathering.opening_checkout' : 'gathering.donate_card') }}</AppButton>
       </div>
       <p v-if="errorMessage" role="alert" class="mt-2 text-sm text-red-700">{{ errorMessage }}</p>
     </form>

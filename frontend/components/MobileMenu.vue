@@ -1,10 +1,10 @@
 <template>
   <div
-    class="xl:hidden fixed top-[5.25rem] left-0 right-0 bg-almost-white z-20 overflow-hidden transform transition-all duration-500 ease-in-out"
-    :class="isOpen ? 'h-[calc(100vh-5.25rem)]' : 'h-0'"
+    class="lg:hidden fixed top-20 left-0 right-0 bg-almost-white z-20 overflow-hidden transform transition-all duration-500 ease-in-out"
+    :class="isOpen ? 'h-[calc(100dvh-5rem)]' : 'h-0'"
     :inert="!isOpen"
   >
-    <nav class="h-full flex flex-col my-10 sm:mx-5 md:mx-20 space-y-5 text-lg box-border w-[90%]">
+    <nav class="h-full flex flex-col gap-5 overflow-y-auto px-8 md:px-12 pt-6 pb-24 text-lg">
       <NavItem
         v-for="(item, index) in navItems"
         :key="item.to"
@@ -15,21 +15,23 @@
         :is-last="index === navItems.length - 1"
       />
 
-      <div class="flex flex-col space-y-5 md:mr-14 sm:mr-0 mt-auto pb-24">
-        <LanguageSelector />
+      <!-- the account block: who is signed in on the left, language and the account buttons on the right -->
+      <div class="mt-4 pt-6 border-t-2 border-sand flex flex-col md:flex-row md:items-center md:justify-between gap-5">
         <template v-if="isAuthenticated && user">
-          <NuxtLink to="/profile" class="font-montserratMedium flex items-center gap-2"
-            ><img :src="user.avatarUrl" alt="" class="w-8 h-8 rounded-full object-cover" />{{ user.firstName }} {{ user.lastName }}</NuxtLink
+          <NuxtLink to="/profile" class="font-montserratMedium flex items-center gap-3 hover:text-forest"
+            ><img :src="user.avatarUrl" alt="" class="w-10 h-10 rounded-full object-cover" />{{ user.firstName }} {{ user.lastName }}</NuxtLink
           >
-          <AppButton has-outline class="w-full md:text-pxl" @click="emit('logout')">{{ t('log_outUPPER') }}</AppButton>
+          <div class="flex items-center justify-between md:justify-end gap-5">
+            <LanguageSelector />
+            <AppButton variant="secondary" @click="emit('logout')">{{ t('log_outUPPER') }}</AppButton>
+          </div>
         </template>
         <template v-else>
-          <NuxtLink to="/login" class="w-full mt-8"
-            ><AppButton has-outline class="w-full md:text-pxl">{{ t('log_inUPPER') }}</AppButton></NuxtLink
-          >
-          <NuxtLink to="/registration" class="w-full"
-            ><AppButton is-filled class="w-full md:text-pxl">{{ t('registrationUPPER') }}</AppButton></NuxtLink
-          >
+          <LanguageSelector />
+          <div class="flex flex-col md:flex-row gap-3">
+            <AppButton to="/login" variant="secondary" class="w-full md:w-auto">{{ t('log_inUPPER') }}</AppButton>
+            <AppButton to="/registration" class="w-full md:w-auto">{{ t('registrationUPPER') }}</AppButton>
+          </div>
         </template>
       </div>
     </nav>

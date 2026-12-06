@@ -5,10 +5,8 @@
     <div v-else-if="problem" class="text-center my-16" role="alert">
       <p class="inline-block border-l-4 border-radar bg-almost-white rounded-r-lg px-4 py-3 mb-6" data-test="public-problem">{{ problem.text }}</p>
       <div>
-        <AppButton v-if="problem.retry" is-filled class="mr-3" @click="load">{{ t('try_again') }}</AppButton>
-        <NuxtLink to="/main"
-          ><AppButton has-outline>{{ t('back_to_list') }}</AppButton></NuxtLink
-        >
+        <AppButton v-if="problem.retry" class="mr-3" @click="load">{{ t('try_again') }}</AppButton>
+        <AppButton to="/main" variant="secondary">{{ t('back_to_list') }}</AppButton>
       </div>
     </div>
 

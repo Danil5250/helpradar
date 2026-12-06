@@ -40,10 +40,8 @@
       </p>
     </div>
 
-    <div class="flex justify-center items-center font-montserratMedium ml-4 mb-4 p-4">
-      <NuxtLink :to="`/main/announcement/${a.id}`">
-        <AppButton is-filled class="uppercase px-4 py-2 rounded-full">{{ t('more_details') }}</AppButton>
-      </NuxtLink>
+    <div class="px-8 pb-8 pt-4 w-full max-w-xs mx-auto">
+      <AppButton :to="`/main/announcement/${a.id}`" block>{{ t('more_details') }}</AppButton>
     </div>
   </article>
 </template>

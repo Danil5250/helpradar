@@ -24,7 +24,7 @@
           <p v-if="review.description" class="mt-3 whitespace-pre-line break-words">{{ review.description }}</p>
           <AppButton
             v-if="canEditReview(review, user?.id, now)"
-            has-outline
+            variant="secondary"
             class="mt-3"
             :disabled="loading"
             :data-test="`review-edit-${review.id}`"
@@ -36,7 +36,7 @@
     </ul>
 
     <div v-if="hasMore && !loadError" class="flex justify-center mt-6">
-      <AppButton has-outline :loading="loading" data-test="reviews-more" @click="load(false)">{{ t('show_more') }}</AppButton>
+      <AppButton variant="secondary" :loading="loading" data-test="reviews-more" @click="load(false)">{{ t('show_more') }}</AppButton>
     </div>
   </section>
 </template>

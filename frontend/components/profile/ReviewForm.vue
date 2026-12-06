@@ -38,8 +38,8 @@
     <FieldError :text="fieldText(errors.description)" />
     <p v-if="submitError" class="mt-2 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2" role="alert">{{ submitError }}</p>
     <div class="flex flex-wrap gap-3 mt-3">
-      <AppButton type="submit" is-filled :loading="busy" data-test="review-submit">{{ t(review ? 'saveUPPER' : 'send') }}</AppButton>
-      <AppButton v-if="review" has-outline :disabled="busy" data-test="review-cancel" @click="emit('cancel')">{{ t('cancel') }}</AppButton>
+      <AppButton type="submit" :loading="busy" data-test="review-submit">{{ t(review ? 'saveUPPER' : 'send') }}</AppButton>
+      <AppButton v-if="review" variant="secondary" :disabled="busy" data-test="review-cancel" @click="emit('cancel')">{{ t('cancel') }}</AppButton>
     </div>
   </form>
 </template>

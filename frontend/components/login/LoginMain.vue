@@ -55,7 +55,7 @@
     </div>
 
     <div v-if="unverifiedEmail" class="mb-5 text-center">
-      <AppButton has-outline :disabled="resendCooldown > 0" data-test="resend" @click="resendEmail">
+      <AppButton variant="secondary" :disabled="resendCooldown > 0" data-test="resend" @click="resendEmail">
         {{ t('resend_emailUPPER') }}<template v-if="resendCooldown > 0"> ({{ resendCooldown }})</template>
       </AppButton>
       <p v-if="resendMessage" class="mt-3 text-sm text-charcoal border-l-4 border-sage bg-almost-white rounded-r-lg px-3 py-2" role="status">
@@ -63,7 +63,7 @@
       </p>
     </div>
 
-    <AppButton type="submit" is-filled :loading="loading" class="w-full text-charcoal py-3 rounded-full mb-5" data-test="login-submit">
+    <AppButton size="lg" type="submit" :loading="loading" class="w-full mb-5" data-test="login-submit">
       {{ t('log_inUPPER') }}
     </AppButton>
 

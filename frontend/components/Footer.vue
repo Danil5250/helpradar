@@ -4,21 +4,25 @@
       <NuxtLink to="/main" :aria-label="t('main')"><HelpRadarLogo /></NuxtLink>
       <div>
         <h3 class="font-bold mb-2">{{ t('navigationUPPER') }}</h3>
-        <ul>
+        <!-- the same capitals as the header menu -->
+        <ul class="flex flex-col gap-2 uppercase text-sm">
           <li>
-            <NuxtLink to="/main" class="hover:underline">{{ t('advertisement') }}</NuxtLink>
+            <NuxtLink to="/main" class="hover:text-forest hover:underline">{{ t('advertisement') }}</NuxtLink>
           </li>
           <li>
-            <NuxtLink to="/gatherings" class="hover:underline">{{ t('gathering.title') }}</NuxtLink>
+            <NuxtLink to="/gatherings" class="hover:text-forest hover:underline">{{ t('gathering.title') }}</NuxtLink>
           </li>
           <li v-if="isAuthenticated">
-            <NuxtLink to="/my-announcements" class="hover:underline">{{ t('my_announcements') }}</NuxtLink>
+            <NuxtLink to="/my-announcements" class="hover:text-forest hover:underline">{{ t('my_announcements') }}</NuxtLink>
           </li>
           <li v-if="isAuthenticated">
-            <NuxtLink to="/chat" class="hover:underline">{{ t('chat.title') }}</NuxtLink>
+            <NuxtLink to="/my-help" class="hover:text-forest hover:underline">{{ t('help.my_help') }}</NuxtLink>
           </li>
           <li v-if="isAuthenticated">
-            <NuxtLink to="/add-announcement" class="hover:underline">{{ t('add_announcement') }}</NuxtLink>
+            <NuxtLink to="/chat" class="hover:text-forest hover:underline">{{ t('chat.title') }}</NuxtLink>
+          </li>
+          <li v-if="isAuthenticated">
+            <NuxtLink to="/add-announcement" class="hover:text-forest hover:underline">{{ t('add_announcement') }}</NuxtLink>
           </li>
         </ul>
       </div>

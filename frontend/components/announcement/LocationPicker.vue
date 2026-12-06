@@ -19,8 +19,8 @@
           @change="selectAddress"
         />
       </div>
-      <AppButton has-outline :loading="locating" data-test="use-location" @click="useMyLocation()">
-        <AppIcon name="crosshair" class="inline mr-1" />{{ t('use_my_location') }}
+      <AppButton variant="secondary" :loading="locating" data-test="use-location" @click="useMyLocation()">
+        <AppIcon name="crosshair" />{{ t('use_my_location') }}
       </AppButton>
     </div>
 

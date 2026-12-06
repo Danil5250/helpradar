@@ -7,7 +7,7 @@
         {{ errorText(loadError, 'errors.GATHERINGS_UNAVAILABLE') }}
       </p>
       <div>
-        <AppButton has-outline @click="load">{{ t('try_again') }}</AppButton>
+        <AppButton variant="secondary" @click="load">{{ t('try_again') }}</AppButton>
       </div>
     </div>
     <div v-else-if="!items.length" class="flex flex-col items-center my-[8%] text-center" data-test="gatherings-empty">

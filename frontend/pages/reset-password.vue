@@ -7,9 +7,7 @@
 
       <template v-else-if="state === 'invalid'">
         <h1 class="font-kharkiv text-h3 mb-4" data-test="reset-invalid">{{ t('errors.RESET_LINK_INVALID') }}</h1>
-        <NuxtLink to="/forgot-password"
-          ><AppButton is-filled>{{ t('request_new_linkUPPER') }}</AppButton></NuxtLink
-        >
+        <AppButton to="/forgot-password">{{ t('request_new_linkUPPER') }}</AppButton>
       </template>
 
       <template v-else>
@@ -55,9 +53,7 @@
             <FieldError :text="fieldText(errors.passwordConfirm)" />
           </div>
           <p v-if="submitError" class="border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2" role="alert">{{ submitError }}</p>
-          <AppButton type="submit" is-filled :loading="busy" class="w-full text-charcoal py-3 rounded-full" data-test="reset-submit">{{
-            t('save_passwordUPPER')
-          }}</AppButton>
+          <AppButton size="lg" type="submit" :loading="busy" class="w-full" data-test="reset-submit">{{ t('save_passwordUPPER') }}</AppButton>
         </form>
       </template>
     </div>

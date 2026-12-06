@@ -7,7 +7,7 @@
     <div v-else-if="loadError" class="my-10 text-center" role="alert">
       <p class="inline-block mb-4 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2">{{ loadError }}</p>
       <div>
-        <AppButton has-outline @click="load">{{ t('try_again') }}</AppButton>
+        <AppButton variant="secondary" @click="load">{{ t('try_again') }}</AppButton>
       </div>
     </div>
 
@@ -31,9 +31,9 @@
 
       <section class="xl:w-2/3 w-full flex flex-col gap-8">
         <div class="bg-almost-white rounded-3xl p-6">
-          <div class="flex items-center justify-between gap-4 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <h2 class="font-kharkiv text-h5 xl:text-h4">{{ t('personal_data') }}</h2>
-            <AppButton v-if="!editing" has-outline data-test="profile-edit" @click="editing = true">{{ t('editUPPER') }}</AppButton>
+            <AppButton v-if="!editing" variant="secondary" data-test="profile-edit" @click="editing = true">{{ t('editUPPER') }}</AppButton>
           </div>
 
           <p v-if="profile.pendingEmail" class="mb-4 border-l-4 border-sage bg-sand rounded-r-lg px-3 py-2" role="status" data-test="pending-email">

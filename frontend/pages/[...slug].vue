@@ -5,9 +5,7 @@
       <h1 class="xl:text-6xl md:text-6xl sm:text-h3 font-kharkiv">{{ t('not_found_title') }}</h1>
       <h2 class="xl:text-2xl md:text-2xl font-montserratMedium">{{ t('not_found_subtitle') }}</h2>
       <p class="xl:text-lg sm:text-xs-pl md:text-lg max-w-xs font-montserratRegular">{{ t('not_found_text') }}</p>
-      <NuxtLink to="/main">
-        <AppButton is-filled class="uppercase mt-4">{{ t('to_main') }}</AppButton>
-      </NuxtLink>
+      <AppButton to="/main" class="mt-4">{{ t('to_main') }}</AppButton>
     </div>
     <div class="ml-16 sm:hidden xl:block md:block">
       <img :src="notFound404" alt="" class="w-96 h-96 not-found-art" />
