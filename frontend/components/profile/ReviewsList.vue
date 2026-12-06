@@ -28,7 +28,8 @@
           <AppButton
             v-if="canEditReview(review, user?.id, now)"
             variant="secondary"
-            class="mt-3"
+            size="sm"
+            class="mt-3 max-w-full !whitespace-normal"
             :disabled="loading"
             :data-test="`review-edit-${review.id}`"
             @click="editingId = review.id"

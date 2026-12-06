@@ -4,7 +4,7 @@
     <p class="mb-4 font-montserratRegular">{{ t('choose_role_hint') }}</p>
     <FieldError :text="fieldText(error)" />
 
-    <div class="flex sm:flex-col xl:flex-row justify-start w-full sm:mb-4 xl:mb-relative-sm" role="group" :aria-label="t('choosing_a_role')">
+    <div class="flex flex-col xl:flex-row justify-start w-full mb-4 xl:mb-relative-sm" role="group" :aria-label="t('choosing_a_role')">
       <button
         type="button"
         class="role-card bg-forest xl:h-96 sm:h-56 mb-[2vh] md:h-[30vh] rounded-2xl ml-0 px-relative-sm sm:w-full xl:w-4/6 cursor-pointer hover:bg-forest-dark hover:ring-4 hover:ring-olive transition duration-300 mx-relative-sm flex flex-col justify-end"

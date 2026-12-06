@@ -7,7 +7,7 @@
       aria-modal="true"
       aria-labelledby="modal-ask-title"
       aria-describedby="modal-ask-message"
-      class="bg-almost-white rounded-3xl justify-center border-2 border-forest p-8 shadow-lg z-60 relative xl:w-[30%] md:w-[70%] sm:w-[95%] h-auto"
+      class="bg-almost-white rounded-3xl justify-center border-2 border-forest p-8 shadow-lg z-60 relative xl:w-[30%] md:w-[70%] w-[95%] h-auto"
     >
       <h2 id="modal-ask-title" class="xl:text-relative-h4 md:text-relative-h2 sm:text-relative-h1 font-kharkiv mb-4 text-center">{{ title }}</h2>
       <p id="modal-ask-message" class="w-[85%] mx-auto text-center font-montserratRegular mb-6">{{ message }}</p>

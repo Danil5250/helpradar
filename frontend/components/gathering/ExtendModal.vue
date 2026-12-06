@@ -7,7 +7,7 @@
       aria-modal="true"
       aria-labelledby="gathering-extend-title"
       aria-describedby="gathering-extend-message"
-      class="bg-almost-white rounded-3xl border-2 border-forest p-8 shadow-lg z-60 relative xl:w-[30%] md:w-[70%] sm:w-[95%]"
+      class="bg-almost-white rounded-3xl border-2 border-forest p-8 shadow-lg z-60 relative xl:w-[30%] md:w-[70%] w-[95%]"
       data-test="gathering-extend-dialog"
     >
       <h2 id="gathering-extend-title" class="xl:text-relative-h4 md:text-relative-h2 sm:text-relative-h1 font-kharkiv mb-4 text-center">
