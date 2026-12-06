@@ -18,12 +18,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.GppBad
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -83,7 +83,6 @@ fun ChatRoomScreen(
     var isSending by remember { mutableStateOf(false) }
     var isUploadingAttachment by remember { mutableStateOf(false) }
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val currentStreamUserId = SessionManager.currentUserId?.let { "user-$it" }
     val cleanChannelId = remember(channelId) {
@@ -231,51 +230,6 @@ fun ChatRoomScreen(
         }
     }
 
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = {
-                Text("Видалити чат?", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
-            },
-            text = {
-                Text(
-                    "Діалог та історію повідомлень буде видалено лише у вас. У співрозмовника чат залишиться.",
-                    fontFamily = Montserrat,
-                    fontSize = 13.sp
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDeleteConfirm = false
-                        coroutineScope.launch {
-                            when (val res = repository.hideChannelForMe(cleanChannelId)) {
-                                is Resource.Success -> {
-                                    Toast.makeText(context, "Чат видалено у вас", Toast.LENGTH_SHORT).show()
-                                    onNavigateBack()
-                                }
-                                is Resource.Error -> {
-                                    Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Видалити", color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Скасувати", color = CharcoalDark)
-                }
-            },
-            containerColor = DesertSand,
-            shape = RoundedCornerShape(16.dp)
-        )
-    }
-
     val isBlocked = channelContext?.blockedByMe == true || channelContext?.blockedByPartner == true
 
     Scaffold(
@@ -366,70 +320,69 @@ fun ChatRoomScreen(
                             }
                         }
 
-                        // Круглі кнопки дій у шапці (блокування/розблокування та видалення)
+                        // Круглі кнопки дій у шапці: відеодзвінок та блокування
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.padding(end = 6.dp)
                         ) {
-                            if (channelContext != null) {
-                                val blockedByMe = channelContext?.blockedByMe == true
-                                val blockTint = if (blockedByMe) OliveGreen else MaterialTheme.colorScheme.error
-                                Surface(
-                                    shape = CircleShape,
-                                    color = Color.White,
-                                    border = BorderStroke(1.dp, blockTint),
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            coroutineScope.launch {
-                                                when (val res = repository.setBlocked(cleanChannelId, !blockedByMe)) {
-                                                    is Resource.Success -> {
-                                                        channelContext = channelContext?.copy(
-                                                            blockedByMe = res.data.blockedByMe,
-                                                            blockedByPartner = res.data.blockedByPartner
-                                                        )
-                                                        Toast.makeText(
-                                                            context,
-                                                            if (!blockedByMe) "Користувача заблоковано" else "Користувача розблоковано",
-                                                            Toast.LENGTH_SHORT
-                                                        ).show()
-                                                    }
-                                                    is Resource.Error -> {
-                                                        Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
-                                                    }
-                                                    else -> {}
-                                                }
-                                            }
-                                        }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.Block,
-                                            contentDescription = if (blockedByMe) "Розблокувати" else "Заблокувати",
-                                            tint = blockTint,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-
                             Surface(
                                 shape = CircleShape,
-                                color = Color.White,
-                                border = BorderStroke(1.dp, BorderSand),
+                                color = RadarOrange,
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
-                                    .clickable { showDeleteConfirm = true }
+                                    .clickable {
+                                        // Заглушка для відеодзвінка (буде підключено Jitsi Meet)
+                                    }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Default.DeleteOutline,
-                                        contentDescription = "Видалити чат",
-                                        tint = DeepSage,
-                                        modifier = Modifier.size(18.dp)
+                                        imageVector = Icons.Outlined.Videocam,
+                                        contentDescription = "Відеодзвінок",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+
+                            val blockedByMe = channelContext?.blockedByMe == true
+                            val blockTint = if (blockedByMe) OliveGreen else Color(0xFFB91C1C)
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White,
+                                border = BorderStroke(1.dp, blockTint),
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .clickable(enabled = channelContext != null) {
+                                        coroutineScope.launch {
+                                            when (val res = repository.setBlocked(cleanChannelId, !blockedByMe)) {
+                                                is Resource.Success -> {
+                                                    channelContext = channelContext?.copy(
+                                                        blockedByMe = res.data.blockedByMe,
+                                                        blockedByPartner = res.data.blockedByPartner
+                                                    )
+                                                    Toast.makeText(
+                                                        context,
+                                                        if (!blockedByMe) "Користувача заблоковано" else "Користувача розблоковано",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                                is Resource.Error -> {
+                                                    Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                                                }
+                                                else -> {}
+                                            }
+                                        }
+                                    }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.GppBad,
+                                        contentDescription = if (blockedByMe) "Розблокувати" else "Заблокувати",
+                                        tint = blockTint,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }

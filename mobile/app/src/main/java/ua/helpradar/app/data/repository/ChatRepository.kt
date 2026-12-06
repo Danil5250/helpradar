@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.models.QueryChannelRequest
+import io.getstream.chat.android.client.api.models.QueryChannelsRequest
 import io.getstream.chat.android.client.events.ChatEvent
 import io.getstream.chat.android.client.events.ConnectedEvent
 import io.getstream.chat.android.client.events.MarkAllReadEvent
@@ -16,6 +17,7 @@ import io.getstream.chat.android.client.logger.ChatLogLevel
 import io.getstream.chat.android.client.utils.observable.Disposable
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
+import io.getstream.chat.android.models.Filters
 import io.getstream.chat.android.models.Message
 import io.getstream.chat.android.models.User
 import io.getstream.chat.android.offline.plugin.factory.StreamOfflinePluginFactory
@@ -94,7 +96,9 @@ class ChatRepository(
             }
         }
 
-        fun refreshUnreadCountFromServer(client: ChatClient? = if (ChatClient.isInitialized) ChatClient.instance() else null) {
+        fun refreshUnreadCountFromServer(
+            client: ChatClient? = if (ChatClient.isInitialized) ChatClient.instance() else null
+        ) {
             val activeClient = client ?: return
             repoScope.launch {
                 try {
@@ -268,34 +272,57 @@ class ChatRepository(
             withContext(Dispatchers.IO) {
                 val myId = client.getCurrentUser()?.id
                 var totalUnread = 0
-                val loaded = ids.mapNotNull { id ->
-                    try {
-                        val req = QueryChannelRequest()
-                            .withWatch()
-                            .withState()
-                            .withMembers(10, 0)
-                            .withMessages(5)
-                        val res = client.channel(CHANNEL_TYPE, id).query(req).execute()
-                        if (res.isSuccess) {
-                            val ch = res.getOrThrow()
-                            if (ch.hidden == true) {
-                                null
-                            } else {
-                                @Suppress("DEPRECATION")
-                                val count = ch.read.firstOrNull { it.user.id == myId }?.unreadMessages
-                                    ?: ch.unreadCount
-                                totalUnread += count
-                                ch
-                            }
-                        } else null
-                    } catch (_: Exception) {
-                        null
+
+                val batchFilter = Filters.and(
+                    Filters.eq("type", CHANNEL_TYPE),
+                    Filters.`in`("id", ids)
+                )
+                val batchReq = QueryChannelsRequest(
+                    filter = batchFilter,
+                    offset = 0,
+                    limit = ids.size.coerceAtLeast(20)
+                ).withWatch().withState()
+
+                val batchResult = client.queryChannels(batchReq).execute()
+                val channelsFromBatch = if (batchResult.isSuccess) {
+                    val byId = batchResult.getOrThrow().associateBy { stripChannelPrefix(it.id) }
+                    ids.mapNotNull { id -> byId[id] }
+                } else {
+                    emptyList()
+                }
+
+                val resolvedChannels = if (channelsFromBatch.isNotEmpty()) {
+                    channelsFromBatch
+                } else {
+                    ids.mapNotNull { id ->
+                        try {
+                            val req = QueryChannelRequest()
+                                .withWatch()
+                                .withState()
+                                .withMembers(10, 0)
+                                .withMessages(5)
+                            val res = client.channel(CHANNEL_TYPE, id).query(req).execute()
+                            if (res.isSuccess) res.getOrThrow() else null
+                        } catch (_: Exception) {
+                            null
+                        }
                     }
+                }
+
+                val visible = resolvedChannels.filter { ch ->
+                    ch.hidden != true || ch.lastMessageAt != null
+                }
+
+                for (ch in visible) {
+                    @Suppress("DEPRECATION")
+                    val count = ch.read.firstOrNull { it.user.id == myId }?.unreadMessages
+                        ?: ch.unreadCount
+                    totalUnread += count
                 }
                 if (query.isNullOrBlank()) {
                     _unreadCount.value = totalUnread
                 }
-                Resource.Success(loaded)
+                Resource.Success(visible)
             }
         } catch (_: Exception) {
             Resource.Error("Помилка завантаження діалогів")
@@ -422,7 +449,6 @@ class ChatRepository(
         return withContext(Dispatchers.IO) {
             try {
                 val channelClient = ChatClient.instance().channel(CHANNEL_TYPE, cleanChannelId)
-                channelClient.watch().execute()
                 val msg = Message(text = trimmed)
                 val res = channelClient.sendMessage(msg).execute()
                 if (res.isSuccess) {
@@ -480,7 +506,6 @@ class ChatRepository(
                 }
 
                 val channelClient = ChatClient.instance().channel(CHANNEL_TYPE, cleanChannelId)
-                channelClient.watch().execute()
                 val uploadResult = if (isImage) {
                     channelClient.sendImage(tempFile).execute()
                 } else {
