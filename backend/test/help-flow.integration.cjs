@@ -1,13 +1,18 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { randomBytes, randomUUID } = require('node:crypto');
+const { randomBytes } = require('node:crypto');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { Client } = require('pg');
 const bcrypt = require('bcryptjs');
-const Stripe = require('stripe');
+const {
+  generateKeyPairSync,
+  sign: signBody,
+  verify: verifySignature,
+} = require('node:crypto');
 const { Test } = require('@nestjs/testing');
+const { MonobankClient } = require('../dist/modules/payments/monobank.client');
 const { DataSource } = require('typeorm');
 const { loadAppConfig, isLocalHost } = require('../dist/config/app.config');
 const { configureApp } = require('../dist/app.setup');
@@ -40,8 +45,26 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
   const database = `helpradar_help_test_${randomBytes(6).toString('hex')}`;
   let app, admin, db, base, storageDir;
   const actors = {};
-  const webhookSecret = 'whsec_integration_fixture';
-  const stripe = new Stripe('sk_test_integration_fixture');
+  // a stand-in for monobank: it signs webhooks with its own key pair and records the invoices
+  const monoKeys = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const mono = {
+    isConfigured: true,
+    invoices: [],
+    state: {},
+    createInvoice: async (body) => {
+      const invoiceId = `inv${mono.invoices.length + 1}`;
+      mono.invoices.push({ invoiceId, body });
+      return { invoiceId, pageUrl: `https://pay.monobank.test/${invoiceId}` };
+    },
+    getInvoiceStatus: async (invoiceId) => mono.state[invoiceId],
+    verifySignature: async (rawBody, xSign) =>
+      verifySignature(
+        'sha256',
+        rawBody,
+        monoKeys.publicKey,
+        Buffer.from(xSign, 'base64'),
+      ),
+  };
 
   async function api(actor, path, method = 'GET', body) {
     const response = await fetch(`${base}/api${path}`, {
@@ -101,20 +124,20 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
         MAIL_DRIVER: 'memory',
         AUTH_RATE_LIMIT_PER_MINUTE: '10000',
         RATE_LIMIT_PER_MINUTE: '10000',
-        STRIPE_WEBHOOK_SECRET: webhookSecret,
-        STRIPE_CONNECTED_ACCOUNTS: '{}',
+        MONOBANK_TOKEN: 'integration-token',
+        MONOBANK_WEBHOOK_URL: 'https://api.helpradar.test/api/payments/mono-webhook',
       });
       storageDir = await mkdtemp(join(tmpdir(), 'helpradar-integration-'));
       const { AppModule } = require('../dist/app.module');
       const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-        .overrideProvider(Stripe)
-        .useValue(stripe)
+        .overrideProvider(MonobankClient)
+        .useValue(mono)
         .overrideProvider(FileStorage)
         .useValue(new LocalFileStorage(storageDir))
         .overrideProvider(GeocodingProvider)
         .useValue({ search: async () => [], reverse: async () => null })
         .compile();
-      app = moduleRef.createNestApplication({ logger: false, rawBody: true });
+      app = moduleRef.createNestApplication({ logger: false });
       configureApp(app, loadAppConfig());
       await app.listen(0, '127.0.0.1');
       base = await app.getUrl();
@@ -175,7 +198,7 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     }
   });
 
-  void it('credits a gathering once after a signed payment on its author’s Stripe account', async (t) => {
+  void it('credits a gathering once after a signed monobank payment', async () => {
     const author = actors.volunteer;
     const { body, status } = await api(author, '/gatherings', 'POST', {
       title: 'Hospital equipment',
@@ -188,120 +211,135 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
       jarUrl: 'https://send.monobank.ua/jar/12345',
     });
     assert.equal(status, 201, JSON.stringify(body));
-    assert.equal(body.gathering.cardPaymentsEnabled, false);
+    assert.equal(body.gathering.cardPaymentsEnabled, true);
+    assert.equal(body.gathering.cardCollected, 0);
     const path = `/gatherings/${body.gathering.id}`;
-    const checkoutPath = `${path}/checkout`;
-    const attempt = { amount: 100, attemptId: randomUUID() };
-    const checkout = (payload = attempt) =>
-      api(null, checkoutPath, 'POST', payload);
-    assert.equal((await checkout()).status, 503);
-
-    const account = 'acct_helpTest';
-    app.get(require('../dist/config/app.config').default.KEY).stripe.accounts[
-      author.id
-    ] = account;
-    const sessionId = 'cs_test_integrationFixture';
-    const url = 'https://checkout.stripe.test/session';
-    const create = t.mock.method(
-      stripe.checkout.sessions,
-      'create',
-      async () => ({ id: sessionId, url }),
-    );
-    for (const amount of [-1, 49, 50.5, 1000000]) {
-      assert.equal((await checkout({ ...attempt, amount })).status, 400);
-    }
-    assert.equal(
-      (await checkout({ ...attempt, accountId: 'acct_other' })).status,
-      400,
-    );
-    for (let i = 0; i < 2; i++)
-      assert.deepEqual((await checkout()).body, { url });
-    const [params, options] = create.mock.calls[0].arguments;
-    assert.equal(params.line_items[0].price_data.unit_amount, 10000);
-    assert.equal(params.line_items[0].price_data.currency, 'uah');
-    assert.equal(options.stripeAccount, account);
-    assert.equal(
-      options.idempotencyKey,
-      create.mock.calls[1].arguments[1].idempotencyKey,
-    );
-    assert.equal(
-      params.success_url,
-      `${config.appUrl}${path}?session_id={CHECKOUT_SESSION_ID}`,
-    );
-    const receipt = async () =>
-      (await api(null, `${checkoutPath}/${sessionId}`)).body;
-    assert.deepEqual(await receipt(), { status: 'pending' });
-    assert.equal(
-      (await api(null, `/gatherings/999999/checkout/${sessionId}`)).status,
-      404,
-    );
-
-    const session = {
-      id: sessionId,
-      mode: 'payment',
-      payment_status: 'paid',
-      currency: 'uah',
-      amount_total: 10000,
-    };
-    async function deliver(
-      changes = {},
-      accountId = account,
-      secret = webhookSecret,
-      type = 'checkout.session.completed',
-    ) {
-      const payload = JSON.stringify(
-        {
-          type,
-          account: accountId,
-          data: { object: { ...session, ...changes } },
-        },
-        null,
-        2,
-      );
-      const signature = stripe.webhooks.generateTestHeaderString({
-        payload,
-        secret,
+    const create = (payload) =>
+      api(null, '/payments/create', 'POST', {
+        gatheringId: body.gathering.id,
+        amount: 100,
+        ...payload,
       });
-      return fetch(`${base}/api/payments/stripe/webhook`, {
+
+    for (const amount of [-1, 0, 50.5, 1000000, '100'])
+      assert.equal((await create({ amount })).status, 400);
+    assert.equal((await create({ extra: true })).status, 400);
+    assert.equal((await create({ gatheringId: 999999 })).status, 404);
+
+    const created = await create();
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const { invoiceId, pageUrl } = created.body;
+    assert.equal(pageUrl, `https://pay.monobank.test/${invoiceId}`);
+    const [{ body: invoice }] = mono.invoices.filter(
+      (item) => item.invoiceId === invoiceId,
+    );
+    assert.equal(invoice.amount, 10000);
+    assert.equal(invoice.ccy, 980);
+    assert.equal(invoice.validity, 3600);
+    assert.equal(
+      invoice.redirectUrl,
+      `${config.appUrl}${path}?payment=mono`,
+    );
+    assert.equal(
+      invoice.webHookUrl,
+      'https://api.helpradar.test/api/payments/mono-webhook',
+    );
+    const [donation] = await db.query(
+      'SELECT * FROM gathering_donations WHERE invoice_id = $1',
+      [invoiceId],
+    );
+    assert.equal(donation.status, 'created');
+    assert.equal(donation.reference, invoice.merchantPaymInfo.reference);
+
+    const state = (changes = {}) => ({
+      invoiceId,
+      status: 'success',
+      amount: 10000,
+      ccy: 980,
+      reference: donation.reference,
+      modifiedDate: '2026-12-02T12:00:05Z',
+      ...changes,
+    });
+    async function deliver(changes = {}, signature) {
+      // the signature covers these exact bytes, which are not what JSON.stringify gives by default
+      const payload = JSON.stringify(state(changes), null, 2);
+      return fetch(`${base}/api/payments/mono-webhook`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Stripe-Signature': signature,
+          'X-Sign':
+            signature ??
+            signBody('sha256', Buffer.from(payload), monoKeys.privateKey).toString(
+              'base64',
+            ),
         },
         body: payload,
       });
     }
-    assert.equal((await deliver({}, account, 'invalid-secret')).status, 400);
-    for (const changes of [
-      { currency: 'usd' },
-      { amount_total: 9000 },
-      { payment_status: 'unpaid' },
-    ]) {
-      assert.equal((await deliver(changes)).status, 200);
-    }
-    assert.equal((await deliver({}, 'acct_other')).status, 200);
-    assert.deepEqual(await receipt(), { status: 'pending' });
-    const expire = () =>
-      deliver(
-        { payment_status: 'unpaid' },
-        account,
-        webhookSecret,
-        'checkout.session.expired',
-      );
-    assert.equal((await expire()).status, 200);
-    assert.deepEqual(await receipt(), { status: 'failed' });
+    const gathering = async () => (await api(null, path)).body.gathering;
+    const statusOf = async () =>
+      (await api(null, `/payments/${invoiceId}/status`)).body.status;
 
-    for (const res of await Promise.all([deliver(), deliver()]))
+    // forged and unsigned webhooks change nothing
+    assert.equal((await deliver({}, 'AAAA')).status, 401);
+    const response = await fetch(`${base}/api/payments/mono-webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state()),
+    });
+    assert.equal(response.status, 401);
+    for (const changes of [{ amount: 9000 }, { ccy: 840 }, { reference: 'x' }])
+      assert.equal((await deliver(changes)).status, 200);
+    assert.equal((await gathering()).cardCollected, 0);
+
+    // monobank reports a payment that is still in progress
+    mono.state[invoiceId] = state({
+      status: 'processing',
+      modifiedDate: '2026-12-02T12:00:01Z',
+    });
+    assert.equal(await statusOf(), 'processing');
+    assert.equal((await api(null, '/payments/unknown/status')).status, 404);
+
+    // three parallel deliveries of the same success credit the gathering once
+    for (const res of await Promise.all([deliver(), deliver(), deliver()]))
       assert.equal(res.status, 200);
-    assert.equal((await expire()).status, 200);
-    assert.deepEqual(await receipt(), { status: 'paid' });
-    assert.equal((await api(null, path)).body.gathering.stripeCollected, 100);
+    assert.equal((await gathering()).cardCollected, 100);
+    // a repeated or older event is acknowledged and ignored
+    assert.equal((await deliver()).status, 200);
+    assert.equal(
+      (await deliver({ status: 'processing', modifiedDate: '2026-12-02T11:00:00Z' }))
+        .status,
+      200,
+    );
+    mono.state[invoiceId] = state();
+    assert.equal(await statusOf(), 'success');
+    assert.equal((await gathering()).cardCollected, 100);
+
+    // the author edits only the jar balance
     const edit = await api(author, path, 'PATCH', { collected: 40 });
     assert.equal(edit.body.gathering.collected, 40);
-    assert.equal(edit.body.gathering.stripeCollected, 100);
+    assert.equal(edit.body.gathering.cardCollected, 100);
+    assert.equal(
+      (await api(author, path, 'PATCH', { cardCollected: 5 })).status,
+      400,
+    );
+
+    // a refund takes the sum back, once
+    for (let i = 0; i < 2; i++)
+      assert.equal(
+        (
+          await deliver({
+            status: 'reversed',
+            modifiedDate: '2026-12-02T13:00:00Z',
+          })
+        ).status,
+        200,
+      );
+    assert.equal((await gathering()).cardCollected, 0);
+
     assert.equal((await api(author, `${path}/close`, 'POST')).status, 200);
-    assert.equal((await checkout()).status, 404);
-    assert.equal(create.mock.callCount(), 2);
+    assert.equal((await create()).status, 404);
+    assert.equal(mono.invoices.length, 1);
   });
 
   void it('requires a session and the correct role', async () => {

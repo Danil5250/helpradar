@@ -205,7 +205,12 @@ export const ERR = {
   },
   PAYMENT_UNAVAILABLE: {
     status: 503,
-    message: 'Card payments are currently unavailable for this gathering.',
+    message: 'Card payments are currently unavailable.',
+  },
+  PAYMENT_NOT_FOUND: { status: 404, message: 'This payment was not found.' },
+  WEBHOOK_SIGNATURE_INVALID: {
+    status: 401,
+    message: 'The webhook signature is invalid.',
   },
   // SRS 3.2.16 chat
   CHAT_UNAVAILABLE: {

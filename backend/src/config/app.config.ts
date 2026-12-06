@@ -44,10 +44,12 @@ export interface AppConfig {
   };
   /** Stream Chat; without a key the chat answers CHAT_UNAVAILABLE. `baseUrl` is only for another Stream region. */
   stream: { apiKey: string; apiSecret: string; baseUrl: string };
-  stripe: {
-    secretKey: string;
-    webhookSecret: string;
-    accounts: Record<string, string>;
+  /** Plata by mono acquiring; without a token card donations are disabled. `{gatheringId}` in redirectUrl is replaced per payment. */
+  monobank: {
+    apiUrl: string;
+    token: string;
+    webhookUrl: string;
+    redirectUrl: string;
   };
   geocoder: { baseUrl: string; userAgent: string; countryCodes: string };
   /** Extra stop words (comma separated STOP_WORDS) on top of the built-in list. */
@@ -55,26 +57,6 @@ export interface AppConfig {
 }
 
 const DEV_FILE_URL_SECRET = 'dev-only-insecure-secret-change-me';
-
-function stripeAccounts(value: string | undefined): Record<string, string> {
-  if (!value?.trim()) return {};
-  const accounts: unknown = JSON.parse(value);
-  if (
-    !accounts ||
-    typeof accounts !== 'object' ||
-    Array.isArray(accounts) ||
-    !Object.entries(accounts).every(
-      ([id, account]) =>
-        /^[1-9]\d*$/.test(id) &&
-        typeof account === 'string' &&
-        /^acct_[a-zA-Z0-9]+$/.test(account),
-    )
-  )
-    throw new Error(
-      'STRIPE_CONNECTED_ACCOUNTS must map HelpRadar user IDs to Stripe account IDs.',
-    );
-  return accounts as Record<string, string>;
-}
 
 const bool = (value: string | undefined, fallback: boolean): boolean => {
   if (value === undefined || value.trim() === '') return fallback;
@@ -124,6 +106,18 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (isProduction && (!fileUrlSecret || fileUrlSecret.length < 16)) {
     throw new Error(
       'FILE_URL_SECRET (at least 16 characters) is required in production.',
+    );
+  }
+
+  const monobankToken = env.MONOBANK_TOKEN?.trim() || '';
+  const monobankWebhookUrl = env.MONOBANK_WEBHOOK_URL?.trim() || '';
+  if (
+    isProduction &&
+    monobankToken &&
+    !monobankWebhookUrl.startsWith('https://')
+  ) {
+    throw new Error(
+      'MONOBANK_WEBHOOK_URL must be a public HTTPS URL when MONOBANK_TOKEN is set in production.',
     );
   }
 
@@ -194,10 +188,15 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       apiSecret: env.STREAM_API_SECRET?.trim() || '',
       baseUrl: env.STREAM_BASE_URL?.trim() || '',
     },
-    stripe: {
-      secretKey: env.STRIPE_SECRET_KEY?.trim() || '',
-      webhookSecret: env.STRIPE_WEBHOOK_SECRET?.trim() || '',
-      accounts: stripeAccounts(env.STRIPE_CONNECTED_ACCOUNTS),
+    monobank: {
+      apiUrl: (
+        env.MONOBANK_API_URL?.trim() || 'https://api.monobank.ua'
+      ).replace(/\/+$/, ''),
+      token: monobankToken,
+      webhookUrl: monobankWebhookUrl,
+      redirectUrl:
+        env.MONOBANK_REDIRECT_URL?.trim() ||
+        `${appUrl}/gatherings/{gatheringId}?payment=mono`,
     },
     geocoder: {
       baseUrl: (

@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { AppException, validationFailed } from '../../common/errors';
+import appConfig, { type AppConfig } from '../../config/app.config';
 import { ModerationService } from '../announcement/moderation.service';
 import type { AuthUser } from '../auth/auth-user';
 import { CategoriesService } from '../categories/categories.service';
@@ -24,7 +25,6 @@ import {
   GatheringPhotoKind,
 } from './entities/gathering-photo.entity';
 import { Gathering, GatheringStatus } from './entities/gathering.entity';
-import { GatheringPaymentsService } from './gathering-payments.service';
 import {
   GATHERINGS_PAGE_SIZE,
   MAX_ACTIVE_GATHERINGS,
@@ -43,7 +43,7 @@ export class GatheringsService {
     private readonly storage: FileStorage,
     private readonly sanitizer: ImageSanitizerService,
     private readonly signer: SignedUrlService,
-    private readonly payments: GatheringPaymentsService,
+    @Inject(appConfig.KEY) private readonly config: AppConfig,
   ) {}
 
   async findAll(
@@ -351,10 +351,10 @@ export class GatheringsService {
       whereSpent: entity.whereSpent,
       goal: entity.goal,
       collected: entity.collected,
-      stripeCollected: entity.stripeCollected,
+      cardCollected: entity.cardCollected,
       cardPaymentsEnabled:
         entity.status === GatheringStatus.Active &&
-        !!this.payments.accountFor(entity.userId),
+        !!this.config.monobank.token,
       jarUrl: entity.jarUrl,
       isUrgent: entity.isUrgent,
       status: entity.status,

@@ -8,7 +8,6 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
-  VirtualColumn,
 } from 'typeorm';
 import { Category } from '../../categories/category.entity';
 import { User } from '../../users/entities/user.entity';
@@ -26,6 +25,7 @@ export enum GatheringStatus {
 @Index('idx_gatherings_user', ['userId'])
 @Check('chk_gatherings_goal', '"goal" > 0')
 @Check('chk_gatherings_collected', '"collected" >= 0')
+@Check('chk_gatherings_card_collected', '"card_collected" >= 0')
 export class Gathering {
   @PrimaryGeneratedColumn()
   id: number;
@@ -50,12 +50,9 @@ export class Gathering {
   @Column({ type: 'int', default: 0 })
   collected: number;
 
-  @VirtualColumn({
-    type: 'float8',
-    query: (alias) =>
-      `SELECT COALESCE(SUM(d.amount), 0)::float8 FROM gathering_donations d WHERE d.gathering_id = ${alias}.id AND d.status = 'paid'`,
-  })
-  stripeCollected: number;
+  /** Confirmed card donations (monobank acquiring); changed only by the payments module. */
+  @Column({ type: 'int', default: 0 })
+  cardCollected: number;
 
   @Column({ type: 'varchar', length: 100 })
   jarUrl: string;

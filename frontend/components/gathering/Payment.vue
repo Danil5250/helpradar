@@ -1,20 +1,19 @@
 <template>
-  <section v-if="gathering.cardPaymentsEnabled || sessionId || canceled" id="donate" class="mt-6 border-t border-sand pt-5">
-    <template v-if="sessionId">
-      <p role="status">{{ t(`gathering.payment_${receipt}`) }}</p>
-      <button v-if="receipt === 'pending' || receipt === 'unknown'" type="button" class="mt-2 underline text-forest" @click="refresh++">
+  <section v-if="gathering.cardPaymentsEnabled || returned" id="donate" class="mt-6 border-t border-sand pt-5">
+    <template v-if="returned">
+      <p role="status">{{ t(`gathering.payment_${view}`) }}</p>
+      <button v-if="invoiceId && (view === 'pending' || view === 'unknown')" type="button" class="mt-2 underline text-forest" @click="refresh++">
         {{ t('gathering.check_payment') }}
       </button>
     </template>
-    <p v-else-if="canceled" role="status" class="mb-3">{{ t('gathering.payment_canceled') }}</p>
-    <form v-if="gathering.cardPaymentsEnabled && (!sessionId || receipt === 'failed')" @submit.prevent="donate">
+    <form v-if="gathering.cardPaymentsEnabled && (!returned || view === 'failed' || view === 'unknown')" class="mt-3" @submit.prevent="donate">
       <label for="donation-amount" class="block font-montserratMedium">{{ t('gathering.donation_amount') }}</label>
       <div class="flex flex-wrap items-center gap-2 mt-2">
         <input
           id="donation-amount"
           v-model.number="amount"
           type="number"
-          min="50"
+          min="1"
           max="999999"
           step="1"
           required
@@ -33,6 +32,8 @@
 <script setup lang="ts">
 import type { DonationStatus, Gathering } from '~/types/gathering';
 
+type View = 'checking' | 'unknown' | 'paid' | 'pending' | 'failed' | 'reversed';
+
 const props = defineProps<{ gathering: Gathering }>();
 const emit = defineEmits<{ paid: [] }>();
 const route = useRoute();
@@ -42,14 +43,36 @@ const errorText = useApiErrorText();
 const amount = ref<number | ''>(100);
 const busy = ref(false);
 const errorMessage = ref('');
-let attemptId = '';
-const sessionId = computed(() => (typeof route.query.session_id === 'string' ? route.query.session_id : ''));
-const canceled = computed(() => route.query.checkout === 'canceled');
+// monobank sends the donor back to ?payment=mono without the invoice id, so we keep it ourselves
+const invoiceId = ref('');
+const returned = computed(() => route.query.payment === 'mono');
 const receipt = ref<DonationStatus | 'checking' | 'unknown'>('checking');
 const refresh = ref(0);
 
-watch([amount, () => props.gathering.id], () => {
-  attemptId = '';
+const VIEWS: Record<DonationStatus | 'checking' | 'unknown', View> = {
+  checking: 'checking',
+  unknown: 'unknown',
+  created: 'pending',
+  processing: 'pending',
+  hold: 'pending',
+  success: 'paid',
+  failure: 'failed',
+  expired: 'failed',
+  reversed: 'reversed',
+};
+const view = computed(() => VIEWS[receipt.value]);
+
+const storageKey = (id: number) => `helpradar:donation:${id}`;
+
+function stored(id: number): string {
+  try {
+    return localStorage.getItem(storageKey(id)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+watch(amount, () => {
   errorMessage.value = '';
 });
 
@@ -58,9 +81,13 @@ async function donate() {
   busy.value = true;
   errorMessage.value = '';
   try {
-    attemptId ||= crypto.randomUUID();
-    const { url } = await api.checkout(props.gathering.id, amount.value, attemptId);
-    await navigateTo(url, { external: true });
+    const { invoiceId: id, pageUrl } = await api.createPayment(props.gathering.id, amount.value);
+    try {
+      localStorage.setItem(storageKey(props.gathering.id), id);
+    } catch {
+      // without storage the donor can still pay; only the status check after the return is lost
+    }
+    await navigateTo(pageUrl, { external: true });
   } catch (error) {
     errorMessage.value = errorText(toApiError(error), 'errors.PAYMENT_UNAVAILABLE');
   } finally {
@@ -68,34 +95,35 @@ async function donate() {
   }
 }
 
-watch(
-  [sessionId, () => props.gathering.id, refresh],
-  ([session, id], _, onCleanup) => {
-    if (!session) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    onCleanup(() => {
-      active = false;
-      clearTimeout(timer);
-    });
-    receipt.value = 'checking';
+onMounted(() => {
+  if (returned.value) invoiceId.value = stored(props.gathering.id);
+  if (returned.value && !invoiceId.value) receipt.value = 'unknown';
+});
 
-    async function check(remaining: number) {
-      try {
-        const { status } = await api.receipt(id, session);
-        if (!active) return;
-        if (status === 'pending' && remaining > 0) {
-          timer = setTimeout(() => void check(remaining - 1), 1500);
-        } else {
-          receipt.value = status;
-          if (status === 'paid') emit('paid');
-        }
-      } catch {
-        if (active) receipt.value = 'unknown';
+watch([invoiceId, refresh], ([id], _, onCleanup) => {
+  if (!id) return;
+  let active = true;
+  let timer: ReturnType<typeof setTimeout>;
+  onCleanup(() => {
+    active = false;
+    clearTimeout(timer);
+  });
+  receipt.value = 'checking';
+
+  async function check(remaining: number) {
+    try {
+      const { status } = await api.paymentStatus(id);
+      if (!active) return;
+      if (VIEWS[status] === 'pending' && remaining > 0) {
+        timer = setTimeout(() => void check(remaining - 1), 2000);
+      } else {
+        receipt.value = status;
+        if (status === 'success') emit('paid');
       }
+    } catch {
+      if (active) receipt.value = 'unknown';
     }
-    void check(4);
-  },
-  { immediate: true }
-);
+  }
+  void check(5);
+});
 </script>

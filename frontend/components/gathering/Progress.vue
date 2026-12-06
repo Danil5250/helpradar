@@ -49,7 +49,7 @@ const { show } = useFlash();
 const { t } = useI18n();
 
 // Computed
-const total = computed(() => props.gathering.collected + props.gathering.stripeCollected);
+const total = computed(() => props.gathering.collected + props.gathering.cardCollected);
 const percent = computed(() => progressPercent(total.value, props.gathering.goal));
 
 // Methods

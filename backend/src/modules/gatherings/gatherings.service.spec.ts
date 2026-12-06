@@ -92,7 +92,7 @@ describe('GatheringsService', () => {
         sign: (key: string) => `/${key}`,
         resolve: (key: string) => key,
       } as never,
-      { accountFor: () => undefined } as never,
+      { monobank: { token: '' } } as never,
     );
   });
 

@@ -7,9 +7,7 @@ import { configureApp } from './app.setup';
 import { configureSwagger } from './swagger.setup';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    rawBody: true,
-  });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get<AppConfig>(appConfig.KEY);
   configureApp(app, config);
   configureSwagger(app, config.swagger);

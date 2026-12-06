@@ -7,9 +7,9 @@ export const useGatherings = () => ({
   list: (query: { page: number; sort: GatheringSort }): Promise<GatheringPage> => apiFetch('/gatherings', { query }),
   mine: async (): Promise<Gathering[]> => (await apiFetch<{ items: Gathering[] }>('/gatherings/mine')).items,
   get: (id: number | string): Promise<Gathering> => unwrap(apiFetch(`/gatherings/${id}`)),
-  checkout: (id: number, amount: number, attemptId: string): Promise<{ url: string }> =>
-    apiFetch(`/gatherings/${id}/checkout`, { method: 'POST', body: { amount, attemptId } }),
-  receipt: (id: number, sessionId: string): Promise<{ status: DonationStatus }> => apiFetch(`/gatherings/${id}/checkout/${encodeURIComponent(sessionId)}`),
+  createPayment: (gatheringId: number, amount: number): Promise<{ invoiceId: string; pageUrl: string }> =>
+    apiFetch('/payments/create', { method: 'POST', body: { gatheringId, amount } }),
+  paymentStatus: (invoiceId: string): Promise<{ invoiceId: string; status: DonationStatus }> => apiFetch(`/payments/${encodeURIComponent(invoiceId)}/status`),
   create: (body: GatheringPayload): Promise<Gathering> => unwrap(apiFetch('/gatherings', { method: 'POST', body })),
   update: (id: number, body: Partial<GatheringPayload>): Promise<Gathering> => unwrap(apiFetch(`/gatherings/${id}`, { method: 'PATCH', body })),
   close: (id: number): Promise<Gathering> => unwrap(apiFetch(`/gatherings/${id}/close`, { method: 'POST' })),
