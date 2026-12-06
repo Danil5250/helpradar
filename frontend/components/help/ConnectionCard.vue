@@ -34,14 +34,12 @@
         :data-test="`help-${action}-${connection.id}`"
         @click="choose(action)"
       >
-        <AppIcon v-if="action === 'accept' || action === 'complete'" name="check" class="inline mr-1" />{{ t(`help.action.${action}`) }}
+        <AppIcon v-if="action === 'accept' || action === 'complete'" name="check" />{{ t(`help.action.${action}`) }}
       </AppButton>
-      <AppButton has-outline :loading="opening" :data-test="`help-chat-${connection.id}`" @click="openChat">
-        <AppIcon name="chat" class="inline mr-1 h-4 w-4" />{{ t('chat.write') }}
+      <AppButton variant="secondary" :loading="opening" :data-test="`help-chat-${connection.id}`" @click="openChat">
+        <AppIcon name="chat" class="h-4 w-4" />{{ t('chat.write') }}
       </AppButton>
-      <NuxtLink v-if="connection.canReview && showReviewLink" :to="`/main/announcement/${connection.request.id}#review`"
-        ><AppButton is-filled>{{ t('leave_review') }}</AppButton></NuxtLink
-      >
+      <AppButton v-if="connection.canReview && showReviewLink" :to="`/main/announcement/${connection.request.id}#review`">{{ t('leave_review') }}</AppButton>
       <NuxtLink v-if="connection.hasReview" :to="`/users/${connection.volunteer.id}`" class="text-sm font-montserratMedium underline text-forest">{{
         t('help.view_review')
       }}</NuxtLink>

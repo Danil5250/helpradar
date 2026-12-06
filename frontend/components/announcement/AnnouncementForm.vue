@@ -75,13 +75,7 @@
       <p v-if="generalError" class="mb-4 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2" data-test="form-error">{{ generalError }}</p>
     </div>
 
-    <AppButton
-      type="submit"
-      is-filled
-      :loading="submitting"
-      class="w-full text-charcoal uppercase font-montserratRegular py-4 rounded-full mb-6"
-      data-test="submit"
-    >
+    <AppButton size="lg" type="submit" :loading="submitting" class="w-full mb-6" data-test="submit">
       {{ isEdit ? t('save_changes') : t('publish') }}
     </AppButton>
   </form>

@@ -30,11 +30,13 @@
       </div>
     </div>
     <div class="flex flex-wrap justify-center gap-3 pt-4">
-      <AppButton has-border :aria-pressed="micOn" :disabled="!call" @click="toggle('microphone')">{{ t(micOn ? 'chat.mic_off' : 'chat.mic_on') }}</AppButton>
-      <AppButton has-border :aria-pressed="cameraOn" :disabled="!call" @click="toggle('camera')">{{
+      <AppButton variant="inverse" :aria-pressed="micOn" :disabled="!call" @click="toggle('microphone')">{{
+        t(micOn ? 'chat.mic_off' : 'chat.mic_on')
+      }}</AppButton>
+      <AppButton variant="inverse" :aria-pressed="cameraOn" :disabled="!call" @click="toggle('camera')">{{
         t(cameraOn ? 'chat.camera_off' : 'chat.camera_on')
       }}</AppButton>
-      <AppButton is-filled data-test="call-leave" @click="emit('close')">{{ t('chat.call_leave') }}</AppButton>
+      <AppButton data-test="call-leave" @click="emit('close')">{{ t('chat.call_leave') }}</AppButton>
     </div>
   </div>
 </template>

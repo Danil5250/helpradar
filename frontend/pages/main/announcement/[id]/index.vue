@@ -4,10 +4,8 @@
     <div v-else-if="problem" class="text-center my-16" role="alert">
       <p class="inline-block border-l-4 border-radar bg-almost-white rounded-r-lg px-4 py-3 mb-6" data-test="details-problem">{{ problem.text }}</p>
       <div>
-        <AppButton v-if="problem.code !== 'ANNOUNCEMENT_UNAVAILABLE'" is-filled class="mr-3" @click="load">{{ t('try_again') }}</AppButton>
-        <NuxtLink to="/main"
-          ><AppButton has-outline>{{ t('back_to_list') }}</AppButton></NuxtLink
-        >
+        <AppButton v-if="problem.code !== 'ANNOUNCEMENT_UNAVAILABLE'" class="mr-3" @click="load">{{ t('try_again') }}</AppButton>
+        <AppButton to="/main" variant="secondary">{{ t('back_to_list') }}</AppButton>
       </div>
     </div>
 
@@ -127,21 +125,22 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-start p-4 mb-2 mt-4 ml-4">
-            <img :src="details.author.avatarUrl" alt="" class="w-16 h-16 rounded-full object-cover mr-3" />
-            <div class="pl-[1vw]">
-              <p class="font-montserratMedium font-semibold uppercase">{{ t('ad_author') }}:</p>
-              <h4 class="font-montserratMedium" data-test="author">
+          <!-- the same author block as on a gathering: a small label and the name under it -->
+          <div class="flex items-center gap-3 pl-[2vw] mt-6">
+            <img :src="details.author.avatarUrl" alt="" class="w-14 h-14 rounded-full object-cover shrink-0" />
+            <div class="min-w-0">
+              <p class="text-sm text-sage">{{ t('ad_author') }}</p>
+              <p class="font-montserratMedium" data-test="author">
                 <NuxtLink :to="`/users/${details.author.id}`" class="underline hover:text-forest">{{ details.author.name }}</NuxtLink
                 ><span v-if="details.author.rating" class="ml-2">★ {{ details.author.rating.toFixed(1) }}</span>
-              </h4>
+              </p>
             </div>
           </div>
-          <div v-if="details.status !== 'Hidden' && details.status !== 'Deleted'" class="pl-[2vw] mt-4">
-            <AnnouncementShare :announcement="details" />
-          </div>
-          <div v-if="details.isOwner && (details.allowedActions.length > 0 || details.deleteBlockedByOngoingHelp)" class="pl-[2vw] mt-4">
+          <!-- the buttons of the panel: one centred column, all of the same width -->
+          <div class="mt-6 px-6 w-full max-w-sm mx-auto flex flex-col gap-3">
+            <AnnouncementShare v-if="details.status !== 'Hidden' && details.status !== 'Deleted'" :announcement="details" />
             <AnnouncementOwnerActions
+              v-if="details.isOwner && (details.allowedActions.length > 0 || details.deleteBlockedByOngoingHelp)"
               :id="details.id"
               :actions="details.allowedActions"
               :delete-blocked-by-ongoing-help="details.deleteBlockedByOngoingHelp"
@@ -149,10 +148,10 @@
               @deleted="deleted"
               @refresh="load"
             />
+            <p v-if="details.isOwner && ['Closed', 'Resolved'].includes(details.status) && details.republishUntil" class="text-sm text-sage text-center">
+              {{ t('republish_until', { date: formatDate(details.republishUntil, locale) }) }}
+            </p>
           </div>
-          <p v-if="details.isOwner && ['Closed', 'Resolved'].includes(details.status) && details.republishUntil" class="pl-[2vw] mt-3 text-sm text-sage">
-            {{ t('republish_until', { date: formatDate(details.republishUntil, locale) }) }}
-          </p>
           <p v-if="details.isOwner && details.status === 'InProgress'" class="pl-[2vw] mt-3 text-sm border-l-4 border-sage ml-[2vw] pl-2">
             {{ t('errors.EDIT_IN_PROGRESS') }}
           </p>

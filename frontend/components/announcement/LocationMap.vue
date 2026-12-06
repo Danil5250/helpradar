@@ -17,8 +17,8 @@
       <h2 class="font-kharkiv text-xl mb-4">{{ t('route.title') }}</h2>
       <div class="flex flex-col md:flex-row md:flex-wrap md:items-center gap-3">
         <AppSelect v-model="mode" :options="modeOptions" :prefix="t('route.mode')" class="shrink-0" data-test="route-mode" @change="route && build()" />
-        <AppButton is-filled :loading="building" data-test="route-build" @click="build">{{ t(route ? 'route.rebuild' : 'route.build') }}</AppButton>
-        <AppButton v-if="route" has-outline data-test="route-clear" @click="clear">{{ t('route.clear') }}</AppButton>
+        <AppButton :loading="building" data-test="route-build" @click="build">{{ t(route ? 'route.rebuild' : 'route.build') }}</AppButton>
+        <AppButton v-if="route" variant="secondary" data-test="route-clear" @click="clear">{{ t('route.clear') }}</AppButton>
       </div>
       <p v-if="problem" class="mt-4 border-l-4 border-radar pl-3" role="alert" data-test="route-problem">{{ t(problem) }}</p>
       <template v-if="route">

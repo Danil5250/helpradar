@@ -3,33 +3,38 @@
     class="header w-full fixed bg-almost-white top-0 left-0 z-30 shadow-sm"
     :class="isVisible || isMobileMenuOpen ? 'header-slide-in' : 'header-slide-out'"
   >
-    <div class="flex justify-between items-center px-8 py-6 md:ml-10 md:mr-4 xl:ml-20 xl:mr-20">
+    <div class="flex justify-between items-center gap-6 px-8 py-6 md:px-12 2xl:px-20">
       <NuxtLink to="/main" :aria-label="t('main')">
-        <HelpRadarLogo class="xl:mr-6 md:mr-14" />
+        <HelpRadarLogo />
       </NuxtLink>
-      <nav class="flex-grow min-w-0 mr-6 hidden xl:flex xl:space-x-4 items-center" :aria-label="t('navigationUPPER')">
+      <nav class="flex-grow min-w-0 hidden lg:flex gap-6 2xl:gap-8 items-center" :aria-label="t('navigationUPPER')">
         <NavItem v-for="item in navItems" :key="item.to" :text="item.text" :to="item.to" :badge="item.badge" :nested="item.nested" is-last />
       </nav>
-      <div class="hidden xl:flex items-center space-x-5 shrink-0">
+      <div class="hidden lg:flex items-center gap-5 shrink-0">
         <LanguageSelector />
         <template v-if="isAuthenticated && user">
-          <NuxtLink to="/profile" class="font-montserratMedium flex items-center gap-2 hover:text-forest" :aria-label="t('my_profile')" data-test="user-name">
-            <img :src="user.avatarUrl" alt="" class="w-8 h-8 rounded-full object-cover" />{{ user.firstName }} {{ user.lastName }}
+          <NuxtLink
+            to="/profile"
+            class="font-montserratMedium flex items-center gap-2 whitespace-nowrap hover:text-forest"
+            :aria-label="t('my_profile')"
+            :title="`${user.firstName} ${user.lastName}`"
+            data-test="user-name"
+          >
+            <!-- the name needs room: on narrower screens only the avatar is shown -->
+            <img :src="user.avatarUrl" alt="" class="w-9 h-9 rounded-full object-cover" /><span class="hidden 2xl:inline"
+              >{{ user.firstName }} {{ user.lastName }}</span
+            >
           </NuxtLink>
-          <AppButton has-outline data-test="logout" @click="logout">{{ t('log_outUPPER') }}</AppButton>
+          <AppButton variant="secondary" data-test="logout" @click="logout">{{ t('log_outUPPER') }}</AppButton>
         </template>
         <template v-else>
-          <NuxtLink to="/login"
-            ><AppButton has-outline>{{ t('log_inUPPER') }}</AppButton></NuxtLink
-          >
-          <NuxtLink to="/registration"
-            ><AppButton is-filled>{{ t('registrationUPPER') }}</AppButton></NuxtLink
-          >
+          <AppButton to="/login" variant="secondary">{{ t('log_inUPPER') }}</AppButton>
+          <AppButton to="/registration">{{ t('registrationUPPER') }}</AppButton>
         </template>
       </div>
       <button
         type="button"
-        class="xl:hidden ml-auto cursor-pointer z-30 text-charcoal"
+        class="lg:hidden ml-auto cursor-pointer z-30 text-charcoal"
         :aria-expanded="isMobileMenuOpen"
         aria-controls="mobile-menu"
         :aria-label="isMobileMenuOpen ? t('close') : t('menu')"

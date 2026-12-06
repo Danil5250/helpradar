@@ -7,6 +7,9 @@ export default {
       sm: '340px',
       md: '768px',
       xl: '1025px',
+      // the full header menu needs this much room; below it the header shows the burger menu
+      lg: '1280px',
+      '2xl': '1536px',
     },
     extend: {
       colors: {

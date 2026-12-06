@@ -1,12 +1,5 @@
 <template>
-  <AppButton
-    has-outline
-    class="inline-flex items-center justify-center gap-2"
-    aria-haspopup="dialog"
-    :aria-expanded="isOpen"
-    data-test="share-open"
-    @click="open"
-  >
+  <AppButton variant="secondary" block aria-haspopup="dialog" :aria-expanded="isOpen" data-test="share-open" @click="open">
     <AppIcon name="share" />{{ t('sharing.button') }}
   </AppButton>
   <Teleport to="body">
@@ -52,15 +45,9 @@
               <span>{{ channel.label }}</span>
             </a>
           </div>
-          <button
-            v-if="canShareNatively"
-            type="button"
-            class="w-full inline-flex items-center justify-center gap-2 rounded-full border-2 border-forest text-forest px-4 py-2 mt-4 text-sm hover:bg-sand/40"
-            :disabled="nativeBusy"
-            @click="shareNative"
-          >
+          <AppButton v-if="canShareNatively" variant="secondary" block class="mt-4" :disabled="nativeBusy" @click="shareNative">
             <AppIcon name="share" />{{ t('sharing.more') }}
-          </button>
+          </AppButton>
           <div class="mt-6 border-t border-sand pt-5">
             <label :for="linkId" class="block text-sm font-montserratMedium mb-2">{{ t('sharing.link') }}</label>
             <input
@@ -74,7 +61,7 @@
               @focus="selectLink"
               @click="selectLink"
             />
-            <AppButton is-filled class="w-full mt-3 inline-flex items-center justify-center gap-2" :loading="copyBusy" data-test="share-copy" @click="copyLink"
+            <AppButton class="w-full mt-3" :loading="copyBusy" data-test="share-copy" @click="copyLink"
               ><AppIcon :name="status === 'copied' ? 'check' : 'copy'" />{{ t(status === 'copied' ? 'sharing.copied' : 'sharing.copy') }}</AppButton
             >
             <p class="mt-3 min-h-5 text-xs text-sage leading-relaxed" role="status" aria-live="polite">

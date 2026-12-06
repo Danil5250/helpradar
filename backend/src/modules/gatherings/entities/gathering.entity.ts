@@ -19,12 +19,13 @@ export enum GatheringStatus {
   Deleted = 'Deleted',
 }
 
-/** SRS 3.4.4 Gathering class: a fundraiser with a link to the author's monobank jar. */
+/** SRS 3.4.4 Gathering class. */
 @Entity('gatherings')
 @Index('idx_gatherings_status_created', ['status', 'createdAt'])
 @Index('idx_gatherings_user', ['userId'])
 @Check('chk_gatherings_goal', '"goal" > 0')
 @Check('chk_gatherings_collected', '"collected" >= 0')
+@Check('chk_gatherings_card_collected', '"card_collected" >= 0')
 export class Gathering {
   @PrimaryGeneratedColumn()
   id: number;
@@ -48,6 +49,10 @@ export class Gathering {
   /** Entered by the author; may exceed the goal. */
   @Column({ type: 'int', default: 0 })
   collected: number;
+
+  /** Confirmed card donations (monobank acquiring); changed only by the payments module. */
+  @Column({ type: 'int', default: 0 })
+  cardCollected: number;
 
   @Column({ type: 'varchar', length: 100 })
   jarUrl: string;

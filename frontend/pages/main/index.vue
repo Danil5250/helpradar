@@ -4,11 +4,9 @@
       <h1 class="font-kharkiv text-h3 xl:text-h2">{{ t('advertisement') }}</h1>
 
       <div class="flex flex-col md:flex-row md:space-x-4 gap-4 md:gap-0 items-stretch md:items-center">
-        <NuxtLink v-if="canPublish" to="/add-announcement" class="w-full md:w-auto">
-          <AppButton is-filled class="px-4 w-full md:w-auto" data-test="add-announcement">
-            <AppIcon name="plus" class="inline mr-1" />{{ role === 'volunteer' ? t('offer_help') : t('create_request') }}
-          </AppButton>
-        </NuxtLink>
+        <AppButton v-if="canPublish" to="/add-announcement" data-test="add-announcement" class="w-full md:w-auto"
+          ><AppIcon name="plus" />{{ role === 'volunteer' ? t('offer_help') : t('create_request') }}</AppButton
+        >
         <AppSelect
           v-if="view === 'list'"
           :model-value="sort"
@@ -75,11 +73,11 @@
           {{ errorText(loadError, 'errors.LIST_UNAVAILABLE') }}
         </p>
         <div>
-          <AppButton has-outline @click="load(items.length === 0)">{{ t('try_again') }}</AppButton>
+          <AppButton variant="secondary" @click="load(items.length === 0)">{{ t('try_again') }}</AppButton>
         </div>
       </div>
       <div v-if="hasMore && items.length > 0 && !loadError" class="w-full flex justify-center mt-8">
-        <AppButton is-filled class="uppercase" :loading="loading" data-test="show-more" @click="load(false)">{{ t('show_more') }}</AppButton>
+        <AppButton :loading="loading" data-test="show-more" @click="load(false)">{{ t('show_more') }}</AppButton>
       </div>
       <div ref="sentinel" class="h-1" aria-hidden="true" />
     </template>

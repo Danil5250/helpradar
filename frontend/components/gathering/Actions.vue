@@ -1,73 +1,45 @@
 <template>
-  <div class="flex flex-wrap justify-center gap-3">
+  <!-- one column of equal-width buttons; the parent decides how wide the column is -->
+  <div class="flex flex-col gap-3">
     <template v-if="gathering.isOwner && manage">
       <template v-if="gathering.status === 'Active'">
-        <a
-          :href="gathering.jarUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          :class="[buttonClass, 'border-forest text-forest']"
-          data-test="gathering-to-jar"
-          >{{ t('gathering.to_jar') }}</a
-        >
-        <button type="button" :class="[buttonClass, 'border-radar text-charcoal']" :disabled="busy" data-test="gathering-urgent" @click="toggleUrgent">
+        <AppButton v-if="detailed" :to="`/gatherings/${gathering.id}/edit`" variant="secondary" block data-test="gathering-edit">{{ t('edit') }}</AppButton>
+        <AppButton variant="secondary" block :disabled="busy" data-test="gathering-urgent" @click="toggleUrgent">
           {{ t(gathering.isUrgent ? 'gathering.remove_urgent' : 'gathering.make_urgent') }}
-        </button>
-        <NuxtLink v-if="detailed" :to="`/gatherings/${gathering.id}/edit`" :class="[buttonClass, 'border-forest text-forest']" data-test="gathering-edit">{{
-          t('edit')
-        }}</NuxtLink>
-        <button
-          type="button"
-          :class="[buttonClass, 'border-red-700 text-red-700']"
-          :disabled="busy"
-          data-test="gathering-delete"
-          @click="confirming = 'delete'"
-        >
-          <AppIcon name="trash" class="h-4 w-4" />{{ t('delete') }}
-        </button>
-        <button type="button" :class="[buttonClass, 'border-forest text-forest']" :disabled="busy" data-test="gathering-close" @click="confirming = 'close'">
+        </AppButton>
+        <AppButton variant="secondary" block :disabled="busy" data-test="gathering-close" @click="confirming = 'close'">
           <AppIcon name="check-circle" class="h-4 w-4" />{{ t('gathering.close') }}
-        </button>
+        </AppButton>
+        <AppButton variant="danger" block :disabled="busy" data-test="gathering-delete" @click="confirming = 'delete'">
+          <AppIcon name="trash" class="h-4 w-4" />{{ t('delete') }}
+        </AppButton>
       </template>
       <template v-else>
-        <NuxtLink :to="`/gatherings/${gathering.id}#report`" :class="[buttonClass, 'border-forest text-forest']" data-test="gathering-report">{{
+        <AppButton :to="`/gatherings/${gathering.id}#report`" variant="secondary" block data-test="gathering-report">{{
           t(gathering.report ? 'gathering.view_report' : 'gathering.add_report')
-        }}</NuxtLink>
-        <button
-          v-if="detailed"
-          type="button"
-          :class="[buttonClass, 'border-red-700 text-red-700']"
-          :disabled="busy"
-          data-test="gathering-delete"
-          @click="confirming = 'delete'"
-        >
+        }}</AppButton>
+        <AppButton v-if="detailed" variant="danger" block :disabled="busy" data-test="gathering-delete" @click="confirming = 'delete'">
           <AppIcon name="trash" class="h-4 w-4" />{{ t('delete') }}
-        </button>
+        </AppButton>
       </template>
     </template>
     <template v-else>
-      <a
-        v-if="gathering.status === 'Active'"
+      <!-- with card payments on, donations go through the form on the details page ("More details" on the card), so there is no extra button -->
+      <AppButton
+        v-if="gathering.status === 'Active' && !gathering.cardPaymentsEnabled"
         :href="gathering.jarUrl"
         target="_blank"
         rel="noopener noreferrer"
-        :class="[buttonClass, 'border-radar bg-radar font-bold text-charcoal']"
+        block
         data-test="gathering-support"
-        ><AppIcon name="wallet" class="h-5 w-5" />{{ t('gathering.support') }}</a
+        ><AppIcon name="wallet" class="h-4 w-4" />{{ t('gathering.support') }}</AppButton
       >
-      <NuxtLink v-else :to="`/gatherings/${gathering.id}#report`" :class="[buttonClass, 'border-radar text-charcoal']" data-test="gathering-report">{{
+      <AppButton v-else-if="gathering.status !== 'Active'" :to="`/gatherings/${gathering.id}#report`" variant="secondary" block data-test="gathering-report">{{
         t('gathering.view_report')
-      }}</NuxtLink>
-      <button
-        v-if="!gathering.isOwner"
-        type="button"
-        :class="[buttonClass, 'border-forest text-charcoal']"
-        :disabled="busy"
-        data-test="gathering-ask"
-        @click="ask"
-      >
-        <AppIcon name="chat" class="h-5 w-5" />{{ t('gathering.ask') }}
-      </button>
+      }}</AppButton>
+      <AppButton v-if="!gathering.isOwner" variant="secondary" block :disabled="busy" data-test="gathering-ask" @click="ask">
+        <AppIcon name="chat" class="h-4 w-4" />{{ t('gathering.ask') }}
+      </AppButton>
     </template>
     <ModalAsk
       :is-open="confirming !== null"
@@ -103,10 +75,6 @@ const errorText = useApiErrorText();
 // Data
 const busy = ref(false);
 const confirming = ref<'close' | 'delete' | null>(null);
-
-// Constants
-const buttonClass =
-  'inline-flex items-center justify-center gap-2 rounded-full border-2 px-4 py-2 text-sm uppercase font-montserratMedium transition hover:ring-2 hover:ring-olive/40 disabled:opacity-60';
 
 // Methods
 async function run(action: () => Promise<void>) {

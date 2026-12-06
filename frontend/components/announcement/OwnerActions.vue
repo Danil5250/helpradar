@@ -1,40 +1,22 @@
 <template>
-  <div class="flex flex-wrap gap-3">
-    <NuxtLink v-if="actions.includes('edit')" :to="`/main/announcement/${id}/edit`">
-      <AppButton has-outline class="uppercase" data-test="action-edit">{{ t('edit') }}</AppButton>
-    </NuxtLink>
-    <AppButton v-if="actions.includes('extend')" is-filled class="uppercase" :loading="busy === 'extend'" data-test="action-extend" @click="run('extend')">{{
+  <!-- one column of equal-width buttons: the main action first, the removing one last -->
+  <div class="flex flex-col gap-3">
+    <AppButton v-if="actions.includes('extend')" block :loading="busy === 'extend'" data-test="action-extend" @click="run('extend')">{{
       t('extend')
     }}</AppButton>
-    <AppButton
-      v-if="actions.includes('republish')"
-      is-filled
-      class="uppercase"
-      :loading="busy === 'republish'"
-      data-test="action-republish"
-      @click="run('republish')"
-      >{{ t('republish') }}</AppButton
-    >
-    <AppButton
-      v-if="actions.includes('close')"
-      has-outline
-      class="uppercase"
-      :loading="busy === 'close'"
-      data-test="action-close"
-      @click="confirming = 'close'"
-      >{{ t('close_announcement') }}</AppButton
-    >
-    <AppButton
-      v-if="actions.includes('delete')"
-      has-outline
-      class="uppercase"
-      :loading="busy === 'delete'"
-      data-test="action-delete"
-      @click="confirming = 'delete'"
-    >
-      <AppIcon name="trash" class="inline mr-1 h-4 w-4" />{{ t('delete') }}
+    <AppButton v-if="actions.includes('republish')" block :loading="busy === 'republish'" data-test="action-republish" @click="run('republish')">{{
+      t('republish')
+    }}</AppButton>
+    <AppButton v-if="actions.includes('edit')" :to="`/main/announcement/${id}/edit`" variant="secondary" block data-test="action-edit">{{
+      t('edit')
+    }}</AppButton>
+    <AppButton v-if="actions.includes('close')" variant="secondary" block :loading="busy === 'close'" data-test="action-close" @click="confirming = 'close'">{{
+      t('close_announcement')
+    }}</AppButton>
+    <AppButton v-if="actions.includes('delete')" variant="danger" block :loading="busy === 'delete'" data-test="action-delete" @click="confirming = 'delete'">
+      <AppIcon name="trash" class="h-4 w-4" />{{ t('delete') }}
     </AppButton>
-    <p v-if="deleteBlockedByOngoingHelp" class="basis-full text-sm text-sage" role="status">
+    <p v-if="deleteBlockedByOngoingHelp" class="text-sm text-sage" role="status">
       {{ t('errors.DELETE_IN_PROGRESS') }}
     </p>
 

@@ -1,6 +1,9 @@
 <template>
   <NuxtLink :to="to" class="relative flex flex-col items-start">
-    <span class="xl:text-pl md:text-pxl sm:text-ps uppercase cursor-pointer hover:text-forest" :class="active ? 'font-bold text-forest' : 'text-charcoal'">
+    <span
+      class="lg:text-pl md:text-pxl text-base uppercase whitespace-nowrap cursor-pointer hover:text-forest"
+      :class="active ? 'font-bold text-forest' : 'text-charcoal'"
+    >
       <div class="my-2">
         {{ text
         }}<span
@@ -11,10 +14,10 @@
         >
       </div>
     </span>
-    <div v-if="!isLast" class="xl:mt-0 md:mt-3 md:w-[90%] md:border-b sm:mt-0 sm:w-[100%] sm:border-b xl:border-0 md:border-sand-dark sm:border-sand-dark" />
+    <div v-if="!isLast" class="lg:mt-0 md:mt-3 md:w-full md:border-b sm:mt-0 sm:w-full sm:border-b lg:border-0 md:border-sand-dark sm:border-sand-dark" />
     <span
       v-if="active"
-      class="xl:absolute md:hidden xl:bottom-[-8px] xl:left-0 xl:w-full xl:h-1 xl:bg-radar xl:rounded-full xl:transition-all xl:duration-300 xl:ease-in-out"
+      class="lg:absolute md:hidden lg:bottom-[-8px] lg:left-0 lg:w-full lg:h-1 lg:bg-radar lg:rounded-full lg:transition-all lg:duration-300 lg:ease-in-out"
     />
   </NuxtLink>
 </template>

@@ -6,7 +6,13 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { Client } = require('pg');
 const bcrypt = require('bcryptjs');
+const {
+  generateKeyPairSync,
+  sign: signBody,
+  verify: verifySignature,
+} = require('node:crypto');
 const { Test } = require('@nestjs/testing');
+const { MonobankClient } = require('../dist/modules/payments/monobank.client');
 const { DataSource } = require('typeorm');
 const { loadAppConfig, isLocalHost } = require('../dist/config/app.config');
 const { configureApp } = require('../dist/app.setup');
@@ -39,6 +45,26 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
   const database = `helpradar_help_test_${randomBytes(6).toString('hex')}`;
   let app, admin, db, base, storageDir;
   const actors = {};
+  // a stand-in for monobank: it signs webhooks with its own key pair and records the invoices
+  const monoKeys = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const mono = {
+    isConfigured: true,
+    invoices: [],
+    state: {},
+    createInvoice: async (body) => {
+      const invoiceId = `inv${mono.invoices.length + 1}`;
+      mono.invoices.push({ invoiceId, body });
+      return { invoiceId, pageUrl: `https://pay.monobank.test/${invoiceId}` };
+    },
+    getInvoiceStatus: async (invoiceId) => mono.state[invoiceId],
+    verifySignature: async (rawBody, xSign) =>
+      verifySignature(
+        'sha256',
+        rawBody,
+        monoKeys.publicKey,
+        Buffer.from(xSign, 'base64'),
+      ),
+  };
 
   async function api(actor, path, method = 'GET', body) {
     const response = await fetch(`${base}/api${path}`, {
@@ -98,10 +124,15 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
         MAIL_DRIVER: 'memory',
         AUTH_RATE_LIMIT_PER_MINUTE: '10000',
         RATE_LIMIT_PER_MINUTE: '10000',
+        MONOBANK_TOKEN: 'integration-token',
+        MONOBANK_WEBHOOK_URL:
+          'https://api.helpradar.test/api/payments/mono-webhook',
       });
       storageDir = await mkdtemp(join(tmpdir(), 'helpradar-integration-'));
       const { AppModule } = require('../dist/app.module');
       const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(MonobankClient)
+        .useValue(mono)
         .overrideProvider(FileStorage)
         .useValue(new LocalFileStorage(storageDir))
         .overrideProvider(GeocodingProvider)
@@ -166,6 +197,159 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
         if (storageDir) await rm(storageDir, { recursive: true, force: true });
       }
     }
+  });
+
+  void it('credits a gathering once after a signed monobank payment', async () => {
+    const author = actors.volunteer;
+    const { body, status } = await api(author, '/gatherings', 'POST', {
+      title: 'Hospital equipment',
+      description: 'Equipment for the hospital.',
+      whoNeedsHelp: 'Local hospital',
+      whereSpent: 'Equipment',
+      categoryId: 1,
+      goal: 1000,
+      collected: 20,
+      jarUrl: 'https://send.monobank.ua/jar/12345',
+    });
+    assert.equal(status, 201, JSON.stringify(body));
+    assert.equal(body.gathering.cardPaymentsEnabled, true);
+    assert.equal(body.gathering.cardCollected, 0);
+    const path = `/gatherings/${body.gathering.id}`;
+    const create = (payload) =>
+      api(null, '/payments/create', 'POST', {
+        gatheringId: body.gathering.id,
+        amount: 100,
+        ...payload,
+      });
+
+    for (const amount of [-1, 0, 50.5, 1000000, '100'])
+      assert.equal((await create({ amount })).status, 400);
+    assert.equal((await create({ extra: true })).status, 400);
+    assert.equal((await create({ gatheringId: 999999 })).status, 404);
+    const own = await api(author, '/payments/create', 'POST', {
+      gatheringId: body.gathering.id,
+      amount: 100,
+    });
+    assert.equal(own.status, 403, JSON.stringify(own.body));
+    assert.equal(own.body.code, 'PAYMENT_OWN_GATHERING');
+
+    const created = await create();
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const { invoiceId, pageUrl } = created.body;
+    assert.equal(pageUrl, `https://pay.monobank.test/${invoiceId}`);
+    const [{ body: invoice }] = mono.invoices.filter(
+      (item) => item.invoiceId === invoiceId,
+    );
+    assert.equal(invoice.amount, 10000);
+    assert.equal(invoice.ccy, 980);
+    assert.equal(invoice.validity, 3600);
+    assert.equal(invoice.redirectUrl, `${config.appUrl}${path}?payment=mono`);
+    assert.equal(
+      invoice.webHookUrl,
+      'https://api.helpradar.test/api/payments/mono-webhook',
+    );
+    const [donation] = await db.query(
+      'SELECT * FROM gathering_donations WHERE invoice_id = $1',
+      [invoiceId],
+    );
+    assert.equal(donation.status, 'created');
+    assert.equal(donation.reference, invoice.merchantPaymInfo.reference);
+
+    const state = (changes = {}) => ({
+      invoiceId,
+      status: 'success',
+      amount: 10000,
+      ccy: 980,
+      reference: donation.reference,
+      modifiedDate: '2026-12-02T12:00:05Z',
+      ...changes,
+    });
+    async function deliver(changes = {}, signature) {
+      // the signature covers these exact bytes, which are not what JSON.stringify gives by default
+      const payload = JSON.stringify(state(changes), null, 2);
+      return fetch(`${base}/api/payments/mono-webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Sign':
+            signature ??
+            signBody(
+              'sha256',
+              Buffer.from(payload),
+              monoKeys.privateKey,
+            ).toString('base64'),
+        },
+        body: payload,
+      });
+    }
+    const gathering = async () => (await api(null, path)).body.gathering;
+    const statusOf = async () =>
+      (await api(null, `/payments/${invoiceId}/status`)).body.status;
+
+    // forged and unsigned webhooks change nothing
+    assert.equal((await deliver({}, 'AAAA')).status, 401);
+    const response = await fetch(`${base}/api/payments/mono-webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state()),
+    });
+    assert.equal(response.status, 401);
+    for (const changes of [{ amount: 9000 }, { ccy: 840 }, { reference: 'x' }])
+      assert.equal((await deliver(changes)).status, 200);
+    assert.equal((await gathering()).cardCollected, 0);
+
+    // monobank reports a payment that is still in progress
+    mono.state[invoiceId] = state({
+      status: 'processing',
+      modifiedDate: '2026-12-02T12:00:01Z',
+    });
+    assert.equal(await statusOf(), 'processing');
+    assert.equal((await api(null, '/payments/unknown/status')).status, 404);
+
+    // three parallel deliveries of the same success credit the gathering once
+    for (const res of await Promise.all([deliver(), deliver(), deliver()]))
+      assert.equal(res.status, 200);
+    assert.equal((await gathering()).cardCollected, 100);
+    // a repeated or older event is acknowledged and ignored
+    assert.equal((await deliver()).status, 200);
+    assert.equal(
+      (
+        await deliver({
+          status: 'processing',
+          modifiedDate: '2026-12-02T11:00:00Z',
+        })
+      ).status,
+      200,
+    );
+    mono.state[invoiceId] = state();
+    assert.equal(await statusOf(), 'success');
+    assert.equal((await gathering()).cardCollected, 100);
+
+    // the author edits only the jar balance
+    const edit = await api(author, path, 'PATCH', { collected: 40 });
+    assert.equal(edit.body.gathering.collected, 40);
+    assert.equal(edit.body.gathering.cardCollected, 100);
+    assert.equal(
+      (await api(author, path, 'PATCH', { cardCollected: 5 })).status,
+      400,
+    );
+
+    // a refund takes the sum back, once
+    for (let i = 0; i < 2; i++)
+      assert.equal(
+        (
+          await deliver({
+            status: 'reversed',
+            modifiedDate: '2026-12-02T13:00:00Z',
+          })
+        ).status,
+        200,
+      );
+    assert.equal((await gathering()).cardCollected, 0);
+
+    assert.equal((await api(author, `${path}/close`, 'POST')).status, 200);
+    assert.equal((await create()).status, 404);
+    assert.equal(mono.invoices.length, 1);
   });
 
   void it('requires a session and the correct role', async () => {

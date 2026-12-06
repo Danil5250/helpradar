@@ -25,14 +25,12 @@
 
     <div v-if="!isAuthenticated" class="rounded-2xl bg-sand/40 p-5">
       <p class="text-sage mb-4">{{ t('help.login_hint') }}</p>
-      <NuxtLink :to="{ path: '/login', query: { redirect: route.fullPath } }"
-        ><AppButton is-filled>{{ t('log_in') }}</AppButton></NuxtLink
-      >
+      <AppButton :to="{ path: '/login', query: { redirect: route.fullPath } }">{{ t('log_in') }}</AppButton>
     </div>
     <LoadingSpinner v-else-if="loading && !overview" />
     <div v-else-if="error" role="alert" class="border-l-4 border-radar pl-3">
       <p class="mb-3">{{ error }}</p>
-      <AppButton has-outline @click="load">{{ t('try_again') }}</AppButton>
+      <AppButton variant="secondary" @click="load">{{ t('try_again') }}</AppButton>
     </div>
     <template v-else-if="overview">
       <div v-if="overview.canRespond" class="flex flex-col md:flex-row md:items-center md:justify-between gap-5 rounded-2xl bg-sand/40 p-5 mb-5">
@@ -40,14 +38,14 @@
           <h3 class="font-montserratMedium text-lg mb-1">{{ t('help.offer_help_title') }}</h3>
           <p class="text-sm text-sage max-w-xl">{{ t('help.offer_help_hint') }}</p>
         </div>
-        <AppButton is-filled :loading="busy" data-test="help-respond" @click="respond">{{ t('help.offer_help_button') }}</AppButton>
+        <AppButton :loading="busy" data-test="help-respond" @click="respond">{{ t('help.offer_help_button') }}</AppButton>
       </div>
       <div v-if="overview.canReceiveOffer" class="flex flex-col md:flex-row md:items-center md:justify-between gap-5 rounded-2xl bg-sand/40 p-5 mb-5">
         <div>
           <h3 class="font-montserratMedium text-lg mb-1">{{ t('help.receive_offer_title') }}</h3>
           <p class="text-sm text-sage max-w-xl">{{ t('help.receive_offer_hint') }}</p>
         </div>
-        <AppButton is-filled :loading="busy" data-test="help-receive-offer" @click="receiveOffer">{{ t('help.receive_offer_button') }}</AppButton>
+        <AppButton :loading="busy" data-test="help-receive-offer" @click="receiveOffer">{{ t('help.receive_offer_button') }}</AppButton>
       </div>
       <details v-if="canRequest" :open="route.query.request !== undefined" class="rounded-2xl border-2 border-sand p-5 mb-5" data-test="help-custom-request">
         <summary class="font-montserratMedium text-forest cursor-pointer">{{ t('help.custom_request_title') }}</summary>
@@ -66,15 +64,13 @@
                 data-test="help-request-select"
               />
             </div>
-            <AppButton is-filled :loading="busy" :disabled="!selectedRequest" data-test="help-request-send" @click="requestHelp">{{
+            <AppButton :loading="busy" :disabled="!selectedRequest" data-test="help-request-send" @click="requestHelp">{{
               t('help.request_button')
             }}</AppButton>
           </div>
           <div v-else>
             <p class="text-sm text-sage mb-3">{{ t(overview.requests.length ? 'help.requests_already_sent' : 'help.create_request_hint') }}</p>
-            <NuxtLink :to="{ path: '/add-announcement', query: { offer: announcement.id } }"
-              ><AppButton has-outline>{{ t('create_request') }}</AppButton></NuxtLink
-            >
+            <AppButton :to="{ path: '/add-announcement', query: { offer: announcement.id } }" variant="secondary">{{ t('create_request') }}</AppButton>
           </div>
         </div>
       </details>

@@ -102,7 +102,7 @@
       <FieldError id="reg-password-confirm-error" :text="fieldText(shown('passwordConfirm', serverErrors))" />
     </div>
 
-    <AppButton type="submit" is-filled class="w-full text-charcoal py-3 rounded-full mb-5" data-test="step2-next">{{ t('continueUPPER') }}</AppButton>
+    <AppButton size="lg" type="submit" class="w-full mb-5" data-test="step2-next">{{ t('continueUPPER') }}</AppButton>
 
     <div class="flex w-full justify-center">
       <p class="sm:text-xs-ps xl:text-ps font-montserratRegular">

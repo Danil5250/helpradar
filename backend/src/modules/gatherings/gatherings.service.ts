@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { AppException, validationFailed } from '../../common/errors';
+import appConfig, { type AppConfig } from '../../config/app.config';
 import { ModerationService } from '../announcement/moderation.service';
 import type { AuthUser } from '../auth/auth-user';
 import { CategoriesService } from '../categories/categories.service';
@@ -30,7 +31,7 @@ import {
   MAX_GATHERING_PHOTOS,
 } from './gatherings.constants';
 
-/** SRS 3.2.25-3.2.27: gatherings. Donations go directly to the author's monobank jar. */
+/** SRS 3.2.25-3.2.27: gatherings. */
 @Injectable()
 export class GatheringsService {
   constructor(
@@ -42,6 +43,7 @@ export class GatheringsService {
     private readonly storage: FileStorage,
     private readonly sanitizer: ImageSanitizerService,
     private readonly signer: SignedUrlService,
+    @Inject(appConfig.KEY) private readonly config: AppConfig,
   ) {}
 
   async findAll(
@@ -349,6 +351,10 @@ export class GatheringsService {
       whereSpent: entity.whereSpent,
       goal: entity.goal,
       collected: entity.collected,
+      cardCollected: entity.cardCollected,
+      cardPaymentsEnabled:
+        entity.status === GatheringStatus.Active &&
+        !!this.config.monobank.token,
       jarUrl: entity.jarUrl,
       isUrgent: entity.isUrgent,
       status: entity.status,

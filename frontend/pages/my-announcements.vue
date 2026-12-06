@@ -5,11 +5,7 @@
         <h1 class="font-kharkiv text-h3 xl:text-h2">{{ t('my_announcements') }}</h1>
         <p class="text-sm text-sage mt-1" data-test="active-count">{{ t('active_count', { count: activeCount, max: 10 }) }}</p>
       </div>
-      <NuxtLink v-if="canPublish" to="/add-announcement">
-        <AppButton is-filled class="px-4"
-          ><AppIcon name="plus" class="inline mr-1" />{{ role === 'volunteer' ? t('offer_help') : t('create_request') }}</AppButton
-        >
-      </NuxtLink>
+      <AppButton v-if="canPublish" to="/add-announcement"><AppIcon name="plus" />{{ role === 'volunteer' ? t('offer_help') : t('create_request') }}</AppButton>
     </div>
 
     <LoadingSpinner v-if="loading" />
@@ -17,7 +13,7 @@
     <div v-else-if="loadError" class="my-10 text-center" role="alert">
       <p class="inline-block mb-4 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2">{{ errorText(loadError, 'errors.LIST_UNAVAILABLE') }}</p>
       <div>
-        <AppButton has-outline @click="load">{{ t('try_again') }}</AppButton>
+        <AppButton variant="secondary" @click="load">{{ t('try_again') }}</AppButton>
       </div>
     </div>
 
@@ -32,10 +28,11 @@
         <p v-if="item.status === 'Active' && hoursLeft(item.expiresAt) <= 24" class="px-2">
           <span class="bg-radar text-charcoal font-bold rounded-full px-3 py-1 text-sm" data-test="expires-soon">{{ t('expires_soon') }}</span>
         </p>
-        <p v-if="['Closed', 'Resolved'].includes(item.status) && item.republishUntil" class="px-2 text-sm text-sage">
+        <p v-if="['Closed', 'Resolved'].includes(item.status) && item.republishUntil" class="px-2 text-sm text-sage text-center">
           {{ t('republish_until', { date: formatDate(item.republishUntil, locale) }) }}
         </p>
-        <div class="px-2">
+        <!-- the same centred column as the "More details" button of the card -->
+        <div class="px-8 w-full max-w-xs mx-auto">
           <AnnouncementOwnerActions
             :id="item.id"
             :actions="item.allowedActions"

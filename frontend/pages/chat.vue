@@ -3,7 +3,7 @@
     <div v-if="failed" class="my-16 text-center" role="alert" data-test="chat-failed">
       <p class="inline-block mb-4 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2">{{ failed }}</p>
       <div>
-        <AppButton has-outline @click="load">{{ t('try_again') }}</AppButton>
+        <AppButton variant="secondary" @click="load">{{ t('try_again') }}</AppButton>
       </div>
     </div>
     <LoadingSpinner v-else-if="!loaded" />

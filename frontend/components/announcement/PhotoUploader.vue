@@ -5,15 +5,9 @@
         >{{ t('add_photo') }} <span class="text-sage text-sm">({{ t('optional') }}, {{ t('photos_limit', { max: LIMITS.maxPhotos }) }})</span></span
       >
       <FileFormatsHint :kinds="['photo']" />
-      <button
-        type="button"
-        class="w-52 mb-2 mt-2 p-2 uppercase text-center border-2 rounded-lg outline-none border-sage text-forest font-bold hover:border-olive disabled:opacity-50"
-        :disabled="total >= LIMITS.maxPhotos"
-        data-test="add-photo"
-        @click="input?.click()"
-      >
-        {{ t('add') }}
-      </button>
+      <AppButton variant="secondary" class="w-52 my-2" :disabled="total >= LIMITS.maxPhotos" data-test="add-photo" @click="input?.click()">
+        <AppIcon name="plus" />{{ t('add') }}
+      </AppButton>
       <input
         ref="input"
         type="file"

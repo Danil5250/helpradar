@@ -17,26 +17,19 @@
         </p>
       </div>
       <div class="flex gap-1">
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 h-[38px] rounded-full border border-radar bg-radar text-almost-white px-3 md:px-3.5 text-sm font-bold hover:brightness-95 disabled:opacity-60 disabled:cursor-not-allowed"
-          :disabled="blocked || calling"
-          :aria-label="t('chat.video_call')"
-          data-test="chat-call"
-          @click="startCall"
-        >
-          <AppIcon name="video" class="!h-4 !w-4" /><span class="hidden md:inline">{{ t('chat.video_call') }}</span>
-        </button>
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 h-[38px] rounded-full border border-chat-danger text-chat-danger px-3 md:px-3.5 text-sm font-bold hover:bg-red-50 disabled:opacity-60"
+        <AppButton size="sm" :disabled="blocked || calling" :aria-label="t('chat.video_call')" data-test="chat-call" @click="startCall">
+          <AppIcon name="video" /><span class="hidden md:inline">{{ t('chat.video_call') }}</span>
+        </AppButton>
+        <AppButton
+          variant="danger"
+          size="sm"
           :disabled="blocking || !context"
           :aria-label="t(blockedByMe ? 'chat.unblock' : 'chat.block')"
           data-test="chat-block"
           @click="blockedByMe ? toggleBlock() : (confirming = 'block')"
         >
-          <AppIcon name="shield" class="!h-4 !w-4" /><span class="hidden md:inline">{{ t(blockedByMe ? 'chat.unblock' : 'chat.block') }}</span>
-        </button>
+          <AppIcon name="shield" /><span class="hidden md:inline">{{ t(blockedByMe ? 'chat.unblock' : 'chat.block') }}</span>
+        </AppButton>
       </div>
     </header>
 

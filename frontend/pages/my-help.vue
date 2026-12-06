@@ -35,9 +35,7 @@
       <span class="grid place-items-center w-14 h-14 rounded-full bg-sand mx-auto mb-4"><AppIcon name="user" class="w-7 h-7 text-forest" /></span>
       <h2 class="font-kharkiv text-h5 mb-3">{{ t('help.empty_title') }}</h2>
       <p class="text-sage mb-6 max-w-lg mx-auto">{{ t('help.empty_hint') }}</p>
-      <NuxtLink to="/main"
-        ><AppButton is-filled>{{ t('back_to_list') }}</AppButton></NuxtLink
-      >
+      <AppButton to="/main">{{ t('back_to_list') }}</AppButton>
     </div>
   </div>
 </template>

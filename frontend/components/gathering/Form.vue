@@ -65,7 +65,7 @@
     <div role="alert">
       <p v-if="generalError" class="mb-4 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2" data-test="form-error">{{ generalError }}</p>
     </div>
-    <AppButton type="submit" is-filled :loading="submitting" class="w-full uppercase py-4 mb-6" data-test="gathering-submit">{{
+    <AppButton size="lg" type="submit" :loading="submitting" class="w-full mb-6" data-test="gathering-submit">{{
       t(initial ? 'save_changes' : 'publish')
     }}</AppButton>
   </form>

@@ -44,6 +44,13 @@ export interface AppConfig {
   };
   /** Stream Chat; without a key the chat answers CHAT_UNAVAILABLE. `baseUrl` is only for another Stream region. */
   stream: { apiKey: string; apiSecret: string; baseUrl: string };
+  /** Plata by mono acquiring; without a token card donations are disabled. `{gatheringId}` in redirectUrl is replaced per payment. */
+  monobank: {
+    apiUrl: string;
+    token: string;
+    webhookUrl: string;
+    redirectUrl: string;
+  };
   geocoder: { baseUrl: string; userAgent: string; countryCodes: string };
   /** Extra stop words (comma separated STOP_WORDS) on top of the built-in list. */
   extraStopWords: string[];
@@ -99,6 +106,18 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (isProduction && (!fileUrlSecret || fileUrlSecret.length < 16)) {
     throw new Error(
       'FILE_URL_SECRET (at least 16 characters) is required in production.',
+    );
+  }
+
+  const monobankToken = env.MONOBANK_TOKEN?.trim() || '';
+  const monobankWebhookUrl = env.MONOBANK_WEBHOOK_URL?.trim() || '';
+  if (
+    isProduction &&
+    monobankToken &&
+    !monobankWebhookUrl.startsWith('https://')
+  ) {
+    throw new Error(
+      'MONOBANK_WEBHOOK_URL must be a public HTTPS URL when MONOBANK_TOKEN is set in production.',
     );
   }
 
@@ -168,6 +187,16 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       apiKey: env.STREAM_API_KEY?.trim() || '',
       apiSecret: env.STREAM_API_SECRET?.trim() || '',
       baseUrl: env.STREAM_BASE_URL?.trim() || '',
+    },
+    monobank: {
+      apiUrl: (
+        env.MONOBANK_API_URL?.trim() || 'https://api.monobank.ua'
+      ).replace(/\/+$/, ''),
+      token: monobankToken,
+      webhookUrl: monobankWebhookUrl,
+      redirectUrl:
+        env.MONOBANK_REDIRECT_URL?.trim() ||
+        `${appUrl}/gatherings/{gatheringId}?payment=mono`,
     },
     geocoder: {
       baseUrl: (

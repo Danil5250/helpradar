@@ -4,15 +4,7 @@
     class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand-dark bg-almost-white px-3 py-2 text-charcoal"
   >
     <span class="flex items-center gap-2 font-bold"><AppIcon name="video" class="text-forest" />{{ t('chat.call') }}</span>
-    <button
-      type="button"
-      class="h-[38px] rounded-full bg-radar text-almost-white px-3.5 text-sm font-bold hover:brightness-95 disabled:opacity-60"
-      :disabled="locked"
-      data-test="call-join"
-      @click="emit('join', attachment.callId)"
-    >
-      {{ t('chat.call_join') }}
-    </button>
+    <AppButton size="sm" :disabled="locked" data-test="call-join" @click="emit('join', attachment.callId)">{{ t('chat.call_join') }}</AppButton>
   </div>
   <figure v-else-if="attachment.kind === 'image'" class="max-w-xs rounded-xl border border-sand-dark bg-chat-surface p-1 text-charcoal">
     <a :href="attachment.url" target="_blank" rel="noopener noreferrer" :aria-label="t('open_photo')">
