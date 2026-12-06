@@ -15,8 +15,11 @@ import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.api.GatheringApiService
 import ua.helpradar.app.data.network.dto.CategoryDto
 import ua.helpradar.app.data.network.dto.CreateGatheringRequest
+import ua.helpradar.app.data.network.dto.CreatePaymentRequest
+import ua.helpradar.app.data.network.dto.CreatePaymentResponse
 import ua.helpradar.app.data.network.dto.GatheringApiItem
 import ua.helpradar.app.data.network.dto.GatheringReportRequest
+import ua.helpradar.app.data.network.dto.PaymentStatusResponse
 import ua.helpradar.app.data.network.dto.UpdateGatheringRequest
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -47,6 +50,42 @@ class GatheringRepository(
             Resource.Error(e.localizedMessage ?: "Не вдалося завантажити категорії")
         }
     }
+
+    suspend fun createPayment(gatheringId: Int, amount: Int): Resource<CreatePaymentResponse> =
+        withContext(ioDispatcher) {
+            try {
+                val response = api.createPayment(CreatePaymentRequest(gatheringId, amount))
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    Resource.Success(body)
+                } else {
+                    Resource.Error(
+                        serverError(response.errorBody()?.string(), "Не вдалося створити платіж"),
+                        response.code()
+                    )
+                }
+            } catch (e: Exception) {
+                Resource.Error(e.localizedMessage ?: "Не вдалося створити платіж")
+            }
+        }
+
+    suspend fun getPaymentStatus(invoiceId: String): Resource<PaymentStatusResponse> =
+        withContext(ioDispatcher) {
+            try {
+                val response = api.getPaymentStatus(invoiceId)
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    Resource.Success(body)
+                } else {
+                    Resource.Error(
+                        serverError(response.errorBody()?.string(), "Не вдалося перевірити платіж"),
+                        response.code()
+                    )
+                }
+            } catch (e: Exception) {
+                Resource.Error(e.localizedMessage ?: "Не вдалося перевірити платіж")
+            }
+        }
 
     suspend fun getGatherings(page: Int = 1, sort: String = "newest"): Resource<PagedGatheringsResult> =
         withContext(ioDispatcher) {
@@ -225,7 +264,7 @@ class GatheringRepository(
         val status = when {
             dto.status.equals("Closed", ignoreCase = true) -> GatheringStatus.COMPLETED
             dto.isUrgent -> GatheringStatus.URGENT
-            dto.goal > 0 && dto.collected.toDouble() / dto.goal >= 0.9 -> GatheringStatus.NEARLY_DONE
+            dto.goal > 0 && (dto.collected + dto.cardCollected).toDouble() / dto.goal >= 0.9 -> GatheringStatus.NEARLY_DONE
             else -> GatheringStatus.ACTIVE
         }
         val authorName = dto.author.name.ifBlank { "Користувач" }
@@ -235,6 +274,8 @@ class GatheringRepository(
             description = dto.description,
             category = dto.category.name,
             currentAmount = dto.collected,
+            cardCollected = dto.cardCollected,
+            cardPaymentsEnabled = dto.cardPaymentsEnabled,
             targetAmount = dto.goal,
             jarUrl = dto.jarUrl,
             authorId = dto.author.id,

@@ -27,6 +27,12 @@ interface GatheringApiService {
     @GET("api/gatherings/{id}")
     suspend fun getGathering(@Path("id") id: Int): Response<GatheringResponse>
 
+    @POST("api/payments/create")
+    suspend fun createPayment(@Body request: CreatePaymentRequest): Response<CreatePaymentResponse>
+
+    @GET("api/payments/{invoiceId}/status")
+    suspend fun getPaymentStatus(@Path("invoiceId") invoiceId: String): Response<PaymentStatusResponse>
+
     @POST("api/gatherings")
     suspend fun create(@Body request: CreateGatheringRequest): Response<GatheringActionResponse>
 

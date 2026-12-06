@@ -13,6 +13,8 @@ data class GatheringItem(
     val description: String,
     val category: String,
     val currentAmount: Int,
+    val cardCollected: Int = 0,
+    val cardPaymentsEnabled: Boolean = false,
     val targetAmount: Int,
     val jarUrl: String,
     val authorId: Int? = null,
@@ -30,9 +32,12 @@ data class GatheringItem(
     val createdAt: String? = null,
     val closedAt: String? = null
 ) {
+    val totalCollected: Int
+        get() = currentAmount + cardCollected
+
     val progressPercentage: Int
         get() = if (targetAmount > 0) {
-            ((currentAmount.toDouble() / targetAmount) * 100).coerceAtMost(100.0).toInt()
+            ((totalCollected.toDouble() / targetAmount) * 100).coerceAtMost(100.0).toInt()
         } else 0
 }
 

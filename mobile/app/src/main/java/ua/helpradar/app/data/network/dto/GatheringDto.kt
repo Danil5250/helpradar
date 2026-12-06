@@ -27,6 +27,8 @@ data class GatheringApiItem(
     @SerializedName("whereSpent") val whereSpent: String,
     @SerializedName("goal") val goal: Int,
     @SerializedName("collected") val collected: Int,
+    @SerializedName("cardCollected") val cardCollected: Int = 0,
+    @SerializedName("cardPaymentsEnabled") val cardPaymentsEnabled: Boolean = false,
     @SerializedName("jarUrl") val jarUrl: String,
     @SerializedName("isUrgent") val isUrgent: Boolean = false,
     @SerializedName("status") val status: String,
@@ -87,4 +89,19 @@ data class UpdateGatheringRequest(
 
 data class GatheringReportRequest(
     @SerializedName("text") val text: String
+)
+
+data class CreatePaymentRequest(
+    @SerializedName("gatheringId") val gatheringId: Int,
+    @SerializedName("amount") val amount: Int
+)
+
+data class CreatePaymentResponse(
+    @SerializedName("invoiceId") val invoiceId: String,
+    @SerializedName("pageUrl") val pageUrl: String
+)
+
+data class PaymentStatusResponse(
+    @SerializedName("invoiceId") val invoiceId: String,
+    @SerializedName("status") val status: String
 )
