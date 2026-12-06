@@ -25,6 +25,7 @@ const emit = defineEmits<{ centerChange: [point: { lat: number; lng: number }]; 
 
 // Utils
 const { t, locale } = useI18n();
+const categoryLabel = useCategoryLabel();
 const config = useRuntimeConfig();
 
 // Data
@@ -47,7 +48,7 @@ function cardHtml(marker: MapMarker): string {
   return `<div class="font-montserratRegular min-w-[12rem]">
     <p class="text-xs text-sage">${escapeHtml(type)}${marker.isUrgent ? ` · <b class="text-radar">${escapeHtml(t('urgent'))}</b>` : ''}</p>
     <p class="font-montserratMedium text-base my-1 break-words">${escapeHtml(marker.title)}</p>
-    <p class="text-sm text-sage">${escapeHtml(t(`category.${marker.category.id}`, marker.category.name))}</p>
+    <p class="text-sm text-sage">${escapeHtml(categoryLabel(marker.category))}</p>
     <p class="text-sm mt-1 break-words">${escapeHtml(marker.description)}</p>
     <p class="text-sm mt-1">${escapeHtml(formatDistance(marker.distanceKm, locale.value))} · ${escapeHtml(timeAgo(marker.datePosted, locale.value))}</p>
     <button type="button" data-announcement="${marker.id}" class="mt-2 ${buttonClasses('primary', 'sm')}">${escapeHtml(t('more_details'))}</button>

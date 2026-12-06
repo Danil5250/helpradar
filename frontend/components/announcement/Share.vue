@@ -87,6 +87,7 @@ const sharing = useSharing();
 
 // Utils
 const { t } = useI18n();
+const labelOfCategory = useCategoryLabel();
 const origin = useRequestURL().origin;
 const titleId = useId();
 const descriptionId = useId();
@@ -107,7 +108,7 @@ const labels = { telegram: 'Telegram', whatsapp: 'WhatsApp', viber: 'Viber', x: 
 
 // Computed
 const preview = computed(() => announcementSharing(props.announcement, origin));
-const categoryLabel = computed(() => t(`category.${preview.value.category.id}`, preview.value.category.name));
+const categoryLabel = computed(() => labelOfCategory(preview.value.category));
 // no "text": the system "Copy" would glue it to the link and break the URL; messengers take the preview from the OpenGraph tags
 const nativeShareData = computed<ShareData>(() => ({ title: preview.value.title, url: preview.value.url }));
 const shareText = computed(() => `${t(preview.value.type === 'HelpRequest' ? 'help_request' : 'help_offer')}: ${preview.value.title}\n${categoryLabel.value}`);

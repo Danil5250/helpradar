@@ -53,11 +53,14 @@ export const useAuth = () => {
       await apiFetch('/auth/logout', { method: 'POST' });
     } finally {
       user.value = null;
+      // the second factor of the admin panel belongs to the session that just ended
+      useState<boolean>('admin.verified').value = false;
     }
   }
 
   function sessionEnded(): void {
     user.value = null;
+    useState<boolean>('admin.verified').value = false;
   }
 
   function forgotPassword(email: string, locale: string): Promise<{ code: string; message: string }> {

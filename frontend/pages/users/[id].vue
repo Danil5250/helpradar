@@ -26,6 +26,7 @@
             <span class="text-sm text-sage">({{ t('reviews_count', { count: user.reviewsCount }) }})</span>
           </div>
           <p class="text-xs text-sage">{{ t('member_since', { date: formatDate(user.registeredAt, locale) }) }}</p>
+          <ReportButton v-if="me?.id !== user.id" target-type="User" :target-id="user.id" compact />
         </div>
       </div>
 
@@ -50,6 +51,7 @@ const problem = ref<{ text: string; retry: boolean } | null>(null);
 
 // Utils
 const { t, locale } = useI18n();
+const { user: me } = useAuth();
 const route = useRoute();
 const errorText = useApiErrorText();
 useHead({ title: computed(() => (user.value ? `${user.value.name} - HelpRadar` : t('helmet_public_profile'))) });

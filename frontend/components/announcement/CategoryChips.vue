@@ -17,7 +17,7 @@
         :data-test="`category-${category.id}`"
         @click="model = category.id"
       >
-        {{ t(`category.${category.id}`, category.name) }}
+        {{ categoryLabel(category) }}
       </button>
     </div>
     <FieldError id="category-error" :text="fieldText(error)" />
@@ -34,5 +34,6 @@ const model = defineModel<number | null>({ required: true });
 
 // Utils
 const { t } = useI18n();
+const categoryLabel = useCategoryLabel();
 const fieldText = useFieldErrorText();
 </script>

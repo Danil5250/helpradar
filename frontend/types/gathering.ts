@@ -1,6 +1,7 @@
 import type { Author, Category, Photo } from '~/types/announcement';
 
-export type GatheringStatus = 'Active' | 'Closed';
+/** Hidden: suspended by an administrator (only the author sees it). */
+export type GatheringStatus = 'Active' | 'Closed' | 'Hidden';
 export type GatheringSort = 'newest' | 'urgent';
 export type DonationStatus = 'created' | 'processing' | 'hold' | 'success' | 'failure' | 'reversed' | 'expired';
 
@@ -25,6 +26,8 @@ export interface Gathering {
   createdAt: string;
   closedAt: string | null;
   isOwner: boolean;
+  /** Reason of an administrator's decision; the author only. */
+  moderationNote?: string | null;
 }
 
 export interface GatheringPayload {

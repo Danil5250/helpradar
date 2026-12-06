@@ -6,12 +6,18 @@
       data-test="gathering-status"
     >
       <AppIcon v-if="gathering.status === 'Closed'" name="check-circle" class="h-4 w-4" />{{
-        t(gathering.status === 'Closed' ? 'gathering.closed' : gathering.isUrgent ? 'gathering.urgent' : 'gathering.active')
+        t(
+          gathering.status === 'Hidden'
+            ? 'gathering.suspended'
+            : gathering.status === 'Closed'
+              ? 'gathering.closed'
+              : gathering.isUrgent
+                ? 'gathering.urgent'
+                : 'gathering.active'
+        )
       }}
     </span>
-    <span class="bg-sage text-almost-white text-sm px-4 py-1 rounded-l-full font-montserratRegular tracking-wide">{{
-      t(`category.${gathering.category.id}`, gathering.category.name)
-    }}</span>
+    <span class="bg-sage text-almost-white text-sm px-4 py-1 rounded-l-full font-montserratRegular tracking-wide">{{ categoryLabel(gathering.category) }}</span>
   </div>
 </template>
 
@@ -24,4 +30,5 @@ defineProps<{ gathering: Gathering }>();
 
 // Utils
 const { t } = useI18n();
+const categoryLabel = useCategoryLabel();
 </script>
