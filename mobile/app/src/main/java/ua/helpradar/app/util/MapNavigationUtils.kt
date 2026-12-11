@@ -10,14 +10,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.osmdroid.util.GeoPoint
+import ua.helpradar.app.R
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import kotlin.math.roundToInt
 
 data class RoutePreviewInfo(
-    val distanceLabel: String,
-    val estimatedDurationLabel: String,
+    val distanceText: UiText,
+    val estimatedDurationText: UiText,
     val isFromLiveGps: Boolean,
     val isRoadRoute: Boolean = false,
     val pathPoints: List<GeoPoint> = emptyList()
@@ -25,24 +26,25 @@ data class RoutePreviewInfo(
 
 object MapNavigationUtils {
 
-    fun formatDistance(meters: Float): String = when {
-        meters < 1000f -> "${meters.roundToInt()} м"
-        meters < 10_000f -> String.format(Locale.US, "%.1f км", meters / 1000f)
-        else -> "${(meters / 1000f).roundToInt()} км"
+    fun formatDistanceText(meters: Float): UiText = when {
+        meters < 1000f -> UiText.StringResource(R.string.distance_meters, meters.roundToInt())
+        meters < 10_000f -> UiText.StringResource(R.string.distance_km_decimal, meters / 1000f)
+        else -> UiText.StringResource(R.string.distance_km_int, (meters / 1000f).roundToInt())
     }
 
-    fun formatDurationMinutes(minutes: Int): String = when {
-        minutes < 60 -> "~$minutes хв"
+    fun formatDurationMinutesText(minutes: Int): UiText = when {
+        minutes < 60 -> UiText.StringResource(R.string.duration_minutes_approx, minutes)
         else -> {
             val hours = minutes / 60
             val remMin = minutes % 60
-            if (remMin == 0) "~$hours год" else "~$hours год $remMin хв"
+            if (remMin == 0) {
+                UiText.StringResource(R.string.duration_hours_approx, hours)
+            } else {
+                UiText.StringResource(R.string.duration_hours_minutes_approx, hours, remMin)
+            }
         }
     }
 
-    /**
-     * Швидкий локальний розрахунок по прямій (використовується миттєво та як fallback).
-     */
     fun buildStraightLinePreview(
         startLat: Double?,
         startLng: Double?,
@@ -64,17 +66,14 @@ object MapNavigationUtils {
         }
 
         return RoutePreviewInfo(
-            distanceLabel = formatDistance(meters),
-            estimatedDurationLabel = formatDurationMinutes(minutes),
+            distanceText = formatDistanceText(meters),
+            estimatedDurationText = formatDurationMinutesText(minutes),
             isFromLiveGps = isFromLiveGps,
             isRoadRoute = false,
             pathPoints = listOf(GeoPoint(startLat, startLng), GeoPoint(destLat, destLng))
         )
     }
 
-    /**
-     * Запитує реальний дорожній маршрут через OSRM API з геометрією шляху.
-     */
     suspend fun fetchRoadRoute(
         startLat: Double,
         startLng: Double,
@@ -121,8 +120,8 @@ object MapNavigationUtils {
                         if (geoPoints.size >= 2) {
                             val minutes = (durationSeconds / 60.0).roundToInt().coerceAtLeast(1)
                             return@withContext RoutePreviewInfo(
-                                distanceLabel = formatDistance(distanceMeters),
-                                estimatedDurationLabel = formatDurationMinutes(minutes),
+                                distanceText = formatDistanceText(distanceMeters),
+                                estimatedDurationText = formatDurationMinutesText(minutes),
                                 isFromLiveGps = isFromLiveGps,
                                 isRoadRoute = true,
                                 pathPoints = geoPoints
@@ -137,9 +136,6 @@ object MapNavigationUtils {
         buildStraightLinePreview(startLat, startLng, destLat, destLng, isFromLiveGps)
     }
 
-    /**
-     * Відкриває зовнішній навігатор (Google Maps / Waze / системні карти) з координатами призначення.
-     */
     fun openExternalNavigation(
         context: Context,
         destLat: Double,
@@ -161,7 +157,7 @@ object MapNavigationUtils {
             } catch (_: ActivityNotFoundException) {
                 Toast.makeText(
                     context,
-                    "Не знайдено встановлений додаток навігації",
+                    context.getString(R.string.error_no_navigation_app),
                     Toast.LENGTH_SHORT
                 ).show()
             }

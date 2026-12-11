@@ -15,6 +15,7 @@ import ua.helpradar.app.MainDispatcherRule
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.AnnouncementDetailsDto
 import ua.helpradar.app.data.repository.AnnouncementRepository
+import ua.helpradar.app.util.UiText
 
 class AnnouncementDetailsViewModelTest {
     @get:Rule
@@ -37,7 +38,7 @@ class AnnouncementDetailsViewModelTest {
 
         viewModel.loadDetails(6)
         advanceUntilIdle()
-        assertEquals("Не знайдено", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText.DynamicString("Не знайдено"), viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isLoading)
         coVerify(exactly = 1) { repository.getAnnouncementDetails(5) }
         coVerify(exactly = 1) { repository.getAnnouncementDetails(6) }

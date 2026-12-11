@@ -11,10 +11,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import ua.helpradar.app.MainDispatcherRule
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.ProfileResponse
 import ua.helpradar.app.data.network.dto.UpdateProfileRequest
 import ua.helpradar.app.data.repository.ProfileRepository
+import ua.helpradar.app.util.UiText
 
 class ProfileViewModelTest {
     @get:Rule
@@ -41,7 +43,7 @@ class ProfileViewModelTest {
         assertEquals(updated, viewModel.uiState.value.profile)
         assertFalse(viewModel.uiState.value.isSaving)
         assertFalse(viewModel.uiState.value.isEditing)
-        assertEquals("Профіль успішно оновлено!", viewModel.uiState.value.successMessage)
+        assertEquals(UiText.StringResource(R.string.profile_updated), viewModel.uiState.value.successMessage)
         coVerify {
             repository.updateProfile(
                 match<UpdateProfileRequest> {
@@ -65,7 +67,7 @@ class ProfileViewModelTest {
         viewModel.saveProfile()
         advanceUntilIdle()
 
-        assertEquals("Збереження не вдалося", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText.DynamicString("Збереження не вдалося"), viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isSaving)
         assertTrue(viewModel.uiState.value.isEditing)
     }
@@ -77,7 +79,7 @@ class ProfileViewModelTest {
         val viewModel = ProfileViewModel(repository)
         advanceUntilIdle()
 
-        assertEquals("Профіль недоступний", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText.DynamicString("Профіль недоступний"), viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isLoading)
     }
 

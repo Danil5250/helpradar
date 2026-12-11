@@ -1,3 +1,637 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App & Common -->
     <string name="app_name">HelpRadar</string>
+    <string name="app_logo_cd">HelpRadar Logo</string>
+    <string name="app_mascot_cd">HelpRadar Mascot</string>
+    <string name="app_illustration_cd">HelpRadar Illustration</string>
+    <string name="common_back">Back</string>
+    <string name="common_close">Close</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_save">Save</string>
+    <string name="common_save_changes">Save changes</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_add">Add</string>
+    <string name="common_open">Open</string>
+    <string name="common_retry">Try again</string>
+    <string name="common_repeat">Retry</string>
+    <string name="common_load_more">Load more</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_find">Find</string>
+    <string name="common_share">Share</string>
+    <string name="common_route">Route</string>
+    <string name="common_details">Details</string>
+    <string name="common_menu">Menu</string>
+    <string name="common_user">User</string>
+    <string name="common_user_numbered">User #%1$d</string>
+    <string name="common_me">Me</string>
+    <string name="common_me_initial">M</string>
+    <string name="common_ukraine">Ukraine</string>
+    <string name="common_not_specified">Not specified</string>
+    <string name="common_avatar">Avatar</string>
+    <string name="common_avatar_named">Avatar of %1$s</string>
+    <string name="common_photo">Photo</string>
+    <string name="common_photos_counter">Photos (%1$d/5)</string>
+    <string name="common_add_photo">Add photo</string>
+    <string name="common_remove_photo">Remove photo</string>
+    <string name="common_existing_photo">Existing photo</string>
+    <string name="common_selected_photo">Selected photo</string>
+    <string name="common_urgent">Urgent</string>
+    <string name="common_something_went_wrong">Something went wrong…</string>
+    <string name="common_rating_value">Rating %1$s</string>
+    <string name="common_created_date">Created: %1$s</string>
+    <string name="common_expires_date">Valid until: %1$s</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Together for mutual aid</string>
+
+    <!-- Navigation Drawer & Language Switcher -->
+    <string name="nav_close_menu">Close menu</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_announcements">Announcements</string>
+    <string name="nav_gatherings">Gatherings</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_sign_out">Log out</string>
+    <string name="nav_language">Language</string>
+    <string name="lang_uk_short">UA</string>
+    <string name="lang_en_short">EN</string>
+
+    <!-- Categories -->
+    <string name="category_food_water">Food &amp; Water</string>
+    <string name="category_medicine_healthcare">Medicine &amp; Healthcare</string>
+    <string name="category_transportation_evacuation">Transportation &amp; Evacuation</string>
+    <string name="category_temporary_shelter_housing">Temporary Shelter &amp; Housing</string>
+    <string name="category_clothing_basic_needs">Clothing &amp; Basic Needs</string>
+    <string name="category_psychological_support">Psychological Support</string>
+    <string name="category_animal_pet_care">Animal &amp; Pet Care</string>
+    <string name="category_household_repair_help">Household &amp; Repair Help</string>
+    <string name="category_legal_bureaucratic_aid">Legal &amp; Bureaucratic Aid</string>
+    <string name="category_child_care_education">Child Care &amp; Education</string>
+    <string name="category_other_mutual_aid">Other Mutual Aid</string>
+
+    <!-- Announcement Statuses -->
+    <string name="status_active">Active</string>
+    <string name="status_in_progress">In progress</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_hidden">Hidden</string>
+    <string name="status_closed">Closed</string>
+    <string name="status_resolved">Resolved</string>
+    <string name="status_deleted">Deleted</string>
+
+    <!-- Announcement Types -->
+    <string name="type_request_short">Request</string>
+    <string name="type_offer_short">Offer</string>
+    <string name="type_help_request">Help Request</string>
+    <string name="type_help_offer">Help Offer</string>
+
+    <!-- Roles -->
+    <string name="role_volunteer">Volunteer</string>
+    <string name="role_person_in_need">Person in Need</string>
+    <string name="role_recipient">Recipient</string>
+
+    <!-- Support Types -->
+    <string name="support_psychological">Psychological help</string>
+    <string name="support_humanitarian">Humanitarian help</string>
+    <string name="support_informational">Informational help</string>
+    <string name="support_material">Material help</string>
+
+    <!-- Working Days -->
+    <string name="day_monday">Monday</string>
+    <string name="day_tuesday">Tuesday</string>
+    <string name="day_wednesday">Wednesday</string>
+    <string name="day_thursday">Thursday</string>
+    <string name="day_friday">Friday</string>
+    <string name="day_saturday">Saturday</string>
+    <string name="day_sunday">Sunday</string>
+
+    <!-- Gathering Statuses -->
+    <string name="gathering_status_urgent">Urgent</string>
+    <string name="gathering_status_active">Active</string>
+    <string name="gathering_status_nearly_done">Almost done</string>
+    <string name="gathering_status_completed">Completed</string>
+
+    <!-- Help Connection Statuses & Actions -->
+    <string name="help_status_pending">Awaiting confirmation</string>
+    <string name="help_status_in_progress">In progress</string>
+    <string name="help_status_completed">Help completed</string>
+    <string name="help_status_declined">Declined</string>
+    <string name="help_status_withdrawn">Withdrawn</string>
+    <string name="help_status_cancelled">Cancelled</string>
+    <string name="help_action_accept">Accept</string>
+    <string name="help_action_complete">Confirm</string>
+    <string name="help_action_decline">Decline</string>
+    <string name="help_action_withdraw">Withdraw</string>
+    <string name="help_action_cancel">Cancel</string>
+
+    <!-- Sort & Filter -->
+    <string name="sort_label">Sort</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_urgent">Urgent first</string>
+    <string name="sort_nearest">Nearest first</string>
+    <string name="filter_title">Filters</string>
+    <string name="filter_close_cd">Close filters</string>
+    <string name="filter_authorship">Authorship</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_all_categories">All categories</string>
+    <string name="filter_reset">Reset</string>
+    <string name="filter_apply">Apply</string>
+    <string name="filter_search_radius">Search radius</string>
+    <string name="filter_any_distance">Any distance</string>
+    <string name="filter_radius_km">%1$d km</string>
+
+    <!-- Auth: Login, Register, Forgot Password -->
+    <string name="auth_login_title">Log in to HelpRadar</string>
+    <string name="auth_login_subtitle">Log in to offer mutual aid and browse active requests</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_email_required_label">Email *</string>
+    <string name="auth_email_placeholder">you@example.com</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_password_required_label">Password *</string>
+    <string name="auth_password_placeholder">Enter your password</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_login_button">Log in</string>
+    <string name="auth_no_account_prompt">Don\'t have an account? </string>
+    <string name="auth_register_action">Register</string>
+
+    <string name="auth_register_title">Join HelpRadar</string>
+    <string name="auth_register_subtitle">Create an account to provide or receive help</string>
+    <string name="auth_first_name_required">First name *</string>
+    <string name="auth_first_name_placeholder">Your first name</string>
+    <string name="auth_last_name_required">Last name *</string>
+    <string name="auth_last_name_placeholder">Your last name</string>
+    <string name="auth_password_rules_placeholder">8+ characters (letter and digit)</string>
+    <string name="auth_confirm_password_required">Confirm password *</string>
+    <string name="auth_confirm_password_placeholder">Repeat password</string>
+    <string name="auth_region_required">Region *</string>
+    <string name="auth_region_placeholder">Select region</string>
+    <string name="auth_city_required">City or town *</string>
+    <string name="auth_city_select_region_first">Select a region first</string>
+    <string name="auth_city_placeholder">Select city</string>
+    <string name="auth_phone_optional_label">Phone number (optional)</string>
+    <string name="auth_phone_placeholder">+380XXXXXXXXX</string>
+    <string name="auth_role_prompt">I want to… *</string>
+    <string name="auth_role_volunteer_subtitle">Help others</string>
+    <string name="auth_role_person_in_need_subtitle">Receive support</string>
+    <string name="auth_accept_terms">I accept the Terms of Use and Privacy Policy</string>
+    <string name="auth_confirm_age">I confirm that I am 18 years old or older</string>
+    <string name="auth_create_account_button">Create account</string>
+    <string name="auth_have_account_prompt">Already have an account? </string>
+
+    <string name="auth_forgot_title">Password recovery</string>
+    <string name="auth_forgot_subtitle_sent">Instructions have been sent to the specified email</string>
+    <string name="auth_forgot_subtitle">Enter the email address associated with your account to receive a password reset link</string>
+    <string name="auth_forgot_check_inbox">Check your email inbox.</string>
+    <string name="auth_forgot_back_to_login">Back to log in</string>
+    <string name="auth_forgot_send_link">Send link</string>
+    <string name="auth_forgot_remembered_prompt">Remembered your password? </string>
+
+    <!-- Auth Validation & Errors -->
+    <string name="auth_error_email_empty">Enter your email address</string>
+    <string name="auth_error_password_empty">Enter your password</string>
+    <string name="auth_error_email_invalid">Enter a valid email address</string>
+    <string name="auth_error_first_name_length">First name must be 2–50 characters</string>
+    <string name="auth_error_first_name_chars">First name must not contain digits or invalid characters</string>
+    <string name="auth_error_last_name_length">Last name must be 2–50 characters</string>
+    <string name="auth_error_last_name_chars">Last name must not contain digits or invalid characters</string>
+    <string name="auth_error_password_weak">Password must be 8–64 characters with a letter and a digit</string>
+    <string name="auth_error_passwords_mismatch">Passwords do not match</string>
+    <string name="auth_error_region_required">Select a region</string>
+    <string name="auth_error_city_required">Select a city or town</string>
+    <string name="auth_error_role_required">Please select your role</string>
+    <string name="auth_error_terms_required">You must accept the terms and confirm you are 18+</string>
+    <string name="auth_error_email_exists">An account with this email already exists</string>
+    <string name="auth_error_invalid_credentials">Invalid email or password</string>
+    <string name="auth_error_account_not_activated">Account is not activated. Please confirm your email.</string>
+    <string name="auth_error_too_many_attempts">Too many attempts. Please try again later.</string>
+    <string name="auth_error_server_code">Server error (%1$d)</string>
+    <string name="auth_error_no_connection">No connection to the server</string>
+    <string name="auth_error_check_data">Please check the entered data</string>
+    <string name="auth_error_registration_code">Registration error (%1$d)</string>
+    <string name="auth_forgot_sent_message">If this email is registered, we have sent password recovery instructions.</string>
+    <string name="auth_error_too_many_recovery">Too many recovery attempts. Please try again later.</string>
+    <string name="auth_error_mail_unavailable">Mail service is temporarily unavailable. Try again in a few minutes.</string>
+    <string name="auth_error_request_failed_code">Failed to send request (%1$d). Try again later.</string>
+    <string name="auth_error_no_internet">No connection to the server. Check your internet connection.</string>
+
+    <!-- Feed -->
+    <string name="feed_title">Help Requests</string>
+    <string name="feed_create_cd">Create request</string>
+    <string name="feed_search_placeholder">Search requests or help…</string>
+    <string name="feed_tab_all">All</string>
+    <string name="feed_tab_requests">Requests</string>
+    <string name="feed_tab_offers">Offers</string>
+    <string name="feed_my_announcements">My announcements</string>
+    <string name="feed_load_error">Unable to load announcements</string>
+    <string name="feed_empty_mine_title">You have no announcements yet</string>
+    <string name="feed_empty_mine_subtitle">You haven\'t published any announcements yet. Tap the “+” button below to create your first one.</string>
+    <string name="feed_empty_title">No announcements found</string>
+    <string name="feed_empty_subtitle">No announcements match your filters. Try changing the filters or create your own.</string>
+    <string name="feed_empty_default_title">No announcements yet</string>
+    <string name="feed_empty_default_subtitle">Try changing the filters or create your own announcement</string>
+    <string name="feed_pagination_summary">Showing %1$d announcements (page %2$d)</string>
+    <string name="feed_close_dialog_title">Close announcement?</string>
+    <string name="feed_close_dialog_text">The announcement will be marked as Closed and removed from active search.</string>
+    <string name="feed_close_dialog_confirm">Yes, close</string>
+    <string name="feed_your_request">Your post</string>
+    <string name="feed_announcement_closed">Announcement closed</string>
+    <string name="feed_mark_completed">Mark as completed</string>
+    <string name="feed_contact_volunteer">Contact volunteer</string>
+    <string name="feed_help_action">Offer help</string>
+    <string name="feed_distance_dot"> • %1$.1f km</string>
+    <string name="feed_note_nearest_location">To sort by distance, turn on GPS or specify a city in your profile.</string>
+    <string name="feed_note_radius_location">Could not determine coordinates for radius filter — turn on GPS or specify a city in your profile.</string>
+
+    <!-- Announcement Details -->
+    <string name="details_title">Announcement Details</string>
+    <string name="details_full_photo_cd">Full photo</string>
+    <string name="details_announcement_photo_cd">Announcement photo</string>
+    <string name="details_load_error">Failed to load</string>
+    <string name="details_photos_header">Photos (tap to enlarge)</string>
+    <string name="details_author_avatar_cd">Author avatar</string>
+    <string name="details_view_profile">View profile</string>
+    <string name="details_open_profile_cd">Open profile</string>
+    <string name="details_location_exact">Location</string>
+    <string name="details_location_approx">Location (approximate area)</string>
+    <string name="details_location_privacy_note">For safety reasons, the author shares the exact address in chat</string>
+    <string name="details_share_text">HelpRadar: %1$s\nCategory: %2$s\nLocation: %3$s\nJoin mutual aid!</string>
+    <string name="details_share_chooser">Share announcement</string>
+    <string name="details_help_section_author">Responses to announcement</string>
+    <string name="details_help_section_receive">Receive help</string>
+    <string name="details_help_section_offer">Offer help</string>
+    <string name="details_no_responses">No responses to this announcement yet.</string>
+    <string name="details_attach_request_label">Attach your active request (optional):</string>
+    <string name="details_no_request_attached">Without linking</string>
+    <string name="details_only_person_in_need_hint">Responding to volunteer offers is available to users with the “Person in Need” role.</string>
+    <string name="details_only_volunteer_hint">Responding to help requests is available to users with the “Volunteer” role.</string>
+    <string name="details_open_chat_cd">Open chat</string>
+    <string name="details_request_prefix">Request: %1$s</string>
+    <string name="details_contact_phone">Contact phone: %1$s</string>
+    <string name="details_rate_volunteer">Rate the volunteer\'s help</string>
+    <string name="details_rating_star_cd">Rating %1$d</string>
+    <string name="details_rating_of_five">%1$d / 5</string>
+    <string name="details_review_placeholder">Share your experience with the volunteer\'s help…</string>
+    <string name="details_publish_review">Publish review</string>
+    <string name="details_already_reviewed">You have already left a review for this help</string>
+    <string name="details_feedback_offer_sent">Help offer sent</string>
+    <string name="details_feedback_request_sent">Help request sent to the volunteer</string>
+    <string name="details_feedback_accepted">Request accepted</string>
+    <string name="details_feedback_declined">Request declined</string>
+    <string name="details_feedback_withdrawn">Request withdrawn</string>
+    <string name="details_feedback_cancelled">Arrangement cancelled</string>
+    <string name="details_feedback_completed">Help confirmed! You can now leave a review for the volunteer</string>
+    <string name="details_feedback_status_updated">Status updated</string>
+    <string name="details_review_empty_error">Enter your review text</string>
+    <string name="details_review_published">Thank you! Your review has been published</string>
+
+    <!-- Create / Edit Request -->
+    <string name="request_edit_title">Edit announcement</string>
+    <string name="request_create_offer_title">Create help offer</string>
+    <string name="request_create_request_title">Create help request</string>
+    <string name="request_subtitle_offer">Make your offer clear and specific so people in need can find you faster.</string>
+    <string name="request_subtitle_request">Make your request clear and specific so the right person can find you faster.</string>
+    <string name="request_emergency_banner">In case of a threat to life or health, call 112 immediately!</string>
+    <string name="request_volunteer_banner">Describe the resources, transport, or services you are ready to share free of charge.</string>
+    <string name="request_title_label_offer">Offer title</string>
+    <string name="request_title_label_request">Request title</string>
+    <string name="request_title_placeholder_offer">Your title</string>
+    <string name="request_title_placeholder_request">E.g., medicine needed for a child</string>
+    <string name="request_category_label">Category</string>
+    <string name="request_category_loading">Loading categories…</string>
+    <string name="request_category_placeholder">Select category</string>
+    <string name="request_description_label">Detailed description</string>
+    <string name="request_description_placeholder_offer">Describe how you can help and when…</string>
+    <string name="request_description_placeholder_request">Describe what is needed, quantity, and when…</string>
+    <string name="request_extend_expiry_label">Extend validity period</string>
+    <string name="request_expiry_label">Announcement validity period</string>
+    <string name="request_current_expiry">Current expiry date: %1$s</string>
+    <string name="request_extend_selected_hint">Extension by +%1$s selected (tap again to cancel)</string>
+    <string name="request_extend_unselected_hint">Choose the number of days to extend the announcement, or leave unchanged</string>
+    <string name="request_expiry_create_hint">After expiry, you will be able to extend the announcement for another 14 days</string>
+    <string name="request_location_label">City or town</string>
+    <string name="request_location_placeholder">City / address</string>
+    <string name="request_search_address_cd">Find entered address on map</string>
+    <string name="request_my_location_cd">Detect current location</string>
+    <string name="request_location_hint">Tap a point on the map below to set the exact place, or use GPS</string>
+    <string name="request_urgent_title">Urgent request</string>
+    <string name="request_urgent_subtitle">Highlight the announcement with a red beacon for quick response</string>
+    <string name="request_publish_offer">Publish offer</string>
+    <string name="request_publish_request">Publish request</string>
+    <string name="request_map_selected_place">Selected place</string>
+    <string name="request_map_selected_location">Selected location</string>
+    <string name="request_map_tap_hint">Tap the map to place a marker</string>
+    <string name="request_map_expand_cd">Expand map</string>
+    <string name="request_map_picker_title">Pick a point on the map</string>
+    <string name="request_map_detecting_address">Detecting address…</string>
+    <string name="request_map_tap_anywhere">Tap anywhere on the map</string>
+    <string name="request_map_confirm_location">Confirm location</string>
+    <string name="request_error_search_empty">Enter a city or street name to search</string>
+    <string name="request_error_address_not_found">Could not find “%1$s” on the map. Pick a point manually</string>
+    <string name="request_error_location_unavailable">Location service is unavailable. Pick a point on the map</string>
+    <string name="request_error_gps_disabled">GPS is turned off. Enable it or pick a point on the map</string>
+    <string name="request_error_gps_failed">Could not determine GPS position. Pick a point on the map below</string>
+    <string name="request_error_photo_format">Only JPEG, PNG, or WebP formats are allowed</string>
+    <string name="request_error_photo_size">Photo size must not exceed 10 MB</string>
+    <string name="request_error_title_length">Title must be 5–100 characters</string>
+    <string name="request_error_description_length">Description must be 10–2000 characters</string>
+    <string name="request_error_category_required">Select a help category</string>
+    <string name="request_error_location_required">Pick a point on the map or enter an address</string>
+    <string name="request_error_partial_photos">Changes saved, but not all photo operations succeeded</string>
+
+    <!-- Gatherings -->
+    <string name="gatherings_title">Gatherings</string>
+    <string name="gatherings_create_cd">Create gathering</string>
+    <string name="gatherings_search_placeholder">Search gatherings or categories…</string>
+    <string name="gatherings_tab_all">All</string>
+    <string name="gatherings_tab_urgent">Urgent</string>
+    <string name="gatherings_tab_completed">Completed</string>
+    <string name="gatherings_total_collected">Total raised</string>
+    <string name="gatherings_active_count_short">%1$d active</string>
+    <string name="gatherings_load_error">Failed to load gatherings</string>
+    <string name="gatherings_empty_mine">You have no gatherings yet</string>
+    <string name="gatherings_empty_filtered">No gatherings match your criteria</string>
+    <string name="gatherings_my_gatherings">My gatherings</string>
+    <string name="gatherings_open_jar">Open Monobank jar</string>
+    <string name="gatherings_support">Support gathering</string>
+    <string name="gatherings_close">Close gathering</string>
+    <string name="gatherings_progress_of">of %1$s ₴</string>
+    <string name="gatherings_photo_cd">Gathering photo</string>
+
+    <!-- My Gatherings -->
+    <string name="my_gatherings_kicker">YOUR VOLUNTEER POWER</string>
+    <string name="my_gatherings_subtitle">Manage campaigns in one place</string>
+    <string name="my_gatherings_across_active">across %1$s</string>
+    <string name="my_gatherings_create_new">Create new gathering</string>
+    <string name="my_gatherings_your_campaigns">Your campaigns</string>
+
+    <!-- Create / Edit Gathering -->
+    <string name="gathering_edit_title">Edit gathering</string>
+    <string name="gathering_create_title">Create gathering</string>
+    <string name="gathering_field_title">Gathering title</string>
+    <string name="gathering_field_title_placeholder">E.g., radios for a unit</string>
+    <string name="gathering_field_description">Description</string>
+    <string name="gathering_field_description_placeholder">Briefly describe the goal of the gathering</string>
+    <string name="gathering_field_who">Who needs help</string>
+    <string name="gathering_field_who_placeholder">E.g., 92nd brigade unit</string>
+    <string name="gathering_field_where">Where the money will be spent</string>
+    <string name="gathering_field_where_placeholder">E.g., radios and headsets</string>
+    <string name="gathering_field_goal">Goal, ₴</string>
+    <string name="gathering_field_collected">Already raised, ₴</string>
+    <string name="gathering_field_jar">Monobank jar link</string>
+    <string name="gathering_field_jar_placeholder">send.monobank.ua/jar/…</string>
+    <string name="gathering_field_category_required">Category *</string>
+    <string name="gathering_urgent_title">Urgent gathering</string>
+    <string name="gathering_urgent_subtitle">Highlight the gathering with a red beacon for quick response</string>
+    <string name="gathering_publish_button">Publish gathering</string>
+    <string name="gathering_error_max_photos">You can add up to 5 photos</string>
+    <string name="gathering_error_title_empty">Enter the gathering title</string>
+    <string name="gathering_error_title_length">Title must be 5–100 characters</string>
+    <string name="gathering_error_goal_invalid">Enter a valid amount</string>
+    <string name="gathering_error_jar_empty">Enter the jar link</string>
+    <string name="gathering_error_jar_invalid">Enter a link like send.monobank.ua/jar/…</string>
+    <string name="gathering_error_category_required">Select a category</string>
+    <string name="gathering_error_collected_invalid">Collected amount must be a non-negative number</string>
+    <string name="gathering_error_collected_exceeds_goal">Collected amount cannot exceed the goal</string>
+    <string name="gathering_error_description_length">Description must be at least 10 characters</string>
+    <string name="gathering_error_who_length">Specify who needs help (2–225 characters)</string>
+    <string name="gathering_error_where_length">Specify where the money will be spent (2–225 characters)</string>
+    <string name="gathering_error_saved_photo_delete_failed">Gathering saved, but failed to delete photo: %1$s</string>
+    <string name="gathering_error_saved_photos_not_uploaded">Gathering saved, but photos were not uploaded. Try saving changes again.</string>
+    <string name="gathering_error_saved_photo_upload_failed">Gathering saved, but failed to upload photo: %1$s</string>
+
+    <!-- Gathering Details & Payments -->
+    <string name="gathering_details_title">Gathering Details</string>
+    <string name="gathering_payment_launch_error">Unable to open payment page</string>
+    <string name="gathering_payment_checking">Checking your payment…</string>
+    <string name="gathering_payment_pending">Your payment is awaiting confirmation.</string>
+    <string name="gathering_payment_paid">Thank you! Your donation has been added to this gathering.</string>
+    <string name="gathering_payment_failed">The payment was not completed. You can start a new donation.</string>
+    <string name="gathering_payment_reversed">This payment was refunded, so it is no longer counted in this gathering.</string>
+    <string name="gathering_payment_unknown">We couldn\'t verify this payment. Check its status again before making another donation.</string>
+    <string name="gathering_payment_check_status">Check payment status</string>
+    <string name="gathering_donation_amount_label">Card donation amount (UAH)</string>
+    <string name="gathering_donation_amount_error">Enter a whole amount from 1 to 999,999 UAH.</string>
+    <string name="gathering_opening_checkout">Opening monobank…</string>
+    <string name="gathering_donate_card">Donate by card (monobank)</string>
+    <string name="gathering_donate_jar">Donate via jar</string>
+    <string name="gathering_jar_link">Jar link</string>
+    <string name="gathering_edit_button">Edit gathering</string>
+    <string name="gathering_delete_button">Delete gathering</string>
+    <string name="gathering_report_title">Report</string>
+    <string name="gathering_save_report">Save report</string>
+    <string name="gathering_add_report_photo">Add report photo</string>
+    <string name="gathering_delete_dialog_title">Delete gathering?</string>
+    <string name="gathering_delete_dialog_text">This action cannot be undone</string>
+
+    <!-- Map -->
+    <string name="map_title">Mutual Aid Map</string>
+    <string name="map_search_placeholder">Search city (e.g. Kyiv, Lviv, Mykolaiv)</string>
+    <string name="map_all_map">All map</string>
+    <string name="map_error_permission_denied">Could not determine location: location permission is denied.</string>
+    <string name="map_error_gps_off">Could not load current location: GPS is turned off on the device.</string>
+    <string name="map_enable_action">Enable</string>
+    <string name="map_found_in_radius">Found: %1$d within %2$d km • approximate areas</string>
+    <string name="map_total_announcements">Total announcements: %1$d • approximate areas</string>
+    <string name="map_enable_gps_toast">Enable geolocation (GPS) in device settings</string>
+    <string name="map_locating_gps_toast">Determining GPS coordinates…</string>
+    <string name="map_my_location_cd">My location</string>
+    <string name="map_coords_unavailable_toast">Coordinates for this announcement are unavailable</string>
+    <string name="map_enable_gps_or_search_toast">Enable GPS or search for a starting city</string>
+    <string name="map_city_not_found_toast">City or address “%1$s” not found</string>
+    <string name="map_cluster_title">Announcements in area: %1$d</string>
+    <string name="map_prev_announcement_cd">Previous announcement</string>
+    <string name="map_next_announcement_cd">Next announcement</string>
+    <string name="map_cluster_counter">Announcement %1$d of %2$d in this area</string>
+    <string name="map_route_road">Road route </string>
+    <string name="map_route_straight_built">Straight line </string>
+    <string name="map_route_straight_distance">Straight-line distance </string>
+    <string name="map_route_from_gps">from your GPS</string>
+    <string name="map_route_from_search">from selected search point</string>
+    <string name="map_route_enable_hint">Enable GPS or search for a city to build a route</string>
+    <string name="map_author_approx_area">%1$s • approximate area</string>
+    <string name="map_route_reset">Reset</string>
+    <string name="map_route_build">Build route</string>
+    <string name="map_navigator">Navigator</string>
+    <string name="distance_meters">%1$d m</string>
+    <string name="distance_km_decimal">%1$.1f km</string>
+    <string name="distance_km_int">%1$d km</string>
+    <string name="duration_minutes_approx">~%1$d min</string>
+    <string name="duration_hours_approx">~%1$d h</string>
+    <string name="duration_hours_minutes_approx">~%1$d h %2$d min</string>
+    <string name="error_no_navigation_app">No installed navigation app found</string>
+
+    <!-- Profile & Public Profile -->
+    <string name="profile_title">My Account</string>
+    <string name="profile_edit_title">Edit Profile</string>
+    <string name="profile_avatar_cd">User avatar</string>
+    <string name="profile_change_avatar_cd">Change avatar</string>
+    <string name="profile_uploading_photo">Uploading photo…</string>
+    <string name="profile_change_photo">Change profile photo</string>
+    <string name="profile_email_label">Email</string>
+    <string name="profile_phone_label">Phone</string>
+    <string name="profile_city_label">City</string>
+    <string name="profile_rating_label">Rating</string>
+    <string name="profile_about_me">About me</string>
+    <string name="profile_about_me_empty">No information added yet</string>
+    <string name="profile_edit_button">Edit profile</string>
+    <string name="profile_first_name_label">First name</string>
+    <string name="profile_last_name_label">Last name</string>
+    <string name="profile_phone_number_label">Phone number</string>
+    <string name="profile_city_town_label">City or town</string>
+    <string name="profile_my_gatherings_subtitle">Manage your own campaigns</string>
+    <string name="profile_no_announcements">You have not created any announcements yet.</string>
+    <string name="profile_avatar_updated">Avatar updated successfully!</string>
+    <string name="profile_updated">Profile updated successfully!</string>
+
+    <string name="public_profile_title">User Profile</string>
+    <string name="public_profile_load_error">Unable to load profile</string>
+    <string name="public_profile_reviews_header">Reviews (%1$d)</string>
+    <string name="public_profile_no_reviews">No reviews about this volunteer yet.</string>
+    <string name="public_profile_requests_header">Created requests (%1$d)</string>
+    <string name="public_profile_no_requests">This user currently has no active help requests.</string>
+    <string name="public_profile_working_days">Help days: %1$s</string>
+    <string name="public_profile_working_hours">Hours: %1$s</string>
+    <string name="public_profile_support_types">Areas of help:</string>
+
+    <!-- Chat -->
+    <string name="chat_title">Chat</string>
+    <string name="chat_subtitle">Connect with people you trust</string>
+    <string name="chat_search_placeholder">Find a conversation</string>
+    <string name="chat_filter_all">All chats</string>
+    <string name="chat_filter_unread">Unread</string>
+    <string name="chat_recent_conversations">Recent conversations</string>
+    <string name="chat_empty_unread">No unread messages</string>
+    <string name="chat_empty_all">You don\'t have any conversations yet</string>
+    <string name="chat_empty_hint">Respond to an announcement or open a chat from a help card.</string>
+    <string name="chat_delete_dialog_title">Delete chat?</string>
+    <string name="chat_delete_dialog_text">The dialogue and message history will be deleted only for you. The other person will keep the chat.</string>
+    <string name="chat_deleted_toast">Chat deleted for you</string>
+    <string name="chat_delete_cd">Delete chat for me</string>
+    <string name="chat_subject_gathering">Gathering: %1$s</string>
+    <string name="chat_subject_announcement">Announcement: %1$s</string>
+    <string name="chat_partner_fallback">Contact</string>
+    <string name="chat_dialogue_created">Dialogue created</string>
+    <string name="chat_attachment_count">📎 Attachment (%1$d)</string>
+    <string name="chat_message_fallback">Message</string>
+    <string name="chat_photo_cd">Chat photo</string>
+    <string name="chat_video_call_cd">Video call</string>
+    <string name="chat_block_cd">Block</string>
+    <string name="chat_unblock_cd">Unblock</string>
+    <string name="chat_user_blocked_toast">User blocked</string>
+    <string name="chat_user_unblocked_toast">User unblocked</string>
+    <string name="chat_exact_address">Exact address</string>
+    <string name="chat_blocked_by_me_hint">You have blocked this user. Tap the block icon above to unblock.</string>
+    <string name="chat_blocked_by_partner_hint">You cannot send messages to this user.</string>
+    <string name="chat_attach_cd">Attach file or photo</string>
+    <string name="chat_input_placeholder">Write a message…</string>
+    <string name="chat_send_cd">Send</string>
+    <string name="chat_load_error">Failed to load chat</string>
+    <string name="chat_empty_messages">No messages yet. Write the first message to arrange help details!</string>
+    <string name="chat_open_file_error">Unable to open file</string>
+    <string name="chat_image_fallback">Image</string>
+    <string name="chat_document_fallback">Document</string>
+    <string name="chat_download_cd">Download</string>
+
+    <!-- Share -->
+    <string name="share_urgent_tag">URGENT!</string>
+    <string name="share_announcement_template">%1$s%2$s: %3$s\n\nCategory: %4$s\nAuthor: %5$s\n\n%6$s\n\nFound via the HelpRadar mutual aid platform</string>
+
+    <!-- Repository & Network Errors -->
+    <string name="error_network">Network error</string>
+    <string name="error_server_connection">Server connection error</string>
+    <string name="error_server_connection_detail">Connection error: %1$s</string>
+    <string name="error_unknown">unknown error</string>
+    <string name="error_not_found">The requested resource was not found</string>
+    <string name="error_validation_fields">Please check the highlighted fields</string>
+    <string name="error_unauthorized">Authorization required</string>
+    <string name="error_forbidden">Access denied</string>
+    <string name="error_load_categories">Failed to load categories</string>
+    <string name="error_load_categories_network">Network error while loading categories</string>
+    <string name="error_load_announcements_code">Error loading announcements: %1$d</string>
+    <string name="error_load_announcements_server">Failed to fetch announcements from server</string>
+    <string name="error_load_my_announcements">Failed to load your announcements</string>
+    <string name="error_create_announcement_code">Error creating announcement: %1$d</string>
+    <string name="error_load_announcement">Failed to load announcement</string>
+    <string name="error_update_announcement_code">Error updating announcement: %1$d</string>
+    <string name="error_close_announcement_code">Failed to close announcement (%1$d)</string>
+    <string name="error_close_announcement_network">Server connection error while closing announcement</string>
+    <string name="error_read_file">Unable to read file</string>
+    <string name="error_upload_photo_code">Failed to upload photo: %1$d</string>
+    <string name="error_upload_photo">Error uploading photo</string>
+    <string name="error_extend_announcement_code">Failed to extend validity (%1$d)</string>
+    <string name="error_extend_announcement_network">Network error while extending announcement</string>
+    <string name="error_delete_photo_code">Failed to delete photo: %1$d</string>
+    <string name="error_delete_photo_network">Network error while deleting photo</string>
+    <string name="error_load_profile">Failed to load profile</string>
+    <string name="error_save_profile">Failed to save profile</string>
+    <string name="error_read_image">Unable to read selected image</string>
+    <string name="error_unsupported_image">Unsupported image format</string>
+    <string name="error_update_avatar_code">Failed to update avatar (%1$d)</string>
+    <string name="error_upload_avatar">Error uploading avatar</string>
+    <string name="error_load_user_profile">Failed to load user profile</string>
+    <string name="error_load_reviews">Failed to load reviews</string>
+    <string name="error_review_forbidden">You can leave a review only after confirmed help for this announcement</string>
+    <string name="error_review_duplicate">You have already left a review for this announcement</string>
+    <string name="error_review_invalid">Please check your rating and review text</string>
+    <string name="error_announcement_unavailable">Announcement not found or unavailable</string>
+    <string name="error_publish_review">Failed to publish review</string>
+    <string name="error_load_help_status">Failed to load help status</string>
+    <string name="error_help_forbidden">This action is not available for your role or account</string>
+    <string name="error_help_not_found">Announcement or request not found</string>
+    <string name="error_help_conflict">Request already exists or action is unavailable for the current status</string>
+    <string name="error_bad_request">Invalid request data</string>
+    <string name="error_action_failed">Failed to perform action</string>
+    <string name="error_create_payment">Failed to create payment</string>
+    <string name="error_check_payment">Failed to verify payment</string>
+    <string name="error_load_gatherings">Failed to load gatherings</string>
+    <string name="error_load_my_gatherings">Failed to load my gatherings</string>
+    <string name="error_load_gathering">Failed to load gathering</string>
+    <string name="error_create_gathering">Failed to create gathering</string>
+    <string name="error_update_gathering">Failed to update gathering</string>
+    <string name="error_close_gathering">Failed to close gathering</string>
+    <string name="error_save_report">Failed to save report</string>
+    <string name="error_delete_gathering">Failed to delete gathering</string>
+    <string name="error_read_photo">Unable to read photo</string>
+    <string name="error_unsupported_photo">Unsupported photo format</string>
+    <string name="error_delete_photo">Failed to delete photo</string>
+    <string name="error_chat_init">Failed to initialize chat session</string>
+    <string name="error_chat_connect">Failed to connect to chat</string>
+    <string name="error_chat_connect_detail">Chat server connection error: %1$s</string>
+    <string name="error_chat_open">Failed to open chat</string>
+    <string name="error_chat_load_list">Failed to load chat list</string>
+    <string name="error_chat_load_dialogues">Failed to load dialogues</string>
+    <string name="error_chat_not_connected">Chat is not connected</string>
+    <string name="error_chat_delete">Failed to delete chat</string>
+    <string name="error_chat_delete_detail">Error deleting chat: %1$s</string>
+    <string name="error_chat_load_context">Failed to load dialogue info</string>
+    <string name="error_chat_block">Failed to change block status</string>
+    <string name="error_chat_load_messages">Failed to load messages</string>
+    <string name="error_chat_open_detail">Error opening chat: %1$s</string>
+    <string name="error_chat_empty_message">Message cannot be empty</string>
+    <string name="error_chat_send">Failed to send message</string>
+    <string name="error_chat_send_exception">Error sending message</string>
+    <string name="error_chat_file_too_large">Maximum file size is 10 MB</string>
+    <string name="error_chat_read_file">Failed to read selected file</string>
+    <string name="error_chat_upload_file">Failed to upload file</string>
+    <string name="error_chat_send_attachment">Failed to send attachment</string>
+    <string name="error_chat_upload_detail">File upload error: %1$s</string>
+
+    <!-- Plurals -->
+    <plurals name="days_count">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="active_campaigns_count">
+        <item quantity="one">%1$d active campaign</item>
+        <item quantity="other">%1$d active campaigns</item>
+    </plurals>
+    <plurals name="gatherings_count">
+        <item quantity="one">%1$d gathering</item>
+        <item quantity="other">%1$d gatherings</item>
+    </plurals>
+    <plurals name="reviews_count_paren">
+        <item quantity="one">(%1$d review)</item>
+        <item quantity="other">(%1$d reviews)</item>
+    </plurals>
 </resources>

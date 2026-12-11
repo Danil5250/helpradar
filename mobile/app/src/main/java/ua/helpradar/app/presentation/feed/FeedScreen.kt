@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.repository.ChatRepository
@@ -57,6 +59,7 @@ import ua.helpradar.app.presentation.common.resolveFullAvatarUrl
 import ua.helpradar.app.presentation.gatherings.userInitials
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
+import ua.helpradar.app.util.LocaleManager
 import ua.helpradar.app.util.ShareUtils.shareAnnouncement
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -123,7 +126,8 @@ fun FeedScreen(
         isFilterDrawerOpen = false
     }
 
-    val avatarLetters = remember(state.userName) { userInitials(state.userName) }
+    val fallbackMeInitial = stringResource(R.string.common_me_initial)
+    val avatarLetters = remember(state.userName, fallbackMeInitial) { userInitials(state.userName, fallbackMeInitial) }
     val fullAvatarUrl = remember(state.userAvatarUrl) { resolveFullAvatarUrl(state.userAvatarUrl) }
 
     val visibleSortOptions = remember(state.selectedType) {
@@ -139,7 +143,7 @@ fun FeedScreen(
             containerColor = DesertSand,
             topBar = {
                 ScreenTopBar(
-                    title = "Запити про допомогу",
+                    title = stringResource(R.string.feed_title),
                     unreadChatCount = unreadChatCount,
                     avatarUrl = fullAvatarUrl,
                     fallbackLetter = avatarLetters,
@@ -154,7 +158,7 @@ fun FeedScreen(
                     contentColor = Color.White,
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Створити запит")
+                    Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.feed_create_cd))
                 }
             }
         ) { paddingValues ->
@@ -165,15 +169,15 @@ fun FeedScreen(
             ) {
                 FeedSearchField(
                     query = state.searchQuery,
-                    placeholder = "Пошук потреб або допомоги...",
+                    placeholder = stringResource(R.string.feed_search_placeholder),
                     onQueryChange = viewModel::onSearchQueryChange
                 )
 
                 SegmentedTabsRow(
                     tabs = listOf(
-                        "Усі" to (state.selectedType == null),
-                        "Потреби" to (state.selectedType == AnnouncementType.REQUEST),
-                        "Пропозиції" to (state.selectedType == AnnouncementType.OFFER)
+                        stringResource(R.string.feed_tab_all) to (state.selectedType == null),
+                        stringResource(R.string.feed_tab_requests) to (state.selectedType == AnnouncementType.REQUEST),
+                        stringResource(R.string.feed_tab_offers) to (state.selectedType == AnnouncementType.OFFER)
                     ),
                     onTabSelected = { index ->
                         when (index) {
@@ -195,7 +199,7 @@ fun FeedScreen(
                     sortOptions = visibleSortOptions,
                     selectedSort = state.selectedSort,
                     isNonDefaultSort = state.selectedSort != AnnouncementSortOption.NEWEST,
-                    sortLabelProvider = { it.label },
+                    sortLabelProvider = { stringResource(it.labelResId) },
                     onSortSelected = { option ->
                         if (option == AnnouncementSortOption.NEAREST && (state.userLat == null || state.userLng == null)) {
                             pendingSortAfterPermission = option
@@ -232,7 +236,7 @@ fun FeedScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = note,
+                                text = note.asString(),
                                 fontFamily = Montserrat,
                                 fontSize = 12.sp,
                                 color = CharcoalDark,
@@ -241,7 +245,7 @@ fun FeedScreen(
                             IconButton(onClick = viewModel::dismissLocationNote, modifier = Modifier.size(22.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Закрити",
+                                    contentDescription = stringResource(R.string.common_close),
                                     tint = DeepSage,
                                     modifier = Modifier.size(15.dp)
                                 )
@@ -258,17 +262,18 @@ fun FeedScreen(
                     }
                     state.errorMessage != null -> {
                         FeedErrorView(
-                            errorMessage = state.errorMessage ?: "Не вдалося завантажити оголошення",
+                            errorMessage = state.errorMessage?.asString() ?: stringResource(R.string.feed_load_error),
                             onRetry = { viewModel.loadFeed(reset = true) }
                         )
                     }
                     state.announcements.isEmpty() -> {
                         FeedEmptyView(
-                            message = if (state.onlyMyAnnouncements) "У вас немає власних оголошень" else "Оголошень не знайдено",
-                            subMessage = if (state.onlyMyAnnouncements)
-                                "Ви ще не публікували оголошень. Натисніть кнопку «+» нижче, щоб створити перше."
-                            else
-                                "За вибраними критеріями немає оголошень. Спробуйте змінити фільтри або створіть власне"
+                            message = stringResource(
+                                if (state.onlyMyAnnouncements) R.string.feed_empty_mine_title else R.string.feed_empty_title
+                            ),
+                            subMessage = stringResource(
+                                if (state.onlyMyAnnouncements) R.string.feed_empty_mine_subtitle else R.string.feed_empty_subtitle
+                            )
                         )
                     }
                     else -> {
@@ -297,7 +302,11 @@ fun FeedScreen(
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Text(
-                                            text = "Показано ${state.announcements.size} оголошень (сторінка ${state.currentPage})",
+                                            text = stringResource(
+                                                R.string.feed_pagination_summary,
+                                                state.announcements.size,
+                                                state.currentPage
+                                            ),
                                             fontFamily = Montserrat,
                                             fontSize = 12.sp,
                                             color = DeepSage
@@ -317,7 +326,7 @@ fun FeedScreen(
                                                 )
                                             } else {
                                                 Text(
-                                                    text = "Завантажити ще",
+                                                    text = stringResource(R.string.common_load_more),
                                                     fontFamily = Montserrat,
                                                     fontWeight = FontWeight.Bold,
                                                     color = Color.White
@@ -350,7 +359,7 @@ fun FeedScreen(
 
         RightFilterDrawer(
             isOpen = isFilterDrawerOpen,
-            ownItemsLabel = "Мої оголошення",
+            ownItemsLabel = stringResource(R.string.feed_my_announcements),
             onlyMine = draftOnlyMy,
             onOnlyMineChange = { draftOnlyMy = it },
             categories = state.categories,
@@ -386,7 +395,7 @@ fun FeedScreen(
             extraContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Радіус пошуку",
+                        text = stringResource(R.string.filter_search_radius),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
@@ -398,7 +407,8 @@ fun FeedScreen(
                     ) {
                         FEED_SEARCH_RADII_KM.forEach { radius ->
                             FilterPillChip(
-                                text = if (radius == null) "Будь-яка відстань" else "$radius км",
+                                text = if (radius == null) stringResource(R.string.filter_any_distance)
+                                else stringResource(R.string.filter_radius_km, radius),
                                 selected = draftRadiusKm == radius,
                                 onClick = { draftRadiusKm = radius }
                             )
@@ -429,9 +439,10 @@ fun AnnouncementCard(
     val isClosed = item.status?.equals("Closed", ignoreCase = true) == true
     var showConfirmDialog by remember { mutableStateOf(false) }
 
-    val coordKey = remember(item.latitude, item.longitude) {
+    val currentLang by LocaleManager.currentLanguage.collectAsState()
+    val coordKey = remember(item.latitude, item.longitude, currentLang) {
         if (item.latitude != null && item.longitude != null && item.latitude != 0.0 && item.longitude != 0.0) {
-            String.format(Locale.US, "%.4f,%.4f", item.latitude, item.longitude)
+            String.format(Locale.US, "%s:%.4f,%.4f", currentLang, item.latitude, item.longitude)
         } else null
     }
     var placeName by remember(coordKey) { mutableStateOf(coordKey?.let { cardLocationCache[it] }) }
@@ -460,7 +471,7 @@ fun AnnouncementCard(
         if (coordKey != null && placeName == null && lat != null && lng != null) {
             val resolved = withContext(Dispatchers.IO) {
                 try {
-                    val geocoder = Geocoder(context, Locale.Builder().setLanguage("uk").setRegion("UA").build())
+                    val geocoder = Geocoder(context, LocaleManager.currentLocale())
                     @Suppress("DEPRECATION")
                     val addresses = geocoder.getFromLocation(lat, lng, 1)
                     if (!addresses.isNullOrEmpty()) {
@@ -500,8 +511,8 @@ fun AnnouncementCard(
     if (showConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmDialog = false },
-            title = { Text("Закрити оголошення?", fontFamily = Montserrat, fontWeight = FontWeight.Bold) },
-            text = { Text("Оголошення отримає статус «Закрито» та зникне з активного пошуку.", fontFamily = Montserrat) },
+            title = { Text(stringResource(R.string.feed_close_dialog_title), fontFamily = Montserrat, fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.feed_close_dialog_text), fontFamily = Montserrat) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -510,12 +521,12 @@ fun AnnouncementCard(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Так, закрити", color = Color.White)
+                    Text(stringResource(R.string.feed_close_dialog_confirm), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmDialog = false }) {
-                    Text("Скасувати", color = CharcoalDark)
+                    Text(stringResource(R.string.common_cancel), color = CharcoalDark)
                 }
             },
             containerColor = DesertSand,
@@ -523,7 +534,13 @@ fun AnnouncementCard(
         )
     }
 
-    val authorInitials = remember(item.authorName) { userInitials(item.authorName) }
+    val authorDisplayName = item.authorName.ifBlank {
+        stringResource(if (isMyAnnouncement) R.string.common_me else R.string.common_user)
+    }
+    val authorFallbackInitial = stringResource(R.string.common_me_initial)
+    val authorInitials = remember(authorDisplayName, authorFallbackInitial) {
+        userInitials(authorDisplayName, authorFallbackInitial)
+    }
     val authorFullAvatarUrl = remember(item.authorAvatarUrl) { resolveFullAvatarUrl(item.authorAvatarUrl) }
 
     Card(
@@ -567,7 +584,7 @@ fun AnnouncementCard(
                         color = if (isOffer) OliveGreen else SegmentedTrackBg
                     ) {
                         Text(
-                            text = if (isOffer) "Пропозиція" else "Потреба",
+                            text = stringResource(if (isOffer) R.string.type_offer_short else R.string.type_request_short),
                             fontFamily = Montserrat,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -610,7 +627,7 @@ fun AnnouncementCard(
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
-                                    text = "Ваш запит",
+                                    text = stringResource(R.string.feed_your_request),
                                     fontFamily = Montserrat,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -632,7 +649,7 @@ fun AnnouncementCard(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Терміново",
+                                    text = stringResource(R.string.common_urgent),
                                     fontFamily = Montserrat,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -674,7 +691,12 @@ fun AnnouncementCard(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(imageVector = Icons.Default.Event, contentDescription = null, tint = DeepSage, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(text = "Створено: $created", fontFamily = Montserrat, fontSize = 11.sp, color = DeepSage)
+                                Text(
+                                    text = stringResource(R.string.common_created_date, created),
+                                    fontFamily = Montserrat,
+                                    fontSize = 11.sp,
+                                    color = DeepSage
+                                )
                             }
                         }
                         item.expiryDateFormatted?.let { expiry ->
@@ -682,7 +704,7 @@ fun AnnouncementCard(
                                 Icon(imageVector = Icons.Default.AccessTime, contentDescription = null, tint = RadarOrange, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Діє до: $expiry",
+                                    text = stringResource(R.string.common_expires_date, expiry),
                                     fontFamily = Montserrat,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -710,12 +732,11 @@ fun AnnouncementCard(
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    val locationDisplay = buildString {
-                        append(placeName ?: "Україна")
-                        if (item.distanceKm > 0.0) {
-                            append(String.format(Locale.US, " • %.1f км", item.distanceKm))
-                        }
-                    }
+                    val defaultLocation = stringResource(R.string.common_ukraine)
+                    val distanceSuffix = if (item.distanceKm > 0.0) {
+                        stringResource(R.string.feed_distance_dot, item.distanceKm)
+                    } else ""
+                    val locationDisplay = "${placeName ?: defaultLocation}$distanceSuffix"
                     Text(
                         text = locationDisplay,
                         fontFamily = Montserrat,
@@ -741,7 +762,7 @@ fun AnnouncementCard(
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = item.authorName,
+                        text = authorDisplayName,
                         fontFamily = Montserrat,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -773,7 +794,7 @@ fun AnnouncementCard(
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.weight(1f).height(40.dp)
                     ) {
-                        Text(text = "Оголошення завершено", fontFamily = Montserrat, fontSize = 13.sp, color = DeepSage)
+                        Text(text = stringResource(R.string.feed_announcement_closed), fontFamily = Montserrat, fontSize = 13.sp, color = DeepSage)
                     }
                 } else if (isMyAnnouncement) {
                     OutlinedButton(
@@ -784,7 +805,7 @@ fun AnnouncementCard(
                         contentPadding = PaddingValues(0.dp),
                         modifier = Modifier.size(40.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.Edit, contentDescription = "Редагувати", tint = OliveGreen, modifier = Modifier.size(18.dp))
+                        Icon(imageVector = Icons.Default.Edit, contentDescription = stringResource(R.string.common_edit), tint = OliveGreen, modifier = Modifier.size(18.dp))
                     }
                     OutlinedButton(
                         onClick = { showConfirmDialog = true },
@@ -794,7 +815,7 @@ fun AnnouncementCard(
                         modifier = Modifier.weight(1f).height(40.dp)
                     ) {
                         Text(
-                            text = "Позначити як виконане",
+                            text = stringResource(R.string.feed_mark_completed),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
@@ -809,7 +830,7 @@ fun AnnouncementCard(
                         modifier = Modifier.weight(1f).height(40.dp)
                     ) {
                         Text(
-                            text = if (isOffer) "Зв'язатися з волонтером" else "Допомогти",
+                            text = stringResource(if (isOffer) R.string.feed_contact_volunteer else R.string.feed_help_action),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -833,7 +854,7 @@ fun AnnouncementCard(
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.size(40.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Share, contentDescription = "Поділитися", tint = DeepSage, modifier = Modifier.size(18.dp))
+                    Icon(imageVector = Icons.Default.Share, contentDescription = stringResource(R.string.common_share), tint = DeepSage, modifier = Modifier.size(18.dp))
                 }
             }
         }

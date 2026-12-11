@@ -28,14 +28,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.SubcomposeAsyncImage
+import ua.helpradar.app.R
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringPhoto
 import ua.helpradar.app.data.model.GatheringStatus
@@ -44,7 +46,7 @@ import ua.helpradar.app.ui.theme.DeepSage
 import ua.helpradar.app.ui.theme.Montserrat
 import ua.helpradar.app.ui.theme.OliveGreen
 import ua.helpradar.app.ui.theme.RadarOrange
-import coil.compose.SubcomposeAsyncImage
+import ua.helpradar.app.util.StatusLocalization
 import java.util.Locale
 
 @Composable
@@ -68,12 +70,12 @@ fun OnResumeEffect(onResume: () -> Unit) {
 fun formatGatheringAmount(amount: Int): String =
     String.format(Locale.forLanguageTag("uk"), "%,d", amount).replace(',', ' ')
 
-fun userInitials(name: String): String {
+fun userInitials(name: String, fallback: String = "U"): String {
     val parts = name.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
     return when {
         parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
         parts.size == 1 -> parts[0].take(2).uppercase(Locale.getDefault())
-        else -> "Я"
+        else -> fallback
     }
 }
 
@@ -82,11 +84,12 @@ fun GatheringStatusBadge(
     status: GatheringStatus,
     showIndicator: Boolean = false
 ) {
-    val (label, backgroundColor, foregroundColor) = when (status) {
-        GatheringStatus.URGENT -> Triple("Терміновий", Color(0xFFFFF0E5), RadarOrange)
-        GatheringStatus.ACTIVE -> Triple("Активний", Color(0xFFEAF3E4), OliveGreen)
-        GatheringStatus.NEARLY_DONE -> Triple("Майже готово", Color(0xFFFFF4E5), RadarOrange)
-        GatheringStatus.COMPLETED -> Triple("Завершено", Color(0xFFEEEEEE), CharcoalDark)
+    val label = StatusLocalization.gatheringStatus(status)
+    val (backgroundColor, foregroundColor) = when (status) {
+        GatheringStatus.URGENT -> Color(0xFFFFF0E5) to RadarOrange
+        GatheringStatus.ACTIVE -> Color(0xFFEAF3E4) to OliveGreen
+        GatheringStatus.NEARLY_DONE -> Color(0xFFFFF4E5) to RadarOrange
+        GatheringStatus.COMPLETED -> Color(0xFFEEEEEE) to CharcoalDark
     }
 
     Surface(
@@ -144,7 +147,7 @@ fun GatheringProgressSection(
                     color = CharcoalDark
                 )
                 Text(
-                    text = "з ${formatGatheringAmount(item.targetAmount)} ₴",
+                    text = stringResource(R.string.gatherings_progress_of, formatGatheringAmount(item.targetAmount)),
                     fontFamily = Montserrat,
                     fontSize = 12.sp,
                     color = DeepSage
@@ -188,7 +191,7 @@ fun GatheringPhotoPickerSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Фотографії ($photoCount/5)",
+            text = stringResource(R.string.common_photos_counter, photoCount),
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             color = CharcoalDark
@@ -213,10 +216,10 @@ fun GatheringPhotoPickerSection(
                     ) {
                         Icon(
                             Icons.Default.AddPhotoAlternate,
-                            contentDescription = "Додати фото",
+                            contentDescription = stringResource(R.string.common_add_photo),
                             tint = OliveGreen
                         )
-                        Text("Додати", fontSize = 11.sp, color = OliveGreen)
+                        Text(stringResource(R.string.common_add), fontSize = 11.sp, color = OliveGreen)
                     }
                 }
             }
@@ -224,7 +227,7 @@ fun GatheringPhotoPickerSection(
             existingPhotos.forEach { photo ->
                 GatheringPhotoTile(
                     model = photo.url.toGatheringPhotoUrl(),
-                    contentDescription = "Фото збору",
+                    contentDescription = stringResource(R.string.gatherings_photo_cd),
                     enabled = enabled,
                     onRemove = { onRemoveExisting(photo.id) }
                 )
@@ -233,7 +236,7 @@ fun GatheringPhotoPickerSection(
             selectedPhotos.forEach { uri ->
                 GatheringPhotoTile(
                     model = uri,
-                    contentDescription = "Вибране фото",
+                    contentDescription = stringResource(R.string.common_selected_photo),
                     enabled = enabled,
                     onRemove = { onRemoveSelected(uri) }
                 )
@@ -273,7 +276,7 @@ private fun GatheringPhotoTile(
         ) {
             Icon(
                 Icons.Default.Close,
-                contentDescription = "Видалити фото",
+                contentDescription = stringResource(R.string.common_remove_photo),
                 tint = Color.White,
                 modifier = Modifier.size(16.dp)
             )

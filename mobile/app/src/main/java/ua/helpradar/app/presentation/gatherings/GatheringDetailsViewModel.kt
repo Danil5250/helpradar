@@ -11,8 +11,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.repository.GatheringRepository
+import ua.helpradar.app.util.UiText
 
 class GatheringDetailsViewModel(
     private val repository: GatheringRepository = GatheringRepository()
@@ -33,7 +35,7 @@ class GatheringDetailsViewModel(
                     )
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = result.message)
+                    it.copy(isLoading = false, errorMessage = result.uiText)
                 }
             }
         }
@@ -47,7 +49,7 @@ class GatheringDetailsViewModel(
                     it.copy(gathering = result.data, isSaving = false)
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.message)
+                    it.copy(isSaving = false, errorMessage = result.uiText)
                 }
             }
         }
@@ -59,7 +61,7 @@ class GatheringDetailsViewModel(
             when (val result = repository.deleteGathering(id)) {
                 is Resource.Success -> onDeleted()
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.message)
+                    it.copy(isSaving = false, errorMessage = result.uiText)
                 }
             }
         }
@@ -77,7 +79,7 @@ class GatheringDetailsViewModel(
         _uiState.update { it.copy(pendingPaymentUrl = null) }
     }
 
-    fun onPaymentLaunchError(message: String) {
+    fun onPaymentLaunchError(message: UiText) {
         _uiState.update { it.copy(paymentError = message) }
     }
 
@@ -86,7 +88,7 @@ class GatheringDetailsViewModel(
         val amount = amountText.toIntOrNull()
         if (amount == null || amount !in 1..999_999) {
             _uiState.update {
-                it.copy(donationAmountError = "Введіть цілу суму від 1 до 999 999 грн.")
+                it.copy(donationAmountError = UiText.StringResource(R.string.gathering_donation_amount_error))
             }
             return
         }
@@ -110,7 +112,7 @@ class GatheringDetailsViewModel(
                     )
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isStartingPayment = false, paymentError = result.message)
+                    it.copy(isStartingPayment = false, paymentError = result.uiText)
                 }
             }
         }
@@ -167,7 +169,7 @@ class GatheringDetailsViewModel(
                     it.copy(gathering = result.data, isSaving = false)
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.message)
+                    it.copy(isSaving = false, errorMessage = result.uiText)
                 }
             }
         }
@@ -181,7 +183,7 @@ class GatheringDetailsViewModel(
                     it.copy(gathering = result.data, isSaving = false)
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.message)
+                    it.copy(isSaving = false, errorMessage = result.uiText)
                 }
             }
         }
@@ -193,7 +195,7 @@ class GatheringDetailsViewModel(
             when (val result = repository.removePhoto(id, photoId)) {
                 is Resource.Success -> load(id)
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.message)
+                    it.copy(isSaving = false, errorMessage = result.uiText)
                 }
             }
         }

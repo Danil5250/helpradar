@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +39,7 @@ import coil.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
@@ -46,7 +48,10 @@ import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
+import ua.helpradar.app.util.LocaleManager
 import ua.helpradar.app.util.MapNavigationUtils
+import ua.helpradar.app.util.StatusLocalization
+import ua.helpradar.app.util.UiText
 import java.util.Locale
 
 private val DetailsPrimaryGreen = Color(0xFF4C6C21)
@@ -79,7 +84,7 @@ fun AnnouncementDetailsScreen(
                 )
             ) {
                 is Resource.Success -> onOpenChat(res.data)
-                is Resource.Error -> Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                is Resource.Error -> Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
                 else -> {}
             }
             isOpeningChat = false
@@ -102,7 +107,7 @@ fun AnnouncementDetailsScreen(
             ) {
                 SubcomposeAsyncImage(
                     model = photoUrl,
-                    contentDescription = "Повне фото",
+                    contentDescription = stringResource(R.string.details_full_photo_cd),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -119,7 +124,7 @@ fun AnnouncementDetailsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Закрити",
+                        contentDescription = stringResource(R.string.common_close),
                         tint = Color.White
                     )
                 }
@@ -142,13 +147,13 @@ fun AnnouncementDetailsScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                                 tint = CharcoalDark
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Деталі оголошення",
+                            text = stringResource(R.string.details_title),
                             fontFamily = KharkivTone,
                             fontSize = 18.sp,
                             color = CharcoalDark
@@ -179,7 +184,7 @@ fun AnnouncementDetailsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = state.errorMessage ?: "Помилка завантаження",
+                            text = state.errorMessage?.asString() ?: stringResource(R.string.details_load_error),
                             fontFamily = Montserrat,
                             color = CharcoalDark,
                             fontSize = 15.sp
@@ -190,7 +195,7 @@ fun AnnouncementDetailsScreen(
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(containerColor = OliveGreen)
                         ) {
-                            Text("Спробувати знову", color = Color.White)
+                            Text(stringResource(R.string.common_retry), color = Color.White)
                         }
                     }
                 }
@@ -233,7 +238,7 @@ fun AnnouncementDetailsScreen(
                             if (targetLat != null && targetLng != null && targetLat != 0.0 && targetLng != 0.0) {
                                 withContext(Dispatchers.IO) {
                                     try {
-                                        val geocoder = Geocoder(context, Locale.Builder().setLanguage("uk").setRegion("UA").build())
+                                        val geocoder = Geocoder(context, LocaleManager.currentLocale())
                                         @Suppress("DEPRECATION")
                                         val addresses = geocoder.getFromLocation(targetLat, targetLng, 1)
                                         if (!addresses.isNullOrEmpty()) {
@@ -273,7 +278,7 @@ fun AnnouncementDetailsScreen(
                                 color = OliveGreen
                             ) {
                                 Text(
-                                    text = if (isOffer) "Пропозиція" else "Потреба",
+                                    text = stringResource(if (isOffer) R.string.type_offer_short else R.string.type_request_short),
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
@@ -302,7 +307,7 @@ fun AnnouncementDetailsScreen(
                                     color = RadarOrange
                                 ) {
                                     Text(
-                                        text = "Терміново",
+                                        text = stringResource(R.string.common_urgent),
                                         fontFamily = Montserrat,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
@@ -313,7 +318,6 @@ fun AnnouncementDetailsScreen(
                             }
                         }
 
-                        // 2. Заголовок та опис
                         Text(
                             text = item.title,
                             fontFamily = KharkivTone,
@@ -329,10 +333,9 @@ fun AnnouncementDetailsScreen(
                             lineHeight = 20.sp
                         )
 
-                        // 3. Галерея фотографій
                         if (item.photos.isNotEmpty()) {
                             Text(
-                                text = "Фотографії (натисніть для збільшення)",
+                                text = stringResource(R.string.details_photos_header),
                                 fontFamily = KharkivTone,
                                 fontSize = 14.sp,
                                 color = CharcoalDark
@@ -347,7 +350,7 @@ fun AnnouncementDetailsScreen(
                                     val fullPhotoUrl = if (photo.url.startsWith("http")) photo.url else "http://10.0.2.2:3000${photo.url}"
                                     SubcomposeAsyncImage(
                                         model = fullPhotoUrl,
-                                        contentDescription = "Фото оголошення",
+                                        contentDescription = stringResource(R.string.details_announcement_photo_cd),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(110.dp)
@@ -385,7 +388,7 @@ fun AnnouncementDetailsScreen(
                                 if (fullAvatarUrl != null) {
                                     SubcomposeAsyncImage(
                                         model = fullAvatarUrl,
-                                        contentDescription = "Аватар автора",
+                                        contentDescription = stringResource(R.string.details_author_avatar_cd),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(46.dp)
@@ -458,7 +461,7 @@ fun AnnouncementDetailsScreen(
                                             }
                                         }
                                         Text(
-                                            text = "Переглянути профіль",
+                                            text = stringResource(R.string.details_view_profile),
                                             fontFamily = Montserrat,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium,
@@ -469,13 +472,12 @@ fun AnnouncementDetailsScreen(
 
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Відкрити профіль",
+                                    contentDescription = stringResource(R.string.details_open_profile_cd),
                                     tint = DeepSage
                                 )
                             }
                         }
 
-                        // 5. Блок місцезнаходження
                         val isExactLocation = item.exactLocation != null
                         Card(
                             shape = RoundedCornerShape(12.dp),
@@ -496,14 +498,17 @@ fun AnnouncementDetailsScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = if (isExactLocation) "Місцезнаходження" else "Місцезнаходження (приблизна зона)",
+                                        text = stringResource(
+                                            if (isExactLocation) R.string.details_location_exact
+                                            else R.string.details_location_approx
+                                        ),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = CharcoalDark
                                     )
                                     Text(
-                                        text = resolvedAddress ?: "Україна",
+                                        text = resolvedAddress ?: stringResource(R.string.common_ukraine),
                                         fontFamily = Montserrat,
                                         fontSize = 13.sp,
                                         color = CharcoalDark.copy(alpha = 0.85f)
@@ -511,7 +516,7 @@ fun AnnouncementDetailsScreen(
                                     if (!isExactLocation) {
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = "З міркувань безпеки точну адресу автор повідомляє в чаті",
+                                            text = stringResource(R.string.details_location_privacy_note),
                                             fontFamily = Montserrat,
                                             fontSize = 11.sp,
                                             color = DeepSage
@@ -521,7 +526,6 @@ fun AnnouncementDetailsScreen(
                             }
                         }
 
-                        // 6. Скруглені pill-кнопки «Маршрут» та «Поділитися»
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -548,7 +552,7 @@ fun AnnouncementDetailsScreen(
                             ) {
                                 Icon(Icons.Default.Navigation, contentDescription = null, tint = OliveGreen, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Маршрут", fontFamily = Montserrat, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CharcoalDark)
+                                Text(stringResource(R.string.common_route), fontFamily = Montserrat, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CharcoalDark)
                             }
 
                             OutlinedButton(
@@ -557,11 +561,18 @@ fun AnnouncementDetailsScreen(
                                         action = Intent.ACTION_SEND
                                         putExtra(
                                             Intent.EXTRA_TEXT,
-                                            "HelpRadar: ${item.title}\nКатегорія: ${CategoryLocalization.localize(item.category.name, item.category.id)}\nМісце: ${resolvedAddress ?: ""}\nДолучайтеся до взаємодопомоги!"
+                                            context.getString(
+                                                R.string.details_share_text,
+                                                item.title,
+                                                CategoryLocalization.localize(context, item.category.name, item.category.id),
+                                                resolvedAddress ?: ""
+                                            )
                                         )
                                         type = "text/plain"
                                     }
-                                    context.startActivity(Intent.createChooser(sendIntent, "Поділитися оголошенням"))
+                                    context.startActivity(
+                                        Intent.createChooser(sendIntent, context.getString(R.string.details_share_chooser))
+                                    )
                                 },
                                 shape = CircleShape,
                                 border = BorderStroke(1.dp, OliveGreen),
@@ -572,7 +583,7 @@ fun AnnouncementDetailsScreen(
                             ) {
                                 Icon(Icons.Default.Share, contentDescription = null, tint = OliveGreen, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Поділитися", fontFamily = Montserrat, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CharcoalDark)
+                                Text(stringResource(R.string.common_share), fontFamily = Montserrat, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CharcoalDark)
                             }
                         }
 
@@ -635,7 +646,13 @@ private fun HelpInteractionSection(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = if (isCurrentAuthor) "Відгуки на оголошення" else if (isOffer) "Отримати допомогу" else "Запропонувати допомогу",
+                text = stringResource(
+                    when {
+                        isCurrentAuthor -> R.string.details_help_section_author
+                        isOffer -> R.string.details_help_section_receive
+                        else -> R.string.details_help_section_offer
+                    }
+                ),
                 fontFamily = KharkivTone,
                 fontSize = 17.sp,
                 color = CharcoalDark
@@ -643,7 +660,7 @@ private fun HelpInteractionSection(
 
             if (state.helpFeedbackMessage != null) {
                 Text(
-                    text = state.helpFeedbackMessage,
+                    text = state.helpFeedbackMessage.asString(),
                     fontFamily = Montserrat,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -653,7 +670,7 @@ private fun HelpInteractionSection(
 
             if (state.helpErrorMessage != null) {
                 Text(
-                    text = state.helpErrorMessage,
+                    text = state.helpErrorMessage.asString(),
                     fontFamily = Montserrat,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.error
@@ -696,7 +713,7 @@ private fun HelpInteractionSection(
                     }
                 } else if (isCurrentAuthor) {
                     Text(
-                        text = "Поки що немає відгуків на це оголошення.",
+                        text = stringResource(R.string.details_no_responses),
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
                         color = DeepSage
@@ -705,7 +722,7 @@ private fun HelpInteractionSection(
 
                 if (overview?.canRespond == true) {
                     HelpSubmitButton(
-                        text = "Допомогти",
+                        text = stringResource(R.string.feed_help_action),
                         containerColor = DetailsPrimaryGreen,
                         isLoading = state.isSubmittingHelp,
                         onClick = onRespondToRequest
@@ -717,7 +734,7 @@ private fun HelpInteractionSection(
                     if (userRequests.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "Прикріпити ваш активний запит (необов'язково):",
+                                text = stringResource(R.string.details_attach_request_label),
                                 fontFamily = Montserrat,
                                 fontSize = 12.sp,
                                 color = DeepSage
@@ -731,7 +748,7 @@ private fun HelpInteractionSection(
                                 FilterChip(
                                     selected = state.selectedUserRequestId == null,
                                     onClick = { onSelectRequest(null) },
-                                    label = { Text("Без прив'язки", fontFamily = Montserrat, fontSize = 12.sp) },
+                                    label = { Text(stringResource(R.string.details_no_request_attached), fontFamily = Montserrat, fontSize = 12.sp) },
                                     shape = CircleShape,
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = DeepSage,
@@ -755,7 +772,7 @@ private fun HelpInteractionSection(
                     }
 
                     HelpSubmitButton(
-                        text = "Зв'язатися з волонтером",
+                        text = stringResource(R.string.feed_contact_volunteer),
                         containerColor = DetailsPrimaryGreen,
                         isLoading = state.isSubmittingHelp,
                         onClick = onReceiveOffer
@@ -764,10 +781,10 @@ private fun HelpInteractionSection(
 
                 if (!isCurrentAuthor && overview != null && !overview.canRespond && !overview.canReceiveOffer && connections.isEmpty()) {
                     Text(
-                        text = if (isOffer)
-                            "Звернення за пропозиціями волонтерів доступне для користувачів із роллю «Потребую допомоги»."
-                        else
-                            "Відгукнутися на запит про допомогу можуть користувачі з роллю «Волонтер».",
+                        text = stringResource(
+                            if (isOffer) R.string.details_only_person_in_need_hint
+                            else R.string.details_only_volunteer_hint
+                        ),
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
                         color = DeepSage
@@ -787,8 +804,8 @@ private fun HelpConnectionCard(
     reviewRating: Int,
     reviewText: String,
     isSubmittingReview: Boolean,
-    reviewError: String?,
-    reviewSuccess: String?,
+    reviewError: UiText?,
+    reviewSuccess: UiText?,
     onReviewRatingChange: (Int) -> Unit,
     onReviewTextChange: (String) -> Unit,
     onSubmitReview: () -> Unit,
@@ -798,15 +815,7 @@ private fun HelpConnectionCard(
     onCallClick: (String) -> Unit
 ) {
     val normalizedStatus = connection.status.lowercase(Locale.US)
-    val statusLabel = when (normalizedStatus) {
-        "pending" -> "Очікує підтвердження"
-        "accepted", "in_progress", "inprogress" -> "Прийнято в роботу"
-        "completed" -> "Допомогу завершено"
-        "declined", "rejected" -> "Відхилено"
-        "withdrawn" -> "Відкликано"
-        "cancelled", "canceled" -> "Скасовано"
-        else -> connection.status
-    }
+    val statusLabel = StatusLocalization.helpConnectionStatus(connection.status)
     val statusColor = when (normalizedStatus) {
         "pending" -> RadarOrange
         "accepted", "in_progress", "inprogress", "completed" -> OliveGreen
@@ -818,7 +827,9 @@ private fun HelpConnectionCard(
     } else {
         connection.requester
     }
-    val otherRoleLabel = if (otherPerson.id == connection.volunteer.id) "Волонтер" else "Отримувач"
+    val otherRoleLabel = stringResource(
+        if (otherPerson.id == connection.volunteer.id) R.string.role_volunteer else R.string.role_recipient
+    )
 
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -837,7 +848,7 @@ private fun HelpConnectionCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = otherPerson.name.ifBlank { "Користувач #${otherPerson.id}" },
+                        text = otherPerson.name.ifBlank { stringResource(R.string.common_user_numbered, otherPerson.id) },
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
@@ -866,13 +877,13 @@ private fun HelpConnectionCard(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Chat,
-                            contentDescription = "Відкрити чат",
+                            contentDescription = stringResource(R.string.details_open_chat_cd),
                             tint = OliveGreen,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Чат",
+                            text = stringResource(R.string.nav_chat),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
@@ -898,7 +909,7 @@ private fun HelpConnectionCard(
 
             if (connection.request != null && connection.request.title.isNotBlank()) {
                 Text(
-                    text = "Запит: ${connection.request.title}",
+                    text = stringResource(R.string.details_request_prefix, connection.request.title),
                     fontFamily = Montserrat,
                     fontSize = 12.sp,
                     color = CharcoalDark.copy(alpha = 0.85f)
@@ -925,7 +936,7 @@ private fun HelpConnectionCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Телефон для зв'язку: ${connection.contactPhone}",
+                            text = stringResource(R.string.details_contact_phone, connection.contactPhone),
                             fontFamily = Montserrat,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -945,7 +956,7 @@ private fun HelpConnectionCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Оцініть роботу волонтера",
+                        text = stringResource(R.string.details_rate_volunteer),
                         fontFamily = KharkivTone,
                         fontSize = 15.sp,
                         color = CharcoalDark
@@ -961,7 +972,7 @@ private fun HelpConnectionCard(
                             ) {
                                 Icon(
                                     imageVector = if (star <= reviewRating) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                    contentDescription = "Оцінка $star",
+                                    contentDescription = stringResource(R.string.details_rating_star_cd, star),
                                     tint = RadarOrange,
                                     modifier = Modifier.size(26.dp)
                                 )
@@ -969,7 +980,7 @@ private fun HelpConnectionCard(
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "$reviewRating / 5",
+                            text = stringResource(R.string.details_rating_of_five, reviewRating),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -981,7 +992,7 @@ private fun HelpConnectionCard(
                         onValueChange = onReviewTextChange,
                         placeholder = {
                             Text(
-                                text = "Поділіться враженням про допомогу волонтера...",
+                                text = stringResource(R.string.details_review_placeholder),
                                 fontFamily = Montserrat,
                                 fontSize = 13.sp,
                                 color = PlaceholderSage
@@ -1000,7 +1011,7 @@ private fun HelpConnectionCard(
                     )
                     if (reviewError != null) {
                         Text(
-                            text = reviewError,
+                            text = reviewError.asString(),
                             fontFamily = Montserrat,
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.error
@@ -1023,7 +1034,7 @@ private fun HelpConnectionCard(
                             )
                         } else {
                             Text(
-                                text = "Опублікувати відгук",
+                                text = stringResource(R.string.details_publish_review),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
@@ -1034,7 +1045,7 @@ private fun HelpConnectionCard(
                 }
             } else if (connection.hasReview || reviewSuccess != null) {
                 Text(
-                    text = reviewSuccess ?: "Ви вже залишили відгук за цією допомогою",
+                    text = reviewSuccess?.asString() ?: stringResource(R.string.details_already_reviewed),
                     fontFamily = Montserrat,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1055,14 +1066,9 @@ private fun HelpConnectionCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     connection.actions.forEach { action ->
-                        val (label, isPrimary, isDestructive) = when (action) {
-                            "accept" -> Triple("Прийняти", true, false)
-                            "complete" -> Triple("Підтвердити", true, false)
-                            "decline" -> Triple("Відхилити", false, true)
-                            "withdraw" -> Triple("Відкликати", false, true)
-                            "cancel" -> Triple("Скасувати", false, true)
-                            else -> Triple(action, false, false)
-                        }
+                        val label = StatusLocalization.helpAction(action)
+                        val isPrimary = action == "accept" || action == "complete"
+                        val isDestructive = action == "decline" || action == "withdraw" || action == "cancel"
                         ConnectionActionButton(
                             label = label,
                             isPrimary = isPrimary,

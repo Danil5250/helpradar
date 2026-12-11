@@ -15,13 +15,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ua.helpradar.app.R
 import ua.helpradar.app.presentation.common.UrgentOptionCard
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
+import ua.helpradar.app.util.UiText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,13 +53,19 @@ fun CreateGatheringsScreen(
         }
     }
 
+    val isCategoryRequiredError =
+        state.generalError == UiText.StringResource(R.string.gathering_error_category_required)
+
     Scaffold(
         containerColor = DesertSand,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        if (state.editingGatheringId != null) "Редагувати збір" else "Створити збір",
+                        stringResource(
+                            if (state.editingGatheringId != null) R.string.gathering_edit_title
+                            else R.string.gathering_create_title
+                        ),
                         fontFamily = KharkivTone,
                         fontSize = 20.sp,
                         color = CharcoalDark
@@ -64,7 +73,11 @@ fun CreateGatheringsScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.Close, contentDescription = "Назад", tint = CharcoalDark)
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.common_back),
+                            tint = CharcoalDark
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DesertSand)
@@ -80,45 +93,45 @@ fun CreateGatheringsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             GatheringTextField(
-                label = "Назва збору",
+                label = stringResource(R.string.gathering_field_title),
                 value = state.createTitle,
                 onValueChange = viewModel::onCreateTitleChange,
-                placeholder = "Наприклад, рації для підрозділу",
-                error = state.createTitleError
+                placeholder = stringResource(R.string.gathering_field_title_placeholder),
+                error = state.createTitleError?.asString()
             )
             GatheringTextField(
-                label = "Опис",
+                label = stringResource(R.string.gathering_field_description),
                 value = state.createDescription,
                 onValueChange = viewModel::onCreateDescriptionChange,
-                placeholder = "Коротко опиши мету збору",
+                placeholder = stringResource(R.string.gathering_field_description_placeholder),
                 minLines = 3
             )
             GatheringTextField(
-                label = "Кому потрібна допомога",
+                label = stringResource(R.string.gathering_field_who),
                 value = state.createWhoNeedsHelp,
                 onValueChange = viewModel::onCreateWhoNeedsHelpChange,
-                placeholder = "Наприклад, підрозділ 92 бригади",
+                placeholder = stringResource(R.string.gathering_field_who_placeholder),
                 minLines = 2
             )
             GatheringTextField(
-                label = "На що підуть кошти",
+                label = stringResource(R.string.gathering_field_where),
                 value = state.createWhereSpent,
                 onValueChange = viewModel::onCreateWhereSpentChange,
-                placeholder = "Наприклад, рації та навушники",
+                placeholder = stringResource(R.string.gathering_field_where_placeholder),
                 minLines = 2
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 GatheringTextField(
-                    label = "Цільова сума, ₴",
+                    label = stringResource(R.string.gathering_field_goal),
                     value = state.createTargetAmount,
                     onValueChange = viewModel::onCreateTargetAmountChange,
                     placeholder = "100000",
-                    error = state.createTargetAmountError,
+                    error = state.createTargetAmountError?.asString(),
                     number = true,
                     modifier = Modifier.weight(1f)
                 )
                 GatheringTextField(
-                    label = "Вже зібрано, ₴",
+                    label = stringResource(R.string.gathering_field_collected),
                     value = state.createCollectedAmount,
                     onValueChange = viewModel::onCreateCollectedAmountChange,
                     placeholder = "0",
@@ -127,27 +140,36 @@ fun CreateGatheringsScreen(
                 )
             }
             GatheringTextField(
-                label = "Посилання на банку Monobank",
+                label = stringResource(R.string.gathering_field_jar),
                 value = state.createJarUrl,
                 onValueChange = viewModel::onCreateJarUrlChange,
-                placeholder = "send.monobank.ua/jar/...",
-                error = state.createJarUrlError
+                placeholder = stringResource(R.string.gathering_field_jar_placeholder),
+                error = state.createJarUrlError?.asString()
             )
 
             ExposedDropdownMenuBox(
                 expanded = isCategoryDropdownExpanded,
                 onExpandedChange = { isCategoryDropdownExpanded = !isCategoryDropdownExpanded }
             ) {
+                val matchedCategory = state.categories.firstOrNull { it.id == state.createCategoryId }
+                val categoryDisplay = if (matchedCategory != null) {
+                    CategoryLocalization.localize(matchedCategory.name, matchedCategory.id)
+                } else {
+                    CategoryLocalization.localize(state.createCategory, state.createCategoryId)
+                }
+
                 OutlinedTextField(
-                    value = state.categories
-                        .firstOrNull { it.id == state.createCategoryId }
-                        ?.let { CategoryLocalization.localize(it.name, it.id) }
-                        ?: CategoryLocalization.localize(state.createCategory, state.createCategoryId),
+                    value = categoryDisplay,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Категорія *") },
+                    label = { Text(stringResource(R.string.gathering_field_category_required)) },
                     placeholder = {
-                        Text(if (state.isCategoriesLoading) "Завантаження категорій..." else "Оберіть категорію")
+                        Text(
+                            stringResource(
+                                if (state.isCategoriesLoading) R.string.request_category_loading
+                                else R.string.request_category_placeholder
+                            )
+                        )
                     },
                     trailingIcon = {
                         if (state.isCategoriesLoading) {
@@ -156,9 +178,14 @@ fun CreateGatheringsScreen(
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = isCategoryDropdownExpanded)
                         }
                     },
-                    isError = state.generalError == "Оберіть категорію",
-                    supportingText = if (state.generalError == "Оберіть категорію") {
-                        { Text("Оберіть категорію", color = MaterialTheme.colorScheme.error) }
+                    isError = isCategoryRequiredError,
+                    supportingText = if (isCategoryRequiredError) {
+                        {
+                            Text(
+                                stringResource(R.string.gathering_error_category_required),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     } else null,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -184,7 +211,7 @@ fun CreateGatheringsScreen(
                 existingPhotos = state.createExistingPhotos,
                 selectedPhotos = state.createSelectedPhotos,
                 enabled = !state.isCreating,
-                error = state.createPhotoError,
+                error = state.createPhotoError?.asString(),
                 onAddClick = {
                     photoPickerLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -195,8 +222,8 @@ fun CreateGatheringsScreen(
             )
 
             UrgentOptionCard(
-                title = "Терміновий збір",
-                subtitle = "Виділити збір червоним маячком для швидкого реагування",
+                title = stringResource(R.string.gathering_urgent_title),
+                subtitle = stringResource(R.string.gathering_urgent_subtitle),
                 checked = state.createIsUrgent,
                 onCheckedChange = viewModel::onCreateIsUrgentChange
             )
@@ -208,7 +235,7 @@ fun CreateGatheringsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = message,
+                        text = message.asString(),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
@@ -228,7 +255,10 @@ fun CreateGatheringsScreen(
                     CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 } else {
                     Text(
-                        if (state.editingGatheringId != null) "Зберегти зміни" else "Опублікувати збір",
+                        stringResource(
+                            if (state.editingGatheringId != null) R.string.common_save_changes
+                            else R.string.gathering_publish_button
+                        ),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp

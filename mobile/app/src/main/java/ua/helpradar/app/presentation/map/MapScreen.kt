@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,13 +77,16 @@ import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
+import ua.helpradar.app.R
 import ua.helpradar.app.presentation.feed.AnnouncementItem
 import ua.helpradar.app.presentation.feed.AnnouncementType
 import ua.helpradar.app.presentation.feed.FeedViewModel
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
+import ua.helpradar.app.util.LocaleManager
 import ua.helpradar.app.util.MapNavigationUtils
 import ua.helpradar.app.util.RoutePreviewInfo
+import ua.helpradar.app.util.UiText
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -173,7 +177,7 @@ fun MapScreen(
     var searchQuery by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
 
-    var locationErrorBanner by remember { mutableStateOf<String?>(null) }
+    var locationErrorBanner by remember { mutableStateOf<UiText?>(null) }
     var isPermissionDenied by remember { mutableStateOf(false) }
 
     val blueArrowBitmap = remember { createBlueArrowBitmap() }
@@ -184,8 +188,8 @@ fun MapScreen(
         val gpsOn = isLocationEnabled(context)
         isPermissionDenied = !permGranted
         locationErrorBanner = when {
-            !permGranted -> "Не вдалося визначити місцезнаходження: доступ до геолокації заборонено."
-            !gpsOn -> "Не вдалося завантажити поточну геолокацію: GPS вимкнено на пристрої."
+            !permGranted -> UiText.StringResource(R.string.map_error_permission_denied)
+            !gpsOn -> UiText.StringResource(R.string.map_error_gps_off)
             else -> null
         }
     }
@@ -321,7 +325,7 @@ fun MapScreen(
         if (start == null || destLat == null || destLng == null || (destLat == 0.0 && destLng == 0.0)) {
             Toast.makeText(
                 context,
-                "Увімкніть GPS або знайдіть стартове місто в пошуку",
+                context.getString(R.string.map_enable_gps_or_search_toast),
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -349,7 +353,7 @@ fun MapScreen(
         coroutineScope.launch {
             val point = withContext(Dispatchers.IO) {
                 try {
-                    val geocoder = Geocoder(context, Locale.Builder().setLanguage("uk").setRegion("UA").build())
+                    val geocoder = Geocoder(context, LocaleManager.currentLocale())
                     @Suppress("DEPRECATION")
                     val results = geocoder.getFromLocationName(cityName, 1)
                     if (!results.isNullOrEmpty()) {
@@ -369,7 +373,11 @@ fun MapScreen(
                 MapCameraMemory.lastZoom = targetZoom
                 mapViewRef?.controller?.animateTo(point, targetZoom, 900L)
             } else {
-                Toast.makeText(context, "Місто чи адресу «$cityName» не знайдено", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.map_city_not_found_toast, cityName),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -411,13 +419,13 @@ fun MapScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                                 tint = CharcoalDark
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Мапа взаємодопомоги",
+                            text = stringResource(R.string.map_title),
                             fontFamily = KharkivTone,
                             fontSize = 18.sp,
                             color = CharcoalDark
@@ -546,7 +554,7 @@ fun MapScreen(
                         val marker = Marker(mapView).apply {
                             position = cluster.center
                             if (cluster.items.size > 1) {
-                                title = "Оголошень у зоні: ${cluster.items.size}"
+                                title = context.getString(R.string.map_cluster_title, cluster.items.size)
                                 icon = BitmapDrawable(
                                     mapView.context.resources,
                                     createClusterBitmap(cluster.items.size)
@@ -608,7 +616,7 @@ fun MapScreen(
                             textStyle = TextStyle(fontFamily = Montserrat, fontSize = 13.sp, color = CharcoalDark),
                             placeholder = {
                                 Text(
-                                    text = "Пошук міста (напр. Київ, Львів, Миколаїв)",
+                                    text = stringResource(R.string.map_search_placeholder),
                                     fontFamily = Montserrat,
                                     fontSize = 13.sp,
                                     color = PlaceholderSage
@@ -625,7 +633,7 @@ fun MapScreen(
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = OliveGreen)
                         } else if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchCity(searchQuery) }) {
-                                Icon(Icons.Default.LocationOn, contentDescription = "Знайти", tint = RadarOrange)
+                                Icon(Icons.Default.LocationOn, contentDescription = stringResource(R.string.common_find), tint = RadarOrange)
                             }
                         }
                     }
@@ -668,7 +676,8 @@ fun MapScreen(
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             ) {
                                 Text(
-                                    text = if (radius == null) "Вся мапа" else "$radius км",
+                                    text = if (radius == null) stringResource(R.string.map_all_map)
+                                    else stringResource(R.string.filter_radius_km, radius),
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -700,7 +709,7 @@ fun MapScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = errorText,
+                                text = errorText.asString(),
                                 fontFamily = Montserrat,
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
@@ -722,7 +731,7 @@ fun MapScreen(
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "Увімкнути",
+                                    text = stringResource(R.string.map_enable_action),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
@@ -738,11 +747,12 @@ fun MapScreen(
                     color = CharcoalDark.copy(alpha = 0.82f),
                     modifier = Modifier.align(Alignment.Start)
                 ) {
+                    val activeRadius = selectedRadiusKm
                     Text(
-                        text = if (selectedRadiusKm != null)
-                            "Знайдено: ${filteredAnnouncements.size} в радіусі $selectedRadiusKm км • приблизні зони"
+                        text = if (activeRadius != null)
+                            stringResource(R.string.map_found_in_radius, filteredAnnouncements.size, activeRadius)
                         else
-                            "Всього оголошень: ${filteredAnnouncements.size} • приблизні зони",
+                            stringResource(R.string.map_total_announcements, filteredAnnouncements.size),
                         fontFamily = Montserrat,
                         color = Color.White,
                         fontSize = 11.sp,
@@ -835,7 +845,7 @@ fun MapScreen(
                         if (!isLocationEnabled(context)) {
                             Toast.makeText(
                                 context,
-                                "Увімкніть геолокацію (GPS) у налаштуваннях пристрою",
+                                context.getString(R.string.map_enable_gps_toast),
                                 Toast.LENGTH_LONG
                             ).show()
                             return@clickable
@@ -851,7 +861,7 @@ fun MapScreen(
                             MapCameraMemory.lastZoom = targetZoom
                             mapViewRef?.controller?.animateTo(myLoc, targetZoom, 800L)
                         } else {
-                            Toast.makeText(context, "Визначаємо GPS координати...", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.map_locating_gps_toast), Toast.LENGTH_SHORT).show()
                             userLocationOverlay?.enableMyLocation()
                         }
                     }
@@ -859,7 +869,7 @@ fun MapScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.MyLocation,
-                        contentDescription = "Моє місцезнаходження",
+                        contentDescription = stringResource(R.string.map_my_location_cd),
                         tint = OliveGreen,
                         modifier = Modifier.size(22.dp)
                     )
@@ -917,7 +927,7 @@ fun MapScreen(
                             } else {
                                 Toast.makeText(
                                     context,
-                                    "Координати цього оголошення недоступні",
+                                    context.getString(R.string.map_coords_unavailable_toast),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -982,12 +992,12 @@ private fun MapAnnouncementPopupCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ChevronLeft,
-                            contentDescription = "Попереднє оголошення",
+                            contentDescription = stringResource(R.string.map_prev_announcement_cd),
                             tint = CharcoalDark
                         )
                     }
                     Text(
-                        text = "Оголошення ${currentIndex + 1} з $totalCount у цій зоні",
+                        text = stringResource(R.string.map_cluster_counter, currentIndex + 1, totalCount),
                         fontFamily = Montserrat,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -999,7 +1009,7 @@ private fun MapAnnouncementPopupCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ChevronRight,
-                            contentDescription = "Наступне оголошення",
+                            contentDescription = stringResource(R.string.map_next_announcement_cd),
                             tint = CharcoalDark
                         )
                     }
@@ -1017,7 +1027,7 @@ private fun MapAnnouncementPopupCard(
                         color = OliveGreen
                     ) {
                         Text(
-                            text = if (isOffer) "Пропозиція" else "Потреба",
+                            text = stringResource(if (isOffer) R.string.type_offer_short else R.string.type_request_short),
                             fontFamily = Montserrat,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -1042,7 +1052,7 @@ private fun MapAnnouncementPopupCard(
                 IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Закрити",
+                        contentDescription = stringResource(R.string.common_close),
                         tint = CharcoalDark
                     )
                 }
@@ -1089,7 +1099,7 @@ private fun MapAnnouncementPopupCard(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "${routePreview.distanceLabel} • ${routePreview.estimatedDurationLabel}",
+                                    text = "${routePreview.distanceText.asString()} • ${routePreview.estimatedDurationText.asString()}",
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
@@ -1103,20 +1113,19 @@ private fun MapAnnouncementPopupCard(
                                     )
                                 }
                             }
+                            val routeModePrefix = stringResource(
+                                when {
+                                    hasBuiltRoute && routePreview.isRoadRoute -> R.string.map_route_road
+                                    hasBuiltRoute -> R.string.map_route_straight_built
+                                    else -> R.string.map_route_straight_distance
+                                }
+                            )
+                            val routeOriginSuffix = stringResource(
+                                if (routePreview.isFromLiveGps) R.string.map_route_from_gps
+                                else R.string.map_route_from_search
+                            )
                             Text(
-                                text = buildString {
-                                    append(
-                                        when {
-                                            hasBuiltRoute && routePreview.isRoadRoute -> "Маршрут по дорогах "
-                                            hasBuiltRoute -> "Пряма лінія "
-                                            else -> "Відстань по прямій "
-                                        }
-                                    )
-                                    append(
-                                        if (routePreview.isFromLiveGps) "від вашого GPS"
-                                        else "від обраної точки пошуку"
-                                    )
-                                },
+                                text = "$routeModePrefix$routeOriginSuffix",
                                 fontFamily = Montserrat,
                                 fontSize = 11.sp,
                                 color = DeepSage,
@@ -1126,7 +1135,7 @@ private fun MapAnnouncementPopupCard(
                         }
                     } else {
                         Text(
-                            text = "Увімкніть GPS або знайдіть місто в пошуку, щоб прокласти маршрут",
+                            text = stringResource(R.string.map_route_enable_hint),
                             fontFamily = Montserrat,
                             fontSize = 11.sp,
                             color = DeepSage,
@@ -1147,8 +1156,9 @@ private fun MapAnnouncementPopupCard(
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
+                val authorDisplay = item.authorName.ifBlank { stringResource(R.string.common_user) }
                 Text(
-                    text = "${item.authorName} • приблизна зона",
+                    text = stringResource(R.string.map_author_approx_area, authorDisplay),
                     fontFamily = Montserrat,
                     fontSize = 11.sp,
                     color = CharcoalDark.copy(alpha = 0.85f),
@@ -1180,7 +1190,7 @@ private fun MapAnnouncementPopupCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (hasBuiltRoute) "Скинути" else "Прокласти шлях",
+                        text = stringResource(if (hasBuiltRoute) R.string.map_route_reset else R.string.map_route_build),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -1207,7 +1217,7 @@ private fun MapAnnouncementPopupCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Навігатор",
+                        text = stringResource(R.string.map_navigator),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -1227,7 +1237,7 @@ private fun MapAnnouncementPopupCard(
                         .height(40.dp)
                 ) {
                     Text(
-                        text = "Деталі",
+                        text = stringResource(R.string.common_details),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
