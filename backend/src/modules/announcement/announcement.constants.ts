@@ -14,9 +14,9 @@ export const REPUBLISH_WINDOW_DAYS = 30;
 export const REMINDER_BEFORE_EXPIRY_HOURS = 24;
 /** SRS 3.2.4.2: up to 5 photos, JPEG/PNG/WebP, up to 10 MB each. */
 export const MAX_PHOTOS = 5;
-/** SRS 3.2.4.3 step 7: the public location is shifted by up to 300 m. */
-export const APPROX_MIN_METERS = 50;
-export const APPROX_MAX_METERS = 300;
+/** Public location is shifted 500–700 m from the exact point. */
+export const APPROX_MIN_METERS = 500;
+export const APPROX_MAX_METERS = 700;
 /** An edit that moves the exact point by less than this keeps the existing public point (avoids averaging attacks). */
 export const LOCATION_UNCHANGED_METERS = 10;
 

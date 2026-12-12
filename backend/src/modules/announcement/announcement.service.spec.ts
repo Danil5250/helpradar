@@ -15,6 +15,8 @@ describe('AnnouncementService', () => {
   let photos: any;
   let query: any;
   let manager: any;
+  let dataSource: any;
+  let ongoingHelpQuery: any;
   let lockedAnnouncements: any;
   let categories: any;
   let geocoding: any;
@@ -76,12 +78,13 @@ describe('AnnouncementService', () => {
       findOne: jest.fn().mockResolvedValue(entity()),
       update: jest.fn(),
     };
-    const ongoingHelpQuery = {
+    ongoingHelpQuery = {
       where: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
       getQuery: jest.fn().mockReturnValue('SELECT 1 FROM help_responses'),
       getParameters: jest.fn().mockReturnValue({}),
+      getExists: jest.fn().mockResolvedValue(false),
     };
     manager = {
       query: jest.fn(),
@@ -111,14 +114,16 @@ describe('AnnouncementService', () => {
         contentType: 'image/png',
       }),
     };
+    dataSource = {
+      manager,
+      query: jest.fn().mockResolvedValue([{ enabled: true }]),
+      transaction: async (work: (manager: any) => Promise<any>) =>
+        work(manager),
+    };
     service = new AnnouncementService(
       repo,
       photos,
-      {
-        manager,
-        transaction: async (work: (manager: any) => Promise<any>) =>
-          work(manager),
-      } as never,
+      dataSource,
       categories,
       geocoding,
       moderation,
@@ -150,8 +155,8 @@ describe('AnnouncementService', () => {
       latitude: saved.approxLatitude,
       longitude: saved.approxLongitude,
     });
-    expect(shift).toBeGreaterThan(49.8);
-    expect(shift).toBeLessThan(300.2);
+    expect(shift).toBeGreaterThan(499.8);
+    expect(shift).toBeLessThan(700.2);
     expect(manager.query).toHaveBeenCalledWith(
       'SELECT pg_advisory_xact_lock($1)',
       [1],
@@ -254,10 +259,39 @@ describe('AnnouncementService', () => {
     };
     const { InProgress, Completed } = AnnouncementStatus;
     expect(await view(InProgress, volunteer)).toEqual([true, true]);
-    expect(await view(InProgress, { id: 5 })).toEqual([false, false]);
-    expect(await view(InProgress)).toEqual([false, false]);
-    expect(await view(InProgress, actor)).toEqual([true, false]);
+    expect(await view(InProgress, { id: 5 })).toEqual([false, true]);
+    expect(await view(InProgress)).toEqual([false, true]);
+    expect(await view(InProgress, actor)).toEqual([true, true]);
     expect(await view(Completed, volunteer)).toEqual([false, false]);
+  });
+  it('opens an accepted volunteer offer to its recipient while keeping it private from others', async () => {
+    const offer = entity({
+      type: AnnouncementType.HelpOffer,
+      status: AnnouncementStatus.Active,
+    });
+    repo.findOne.mockResolvedValue(offer);
+    const recipient = { id: 4, role: Role.PersonInNeed } as any;
+    ongoingHelpQuery.getExists.mockResolvedValueOnce(true);
+    expect(
+      (await service.getDetails(7, recipient)).exactLocation,
+    ).toMatchObject({ latitude: 50.45, longitude: 30.52 });
+    expect(ongoingHelpQuery.andWhere).toHaveBeenCalledWith(
+      'response.requesterId = :requesterId',
+      { requesterId: 4 },
+    );
+    expect(
+      (await service.getDetails(7, { id: 5 } as any)).exactLocation,
+    ).toBeNull();
+    repo.findOne.mockResolvedValue(
+      entity({
+        type: AnnouncementType.HelpOffer,
+        status: AnnouncementStatus.Closed,
+      }),
+    );
+    ongoingHelpQuery.getExists.mockResolvedValueOnce(true);
+    const ongoing = await service.getDetails(7, recipient);
+    expect(ongoing.exactLocation).not.toBeNull();
+    expect(ongoing.canBuildRoute).toBe(true);
   });
   it('hides deleted and moderated announcements from other users', async () => {
     repo.findOne
@@ -461,6 +495,22 @@ describe('AnnouncementService', () => {
       expect(query.orderBy).toHaveBeenCalledWith('distance_km', 'ASC');
       expect(query.setParameters).toHaveBeenCalledWith({ lat: 0, lng: 0 });
       expect(query.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('ST_DWithin'),
+        { radius: 5 },
+      );
+      expect(query.addSelect).toHaveBeenCalledWith(
+        expect.stringContaining('"a"."approx_longitude"'),
+        'distance_km',
+      );
+    });
+    it('keeps radius search working without PostGIS', async () => {
+      dataSource.query.mockResolvedValue([{ enabled: false }]);
+      await service.findAll({ lat: 50, lng: 30, radius: 5 });
+      expect(query.addSelect).toHaveBeenCalledWith(
+        expect.stringContaining('ASIN'),
+        'distance_km',
+      );
+      expect(query.andWhere).toHaveBeenCalledWith(
         expect.stringContaining('<= :radius'),
         { radius: 5 },
       );
@@ -484,7 +534,7 @@ describe('AnnouncementService', () => {
         expect(query.addSelect).not.toHaveBeenCalled();
       },
     );
-    it('paginates map markers and includes the exact position and short description', async () => {
+    it('paginates map markers without exposing exact coordinates', async () => {
       query.getRawAndEntities.mockResolvedValue({
         entities: [entity()],
         raw: [{ a_id: 7, distance_km: '2.56' }],
@@ -501,17 +551,26 @@ describe('AnnouncementService', () => {
             id: 7,
             distanceKm: 2.6,
             approxLocation: { latitude: 50.451, longitude: 30.521 },
-            location: { latitude: 50.45, longitude: 30.52 },
             description: input.description,
           },
         ],
       });
+      expect(
+        (await service.findForMap({ lat: 50, lng: 30, radius: 10 })).items[0],
+      ).not.toHaveProperty('location');
       expect(query.limit).toHaveBeenCalledWith(500);
       expect(query.setParameters).toHaveBeenCalledWith({
         lat: 50,
         lng: 30,
         radius: 10,
       });
+      expect(query.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('ST_DWithin'),
+      );
+      expect(query.addSelect).toHaveBeenCalledWith(
+        expect.stringContaining('"a"."approx_longitude"'),
+        'distance_km',
+      );
       await service.findForMap({ lat: 50, lng: 30, radius: 10, page: 2 });
       expect(query.offset).toHaveBeenLastCalledWith(500);
     });
@@ -522,15 +581,15 @@ describe('AnnouncementService', () => {
         actor,
       );
       expect(query.andWhere).toHaveBeenCalledWith(
-        'a.latitude BETWEEN :south AND :north',
+        'a.approxLatitude BETWEEN :south AND :north',
         { north: 51, south: 49 },
       );
       expect(query.andWhere).toHaveBeenCalledWith(
-        'a.longitude BETWEEN :west AND :east',
+        'a.approxLongitude BETWEEN :west AND :east',
         { west: 29, east: 31 },
       );
       expect(query.andWhere).not.toHaveBeenCalledWith(
-        expect.stringContaining('<= :radius'),
+        expect.stringContaining('ST_DWithin'),
       );
       expect(query.andWhere).not.toHaveBeenCalledWith(
         'a.userId != :viewerId',
@@ -551,7 +610,7 @@ describe('AnnouncementService', () => {
         east: -179,
       });
       expect(query.andWhere).toHaveBeenCalledWith(
-        '(a.longitude >= :west OR a.longitude <= :east)',
+        '(a.approxLongitude >= :west OR a.approxLongitude <= :east)',
         { west: 179, east: -179 },
       );
     });

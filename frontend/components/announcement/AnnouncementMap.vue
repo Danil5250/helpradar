@@ -7,7 +7,13 @@
       :aria-label="t('map_label')"
       data-test="announcements-map"
     />
-    <p class="text-sm mt-2 text-sage">{{ t('map_click_hint') }}</p>
+    <p class="text-sm mt-2 text-sage">{{ t(routeTarget ? 'route.pick_start' : 'map_click_hint') }}</p>
+    <div v-if="routeTarget && map" ref="routePanel" class="relative mt-3">
+      <button type="button" class="absolute right-5 top-5 z-10" :aria-label="t('route.clear')" @click="routeTarget = null">
+        <AppIcon name="close" class="h-5 w-5" />
+      </button>
+      <AnnouncementRoutePlanner :map="map" :target="routeTarget.approxLocation" :approximate="true" :search-center="searchCenter" />
+    </div>
   </div>
 </template>
 
@@ -27,9 +33,12 @@ const emit = defineEmits<{ centerChange: [point: { lat: number; lng: number }]; 
 const { t, locale } = useI18n();
 const categoryLabel = useCategoryLabel();
 const config = useRuntimeConfig();
+const searchCenter = useSearchCenter();
 
 // Data
 const element = ref<HTMLElement | null>(null);
+const routeTarget = ref<MapMarker | null>(null);
+const routePanel = ref<HTMLElement | null>(null);
 
 // Constants
 const TILE_ERRORS_BEFORE_FALLBACK = 6;
@@ -51,7 +60,10 @@ function cardHtml(marker: MapMarker): string {
     <p class="text-sm text-sage">${escapeHtml(categoryLabel(marker.category))}</p>
     <p class="text-sm mt-1 break-words">${escapeHtml(marker.description)}</p>
     <p class="text-sm mt-1">${escapeHtml(formatDistance(marker.distanceKm, locale.value))} · ${escapeHtml(timeAgo(marker.datePosted, locale.value))}</p>
-    <button type="button" data-announcement="${marker.id}" class="mt-2 ${buttonClasses('primary', 'sm')}">${escapeHtml(t('more_details'))}</button>
+    <div class="flex flex-col gap-2 mt-2">
+      <button type="button" data-announcement="${marker.id}" class="${buttonClasses('primary', 'sm', true)}">${escapeHtml(t('more_details'))}</button>
+      <button type="button" data-route="${marker.id}" class="${buttonClasses('secondary', 'sm', true)}">${escapeHtml(t('route.build'))}</button>
+    </div>
   </div>`;
 }
 
@@ -63,18 +75,18 @@ function drawMarkers() {
   for (const group of groups) {
     if (group.length === 1 || map.getZoom() >= map.getMaxZoom()) {
       const center = map.latLngToContainerPoint([
-        group.reduce((sum, item) => sum + item.location.latitude, 0) / group.length,
-        group.reduce((sum, item) => sum + item.location.longitude, 0) / group.length,
+        group.reduce((sum, item) => sum + item.approxLocation.latitude, 0) / group.length,
+        group.reduce((sum, item) => sum + item.approxLocation.longitude, 0) / group.length,
       ]);
       const expanded = expandedMarkerPoints(center, group.length);
       for (const [index, marker] of group.entries()) {
-        const exact: [number, number] = [marker.location.latitude, marker.location.longitude];
-        let point = L.latLng(exact);
+        const anchor: [number, number] = [marker.approxLocation.latitude, marker.approxLocation.longitude];
+        let point = L.latLng(anchor);
         if (group.length > 1) {
-          // At maximum zoom, spread overlapping symbols while retaining their exact anchors.
+          // At maximum zoom, spread overlapping symbols while retaining their public anchors.
           point = map.containerPointToLatLng([expanded[index].x, expanded[index].y]);
-          L.polyline([exact, point], { color: '#5B7065', weight: 1, interactive: false }).addTo(markerLayer);
-          L.circleMarker(exact, { radius: 3, color: '#1A2421', interactive: false }).addTo(markerLayer);
+          L.polyline([anchor, point], { color: '#5B7065', weight: 1, interactive: false }).addTo(markerLayer);
+          L.circleMarker(anchor, { radius: 3, color: '#1A2421', interactive: false }).addTo(markerLayer);
         }
         const layer = L.circleMarker(point, {
           radius: 10,
@@ -89,8 +101,8 @@ function drawMarkers() {
       }
       continue;
     }
-    const lat = group.reduce((sum, item) => sum + item.location.latitude, 0) / group.length;
-    const lng = group.reduce((sum, item) => sum + item.location.longitude, 0) / group.length;
+    const lat = group.reduce((sum, item) => sum + item.approxLocation.latitude, 0) / group.length;
+    const lng = group.reduce((sum, item) => sum + item.approxLocation.longitude, 0) / group.length;
     const size = group.length < 10 ? 36 : group.length < 100 ? 44 : 52;
     L.marker([lat, lng], {
       icon: L.divIcon({
@@ -103,7 +115,7 @@ function drawMarkers() {
     })
       .on('click', () => {
         if (!L || !map) return;
-        map.fitBounds(L.latLngBounds(group.map((item) => [item.location.latitude, item.location.longitude] as [number, number])), {
+        map.fitBounds(L.latLngBounds(group.map((item) => [item.approxLocation.latitude, item.approxLocation.longitude] as [number, number])), {
           maxZoom: map.getMaxZoom(),
           padding: [35, 35],
         });
@@ -128,6 +140,19 @@ function drawCircle(fit: boolean) {
 
 // Watchers
 watch(() => props.markers, drawMarkers);
+watch(
+  () => props.markers,
+  (markers) => {
+    if (!routeTarget.value) return;
+    const current = markers.find((marker) => marker.id === routeTarget.value?.id);
+    if (!current) routeTarget.value = null;
+    else if (
+      current.approxLocation.latitude !== routeTarget.value.approxLocation.latitude ||
+      current.approxLocation.longitude !== routeTarget.value.approxLocation.longitude
+    )
+      routeTarget.value = current;
+  }
+);
 watch(locale, drawMarkers);
 watch(
   () => [props.center.lat, props.center.lng, props.radiusKm],
@@ -156,11 +181,19 @@ onMounted(async () => {
     .addTo(map);
   markerLayer = L.layerGroup().addTo(map);
   map.on('zoomend', drawMarkers);
-  map.on('click', (event: import('leaflet').LeafletMouseEvent) => emit('centerChange', { lat: event.latlng.lat, lng: event.latlng.lng }));
+  map.on('click', (event: import('leaflet').LeafletMouseEvent) => {
+    if (!routeTarget.value) emit('centerChange', { lat: event.latlng.lat, lng: event.latlng.lng });
+  });
   map.on('popupopen', (event: import('leaflet').PopupEvent) => {
-    const button = event.popup.getElement()?.querySelector<HTMLButtonElement>('[data-announcement]');
-    selectedMarkerId = button ? Number(button.dataset.announcement) : null;
-    button?.addEventListener('click', () => navigateTo(`/main/announcement/${button.dataset.announcement}`));
+    const popup = event.popup.getElement();
+    const details = popup?.querySelector<HTMLButtonElement>('[data-announcement]');
+    const routeButton = popup?.querySelector<HTMLButtonElement>('[data-route]');
+    selectedMarkerId = details ? Number(details.dataset.announcement) : null;
+    details?.addEventListener('click', () => navigateTo(`/main/announcement/${details.dataset.announcement}`));
+    routeButton?.addEventListener('click', () => {
+      routeTarget.value = props.markers.find((marker) => marker.id === Number(routeButton.dataset.route)) ?? null;
+      void nextTick(() => routePanel.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+    });
   });
   map.on('popupclose', () => {
     selectedMarkerId = null;

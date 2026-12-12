@@ -32,7 +32,7 @@
     <p v-if="model.latitude !== null && model.longitude !== null" class="text-sm mt-1" data-test="coordinates">
       {{ t('selected_point') }}: {{ model.latitude.toFixed(5) }}, {{ model.longitude.toFixed(5) }}
     </p>
-    <p class="text-sm mt-1 text-sage">{{ t('privacy_300m') }}</p>
+    <p class="text-sm mt-1 text-sage">{{ t('privacy_location') }}</p>
     <FieldError id="location-error" :text="fieldText(error)" />
   </div>
 </template>
