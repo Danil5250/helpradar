@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.dto.CategoryDto
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
@@ -70,7 +72,7 @@ fun ScreenTopBar(
                         Box(contentAlignment = Alignment.TopEnd) {
                             Icon(
                                 imageVector = Icons.Default.Menu,
-                                contentDescription = "Меню",
+                                contentDescription = stringResource(R.string.common_menu),
                                 tint = OliveGreen
                             )
                             if (unreadChatCount > 0) {
@@ -269,7 +271,7 @@ fun <T> FilterAndSortBar(
     sortOptions: List<T>,
     selectedSort: T,
     isNonDefaultSort: Boolean,
-    sortLabelProvider: (T) -> String,
+    sortLabelProvider: @Composable (T) -> String,
     onSortSelected: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -308,7 +310,7 @@ fun <T> FilterAndSortBar(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Фільтри",
+                    text = stringResource(R.string.filter_title),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
@@ -356,7 +358,7 @@ fun <T> FilterAndSortBar(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (isNonDefaultSort) sortLabelProvider(selectedSort) else "Сортування",
+                        text = if (isNonDefaultSort) sortLabelProvider(selectedSort) else stringResource(R.string.sort_label),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
@@ -488,14 +490,14 @@ fun RightFilterDrawer(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "Фільтри",
+                            text = stringResource(R.string.filter_title),
                             fontFamily = KharkivTone,
                             fontSize = 19.sp,
                             color = CharcoalDark
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Закрити фільтри", tint = CharcoalDark)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.filter_close_cd), tint = CharcoalDark)
                     }
                 }
 
@@ -510,7 +512,7 @@ fun RightFilterDrawer(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Авторство",
+                            text = stringResource(R.string.filter_authorship),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
@@ -563,7 +565,7 @@ fun RightFilterDrawer(
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Категорія",
+                            text = stringResource(R.string.filter_category),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
@@ -574,7 +576,7 @@ fun RightFilterDrawer(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             FilterPillChip(
-                                text = "Усі категорії",
+                                text = stringResource(R.string.filter_all_categories),
                                 selected = selectedCategory == null,
                                 onClick = { onCategoryChange(null) }
                             )
@@ -607,7 +609,7 @@ fun RightFilterDrawer(
                             .height(44.dp)
                     ) {
                         Text(
-                            text = "Скинути",
+                            text = stringResource(R.string.filter_reset),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
@@ -623,7 +625,7 @@ fun RightFilterDrawer(
                             .height(44.dp)
                     ) {
                         Text(
-                            text = "Застосувати",
+                            text = stringResource(R.string.filter_apply),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,

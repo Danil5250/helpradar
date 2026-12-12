@@ -39,6 +39,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -60,6 +62,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import ua.helpradar.app.R
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import java.util.Locale
@@ -150,11 +153,13 @@ fun CreateRequestScreen(
                     TopAppBar(
                         title = {
                             Text(
-                                text = when {
-                                    isEditMode -> "Редагувати оголошення"
-                                    isVolunteer -> "Створити пропозицію допомоги"
-                                    else -> "Створити запит про допомогу"
-                                },
+                                text = stringResource(
+                                    when {
+                                        isEditMode -> R.string.request_edit_title
+                                        isVolunteer -> R.string.request_create_offer_title
+                                        else -> R.string.request_create_request_title
+                                    }
+                                ),
                                 fontFamily = Montserrat,
                                 color = CharcoalDark,
                                 fontWeight = FontWeight.Bold,
@@ -165,7 +170,7 @@ fun CreateRequestScreen(
                             IconButton(onClick = onNavigateBack) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Назад",
+                                    contentDescription = stringResource(R.string.common_back),
                                     tint = CharcoalDark
                                 )
                             }
@@ -191,11 +196,9 @@ fun CreateRequestScreen(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 // Підзаголовок-підказка без дублювання заголовка з TopAppBar
                 Text(
-                    text = if (isVolunteer) {
-                        "Зробіть пропозицію зрозумілою і конкретною — так людина, якій потрібна допомога, швидше вас знайде."
-                    } else {
-                        "Зробіть запит зрозумілим і конкретним — так потрібна людина швидше вас знайде."
-                    },
+                    text = stringResource(
+                        if (isVolunteer) R.string.request_subtitle_offer else R.string.request_subtitle_request
+                    ),
                     fontFamily = Montserrat,
                     fontSize = 15.sp,
                     lineHeight = 21.sp,
@@ -204,7 +207,6 @@ fun CreateRequestScreen(
                 )
             }
 
-            // Інформаційний / екстрений банер на всю ширину екрану
             if (!isVolunteer) {
                 Surface(
                     shape = RoundedCornerShape(11.dp),
@@ -226,7 +228,7 @@ fun CreateRequestScreen(
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
-                            text = "У разі загрози життю або здоров'ю негайно телефонуйте 112!",
+                            text = stringResource(R.string.request_emergency_banner),
                             fontFamily = Montserrat,
                             color = EmergencyRed,
                             fontSize = 12.sp,
@@ -257,7 +259,7 @@ fun CreateRequestScreen(
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
-                            text = "Опишіть ресурси, транспорт чи послуги, якими ви готові поділитися безоплатно.",
+                            text = stringResource(R.string.request_volunteer_banner),
                             fontFamily = Montserrat,
                             color = DeepSage,
                             fontSize = 12.sp,
@@ -269,7 +271,6 @@ fun CreateRequestScreen(
                 }
             }
 
-            // Картка форми (#EEECE2, radius 18.dp, border 1.dp)
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = FormCardBg,
@@ -283,10 +284,11 @@ fun CreateRequestScreen(
                         .padding(horizontal = 17.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    // Поле 1: Заголовок
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FormFieldLabel(
-                            text = if (isVolunteer) "Заголовок пропозиції" else "Заголовок запиту",
+                            text = stringResource(
+                                if (isVolunteer) R.string.request_title_label_offer else R.string.request_title_label_request
+                            ),
                             required = true
                         )
                         OutlinedTextField(
@@ -295,7 +297,10 @@ fun CreateRequestScreen(
                             textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                             placeholder = {
                                 Text(
-                                    text = if (isVolunteer) "Ваш заголовок" else "Наприклад, потрібні ліки для дитини",
+                                    text = stringResource(
+                                        if (isVolunteer) R.string.request_title_placeholder_offer
+                                        else R.string.request_title_placeholder_request
+                                    ),
                                     fontFamily = Montserrat,
                                     fontSize = 13.sp,
                                     color = PlaceholderSage
@@ -303,7 +308,7 @@ fun CreateRequestScreen(
                             },
                             isError = state.titleError != null,
                             supportingText = state.titleError?.let {
-                                { Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
+                                { Text(it.asString(), fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
                             },
                             shape = RoundedCornerShape(8.dp),
                             colors = formFieldColors(hasError = state.titleError != null),
@@ -312,9 +317,8 @@ fun CreateRequestScreen(
                         )
                     }
 
-                    // Поле 2: Категорія
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FormFieldLabel(text = "Категорія", required = true)
+                        FormFieldLabel(text = stringResource(R.string.request_category_label), required = true)
                         ExposedDropdownMenuBox(
                             expanded = isCategoryDropdownExpanded,
                             onExpandedChange = { isCategoryDropdownExpanded = !isCategoryDropdownExpanded },
@@ -327,7 +331,10 @@ fun CreateRequestScreen(
                                 textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                                 placeholder = {
                                     Text(
-                                        text = if (state.isCategoriesLoading) "Завантаження категорій..." else "Оберіть категорію",
+                                        text = stringResource(
+                                            if (state.isCategoriesLoading) R.string.request_category_loading
+                                            else R.string.request_category_placeholder
+                                        ),
                                         fontFamily = Montserrat,
                                         fontSize = 13.sp,
                                         color = PlaceholderSage
@@ -342,7 +349,7 @@ fun CreateRequestScreen(
                                 },
                                 isError = state.categoryError != null,
                                 supportingText = state.categoryError?.let {
-                                    { Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
+                                    { Text(it.asString(), fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 colors = formFieldColors(hasError = state.categoryError != null),
@@ -367,17 +374,18 @@ fun CreateRequestScreen(
                         }
                     }
 
-                    // Поле 3: Детальний опис
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FormFieldLabel(text = "Детальний опис", required = true)
+                        FormFieldLabel(text = stringResource(R.string.request_description_label), required = true)
                         OutlinedTextField(
                             value = state.description,
                             onValueChange = viewModel::onDescriptionChange,
                             textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                             placeholder = {
                                 Text(
-                                    text = if (isVolunteer) "Опишіть, чим саме можете допомогти та коли..."
-                                    else "Опишіть, що саме потрібно, у якій кількості та коли...",
+                                    text = stringResource(
+                                        if (isVolunteer) R.string.request_description_placeholder_offer
+                                        else R.string.request_description_placeholder_request
+                                    ),
                                     fontFamily = Montserrat,
                                     fontSize = 13.sp,
                                     color = PlaceholderSage
@@ -385,7 +393,7 @@ fun CreateRequestScreen(
                             },
                             isError = state.descriptionError != null,
                             supportingText = state.descriptionError?.let {
-                                { Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
+                                { Text(it.asString(), fontFamily = Montserrat, color = MaterialTheme.colorScheme.error) }
                             },
                             shape = RoundedCornerShape(8.dp),
                             colors = formFieldColors(hasError = state.descriptionError != null),
@@ -396,18 +404,20 @@ fun CreateRequestScreen(
                         )
                     }
 
-                    // Блок 4: Термін актуальності оголошення (розтягнутий на всю ширину)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = if (isEditMode) "Подовжити термін актуальності" else "Термін актуальності оголошення",
+                            text = stringResource(
+                                if (isEditMode) R.string.request_extend_expiry_label else R.string.request_expiry_label
+                            ),
                             fontFamily = Montserrat,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = CharcoalDark
                         )
-                        if (isEditMode && state.currentExpiresAtFormatted != null) {
+                        val currentExpiry = state.currentExpiresAtFormatted
+                        if (isEditMode && currentExpiry != null) {
                             Text(
-                                text = "Поточний термін дії до: ${state.currentExpiresAtFormatted}",
+                                text = stringResource(R.string.request_current_expiry, currentExpiry),
                                 fontFamily = Montserrat,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -421,6 +431,7 @@ fun CreateRequestScreen(
                             state.availableExpiryDays.forEach { days ->
                                 val isSelected = if (isEditMode) state.extendDays == days else state.expiryDays == days
                                 val prefix = if (isEditMode) "+" else ""
+                                val daysLabel = pluralStringResource(R.plurals.days_count, days, days)
                                 Surface(
                                     shape = CircleShape,
                                     color = if (isSelected) SelectedPillBg else DesertSand,
@@ -439,7 +450,7 @@ fun CreateRequestScreen(
                                         modifier = Modifier.padding(horizontal = 4.dp)
                                     ) {
                                         Text(
-                                            text = "$prefix$days ${if (days == 3) "дні" else "днів"}",
+                                            text = "$prefix$daysLabel",
                                             fontFamily = Montserrat,
                                             fontSize = 12.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -452,15 +463,21 @@ fun CreateRequestScreen(
                                 }
                             }
                         }
-                        Text(
-                            text = if (isEditMode) {
-                                if (state.extendDays != null)
-                                    "Обрано подовження на +${state.extendDays} ${if (state.extendDays == 3) "дні" else "днів"} (натисніть ще раз, щоб скасувати)"
-                                else
-                                    "Оберіть кількість днів, щоб подовжити оголошення, або залиште без змін"
+                        val expiryHintText = if (isEditMode) {
+                            val ext = state.extendDays
+                            if (ext != null) {
+                                stringResource(
+                                    R.string.request_extend_selected_hint,
+                                    pluralStringResource(R.plurals.days_count, ext, ext)
+                                )
                             } else {
-                                "Після завершення терміну Ви зможете продовжити оголошення ще на 14 днів"
-                            },
+                                stringResource(R.string.request_extend_unselected_hint)
+                            }
+                        } else {
+                            stringResource(R.string.request_expiry_create_hint)
+                        }
+                        Text(
+                            text = expiryHintText,
                             fontFamily = Montserrat,
                             fontSize = 11.sp,
                             lineHeight = 15.sp,
@@ -468,11 +485,10 @@ fun CreateRequestScreen(
                         )
                     }
 
-                    // Блок 5: Фотографії (0/5)
                     val totalPhotosCount = state.existingPhotos.size + state.selectedPhotos.size
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Фотографії ($totalPhotosCount/5)",
+                            text = stringResource(R.string.common_photos_counter, totalPhotosCount),
                             fontFamily = Montserrat,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
@@ -501,7 +517,7 @@ fun CreateRequestScreen(
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Default.AddPhotoAlternate,
-                                            contentDescription = "Додати фото",
+                                            contentDescription = stringResource(R.string.common_add_photo),
                                             tint = CharcoalDark,
                                             modifier = Modifier.size(26.dp)
                                         )
@@ -518,7 +534,7 @@ fun CreateRequestScreen(
                                 ) {
                                     SubcomposeAsyncImage(
                                         model = fullPhotoUrl,
-                                        contentDescription = "Наявне фото",
+                                        contentDescription = stringResource(R.string.common_existing_photo),
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
@@ -529,7 +545,7 @@ fun CreateRequestScreen(
                                             .size(20.dp)
                                             .background(Color.Black.copy(alpha = 0.55f), CircleShape)
                                     ) {
-                                        Icon(Icons.Default.Close, contentDescription = "Видалити фото", tint = Color.White, modifier = Modifier.size(13.dp))
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_remove_photo), tint = Color.White, modifier = Modifier.size(13.dp))
                                     }
                                 }
                             }
@@ -553,26 +569,25 @@ fun CreateRequestScreen(
                                             .size(20.dp)
                                             .background(Color.Black.copy(alpha = 0.55f), CircleShape)
                                     ) {
-                                        Icon(Icons.Default.Close, contentDescription = "Видалити", tint = Color.White, modifier = Modifier.size(13.dp))
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_delete), tint = Color.White, modifier = Modifier.size(13.dp))
                                     }
                                 }
                             }
                         }
                         state.photoError?.let {
-                            Text(it, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                            Text(it.asString(), fontFamily = Montserrat, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                         }
                     }
 
-                    // Блок 6: Населений пункт + Мапа
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FormFieldLabel(text = "Населений пункт", required = true)
+                        FormFieldLabel(text = stringResource(R.string.request_location_label), required = true)
                         OutlinedTextField(
                             value = state.location,
                             onValueChange = viewModel::onLocationChange,
                             textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                             placeholder = {
                                 Text(
-                                    text = "Населений пункт / адреса",
+                                    text = stringResource(R.string.request_location_placeholder),
                                     fontFamily = Montserrat,
                                     fontSize = 13.sp,
                                     color = PlaceholderSage
@@ -591,7 +606,7 @@ fun CreateRequestScreen(
                                             IconButton(onClick = { viewModel.searchAddressOnMap(context) }) {
                                                 Icon(
                                                     imageVector = Icons.Default.Search,
-                                                    contentDescription = "Знайти введену адресу на мапі",
+                                                    contentDescription = stringResource(R.string.request_search_address_cd),
                                                     tint = DeepSage
                                                 )
                                             }
@@ -608,7 +623,7 @@ fun CreateRequestScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.MyLocation,
-                                                contentDescription = "Визначити поточне місцезнаходження",
+                                                contentDescription = stringResource(R.string.request_my_location_cd),
                                                 tint = CharcoalDark
                                             )
                                         }
@@ -618,10 +633,10 @@ fun CreateRequestScreen(
                             isError = state.locationError != null,
                             supportingText = {
                                 if (state.locationError != null) {
-                                    Text(state.locationError!!, fontFamily = Montserrat, color = MaterialTheme.colorScheme.error)
+                                    Text(state.locationError!!.asString(), fontFamily = Montserrat, color = MaterialTheme.colorScheme.error)
                                 } else {
                                     Text(
-                                        text = "Торкніться точки на мапі нижче, щоб точно вказати місце, або скористайтесь GPS",
+                                        text = stringResource(R.string.request_location_hint),
                                         fontFamily = Montserrat,
                                         fontSize = 11.sp,
                                         lineHeight = 15.sp,
@@ -645,7 +660,6 @@ fun CreateRequestScreen(
                         )
                     }
 
-                    // Блок 7: Терміновий запит (тільки для запитів про потребу)
                     if (!isVolunteer) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -670,14 +684,14 @@ fun CreateRequestScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "Терміновий запит",
+                                        text = stringResource(R.string.request_urgent_title),
                                         fontFamily = Montserrat,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = RadarOrange
                                     )
                                     Text(
-                                        text = "Виділити оголошення червоним маячком для швидкого реагування",
+                                        text = stringResource(R.string.request_urgent_subtitle),
                                         fontFamily = Montserrat,
                                         fontSize = 11.sp,
                                         lineHeight = 15.sp,
@@ -690,14 +704,13 @@ fun CreateRequestScreen(
 
                     state.generalError?.let {
                         Text(
-                            text = it,
+                            text = it.asString(),
                             fontFamily = Montserrat,
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 13.sp
                         )
                     }
 
-                    // Єдина pill-кнопка публікації (#4A5D23) з іконкою відправки справа
                     Button(
                         onClick = { viewModel.submitRequest(context) },
                         enabled = !state.isLoading,
@@ -715,11 +728,13 @@ fun CreateRequestScreen(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = when {
-                                        isEditMode -> "Зберегти зміни"
-                                        isVolunteer -> "Опублікувати пропозицію"
-                                        else -> "Опублікувати запит"
-                                    },
+                                    text = stringResource(
+                                        when {
+                                            isEditMode -> R.string.common_save_changes
+                                            isVolunteer -> R.string.request_publish_offer
+                                            else -> R.string.request_publish_request
+                                        }
+                                    ),
                                     fontFamily = Montserrat,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
@@ -782,6 +797,7 @@ private fun InlineLocationPickerMap(
 ) {
     val hasCoordinates = latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0
     var lastCenteredCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    val selectedPlaceTitle = stringResource(R.string.request_map_selected_place)
 
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -835,7 +851,7 @@ private fun InlineLocationPickerMap(
                         val marker = Marker(mapView).apply {
                             position = geoPoint
                             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                            title = "Обране місце"
+                            title = selectedPlaceTitle
                         }
                         mapView.overlays.add(marker)
                         if (lastCenteredCoords != currentPair) {
@@ -871,7 +887,7 @@ private fun InlineLocationPickerMap(
                         text = if (hasCoordinates) {
                             String.format(Locale.US, "%.4f, %.4f", latitude, longitude)
                         } else {
-                            "Натисніть на мапу, щоб поставити точку"
+                            stringResource(R.string.request_map_tap_hint)
                         },
                         fontFamily = Montserrat,
                         color = Color.White,
@@ -892,7 +908,7 @@ private fun InlineLocationPickerMap(
             ) {
                 Icon(
                     imageVector = Icons.Default.Fullscreen,
-                    contentDescription = "Розгорнути мапу",
+                    contentDescription = stringResource(R.string.request_map_expand_cd),
                     tint = CharcoalDark,
                     modifier = Modifier.size(20.dp)
                 )
@@ -913,6 +929,7 @@ private fun FullScreenLocationPickerDialog(
 ) {
     val hasCoordinates = initialLat != null && initialLon != null && initialLat != 0.0 && initialLon != 0.0
     var lastCenteredCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    val selectedLocationTitle = stringResource(R.string.request_map_selected_location)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -932,17 +949,17 @@ private fun FullScreenLocationPickerDialog(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = onDismiss) {
-                                Icon(Icons.Default.Close, contentDescription = "Закрити", tint = CharcoalDark)
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = CharcoalDark)
                             }
                             Text(
-                                text = "Оберіть точку на мапі",
+                                text = stringResource(R.string.request_map_picker_title),
                                 fontFamily = KharkivTone,
                                 fontSize = 17.sp,
                                 color = CharcoalDark
                             )
                         }
                         IconButton(onClick = onRequestGps) {
-                            Icon(Icons.Default.MyLocation, contentDescription = "Моє місцезнаходження", tint = OliveGreen)
+                            Icon(Icons.Default.MyLocation, contentDescription = stringResource(R.string.map_my_location_cd), tint = OliveGreen)
                         }
                     }
                 }
@@ -985,7 +1002,7 @@ private fun FullScreenLocationPickerDialog(
                             val marker = Marker(mapView).apply {
                                 position = geoPoint
                                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                title = "Обрана локація"
+                                title = selectedLocationTitle
                             }
                             mapView.overlays.add(marker)
                             if (lastCenteredCoords != currentPair) {
@@ -1015,10 +1032,10 @@ private fun FullScreenLocationPickerDialog(
                             Icon(Icons.Default.LocationOn, contentDescription = null, tint = RadarOrange)
                             Spacer(modifier = Modifier.width(8.dp))
                             if (isLocating) {
-                                Text("Визначаємо адресу...", fontFamily = Montserrat, fontSize = 14.sp, color = DeepSage)
+                                Text(stringResource(R.string.request_map_detecting_address), fontFamily = Montserrat, fontSize = 14.sp, color = DeepSage)
                             } else {
                                 Text(
-                                    text = resolvedAddress.ifBlank { "Торкніться будь-якого місця на мапі" },
+                                    text = resolvedAddress.ifBlank { stringResource(R.string.request_map_tap_anywhere) },
                                     fontFamily = Montserrat,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
@@ -1036,7 +1053,7 @@ private fun FullScreenLocationPickerDialog(
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, tint = Color.White)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Підтвердити локацію", fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.request_map_confirm_location), fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                     }
                 }

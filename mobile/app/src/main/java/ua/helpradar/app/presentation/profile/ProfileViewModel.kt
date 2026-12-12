@@ -9,12 +9,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.ProfileResponse
 import ua.helpradar.app.data.network.dto.UpdateProfileRequest
 import ua.helpradar.app.data.repository.AnnouncementRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.presentation.feed.AnnouncementItem
+import ua.helpradar.app.util.UiText
 
 data class ProfileUiState(
     val isLoading: Boolean = false,
@@ -29,8 +31,8 @@ data class ProfileUiState(
     val editPhone: String = "",
     val editCity: String = "",
     val editAboutMe: String = "",
-    val errorMessage: String? = null,
-    val successMessage: String? = null
+    val errorMessage: UiText? = null,
+    val successMessage: UiText? = null
 )
 
 class ProfileViewModel(
@@ -65,7 +67,7 @@ class ProfileViewModel(
                     }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+                    _uiState.update { it.copy(isLoading = false, errorMessage = res.uiText) }
                 }
             }
         }
@@ -100,7 +102,7 @@ class ProfileViewModel(
                         it.copy(
                             isUploadingAvatar = false,
                             profile = currentProfile?.copy(avatarUrl = res.data),
-                            successMessage = "Аватар успішно оновлено!"
+                            successMessage = UiText.StringResource(R.string.profile_avatar_updated)
                         )
                     }
                 }
@@ -108,7 +110,7 @@ class ProfileViewModel(
                     _uiState.update {
                         it.copy(
                             isUploadingAvatar = false,
-                            errorMessage = res.message
+                            errorMessage = res.uiText
                         )
                     }
                 }
@@ -160,12 +162,12 @@ class ProfileViewModel(
                             isSaving = false,
                             isEditing = false,
                             profile = res.data,
-                            successMessage = "Профіль успішно оновлено!"
+                            successMessage = UiText.StringResource(R.string.profile_updated)
                         )
                     }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isSaving = false, errorMessage = res.message) }
+                    _uiState.update { it.copy(isSaving = false, errorMessage = res.uiText) }
                 }
             }
         }

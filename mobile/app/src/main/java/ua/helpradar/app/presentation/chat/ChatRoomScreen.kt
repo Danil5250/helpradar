@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +49,7 @@ import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Message
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
@@ -54,6 +57,7 @@ import ua.helpradar.app.data.network.dto.ChatContextResponse
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.MapNavigationUtils
+import ua.helpradar.app.util.UiText
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -69,16 +73,17 @@ fun ChatRoomScreen(
     onOpenAnnouncement: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     val repository = remember { ChatRepository() }
     val listState = rememberLazyListState()
 
     var channelContext by remember { mutableStateOf<ChatContextResponse?>(null) }
-    var partnerName by remember { mutableStateOf("Чат") }
+    var resolvedPartnerName by remember { mutableStateOf<String?>(null) }
     var partnerAvatarUrl by remember { mutableStateOf<String?>(null) }
     var messages by remember { mutableStateOf<List<Message>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<UiText?>(null) }
     var messageInput by remember { mutableStateOf("") }
     var isSending by remember { mutableStateOf(false) }
     var isUploadingAttachment by remember { mutableStateOf(false) }
@@ -130,13 +135,13 @@ fun ChatRoomScreen(
                     } catch (_: Exception) {
                     }
                 }
-                partnerName = resolvedName ?: "Співрозмовник"
+                resolvedPartnerName = resolvedName
                 partnerAvatarUrl = resolvedAvatar
                 messages = ch.messages
                 isLoading = false
             }
             is Resource.Error -> {
-                errorMessage = chRes.message
+                errorMessage = chRes.uiText
                 isLoading = false
             }
             else -> {}
@@ -188,7 +193,7 @@ fun ChatRoomScreen(
                         }
                     }
                     is Resource.Error -> {
-                        Toast.makeText(context, res.message, Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_LONG).show()
                     }
                     else -> {}
                 }
@@ -209,7 +214,7 @@ fun ChatRoomScreen(
             ) {
                 SubcomposeAsyncImage(
                     model = imgUrl,
-                    contentDescription = "Фото з чату",
+                    contentDescription = stringResource(R.string.chat_photo_cd),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -224,13 +229,16 @@ fun ChatRoomScreen(
                         .size(40.dp)
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = "Закрити", tint = Color.White)
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = Color.White)
                 }
             }
         }
     }
 
     val isBlocked = channelContext?.blockedByMe == true || channelContext?.blockedByPartner == true
+    val partnerName = resolvedPartnerName ?: stringResource(
+        if (isLoading) R.string.chat_title else R.string.chat_partner_fallback
+    )
 
     Scaffold(
         containerColor = ChatRoomBg,
@@ -247,7 +255,7 @@ fun ChatRoomScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                                 tint = CharcoalDark
                             )
                         }
@@ -256,7 +264,7 @@ fun ChatRoomScreen(
                         if (!partnerAvatarUrl.isNullOrBlank()) {
                             SubcomposeAsyncImage(
                                 model = partnerAvatarUrl,
-                                contentDescription = "Аватар $partnerName",
+                                contentDescription = stringResource(R.string.common_avatar_named, partnerName),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(40.dp)
@@ -339,7 +347,7 @@ fun ChatRoomScreen(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Outlined.Videocam,
-                                        contentDescription = "Відеодзвінок",
+                                        contentDescription = stringResource(R.string.chat_video_call_cd),
                                         tint = Color.White,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -365,12 +373,15 @@ fun ChatRoomScreen(
                                                     )
                                                     Toast.makeText(
                                                         context,
-                                                        if (!blockedByMe) "Користувача заблоковано" else "Користувача розблоковано",
+                                                        resources.getString(
+                                                            if (!blockedByMe) R.string.chat_user_blocked_toast
+                                                            else R.string.chat_user_unblocked_toast
+                                                        ),
                                                         Toast.LENGTH_SHORT
                                                     ).show()
                                                 }
                                                 is Resource.Error -> {
-                                                    Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
                                                 }
                                                 else -> {}
                                             }
@@ -380,7 +391,9 @@ fun ChatRoomScreen(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Outlined.GppBad,
-                                        contentDescription = if (blockedByMe) "Розблокувати" else "Заблокувати",
+                                        contentDescription = stringResource(
+                                            if (blockedByMe) R.string.chat_unblock_cd else R.string.chat_block_cd
+                                        ),
                                         tint = blockTint,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -402,7 +415,11 @@ fun ChatRoomScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = if (ctx.type == "gathering") "Збір: ${ctx.title}" else "Оголошення: ${ctx.title}",
+                                    text = stringResource(
+                                        if (ctx.type == "gathering") R.string.chat_subject_gathering
+                                        else R.string.chat_subject_announcement,
+                                        ctx.title
+                                    ),
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -443,7 +460,7 @@ fun ChatRoomScreen(
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text(
-                                                text = "Точна адреса",
+                                                text = stringResource(R.string.chat_exact_address),
                                                 fontFamily = Montserrat,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
@@ -474,10 +491,10 @@ fun ChatRoomScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (channelContext?.blockedByMe == true)
-                                "Ви заблокували цього користувача. Натисніть іконку блокування зверху, щоб розблокувати."
-                            else
-                                "Ви не можете надсилати повідомлення цьому користувачу.",
+                            text = stringResource(
+                                if (channelContext?.blockedByMe == true) R.string.chat_blocked_by_me_hint
+                                else R.string.chat_blocked_by_partner_hint
+                            ),
                             fontFamily = Montserrat,
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.error
@@ -505,7 +522,7 @@ fun ChatRoomScreen(
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.AttachFile,
-                                    contentDescription = "Прикріпити файл або фото",
+                                    contentDescription = stringResource(R.string.chat_attach_cd),
                                     tint = OliveGreen
                                 )
                             }
@@ -517,7 +534,7 @@ fun ChatRoomScreen(
                             textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                             placeholder = {
                                 Text(
-                                    text = "Напишіть повідомлення...",
+                                    text = stringResource(R.string.chat_input_placeholder),
                                     fontFamily = Montserrat,
                                     fontSize = 13.sp,
                                     color = PlaceholderSage
@@ -554,7 +571,7 @@ fun ChatRoomScreen(
                                                 }
                                             }
                                             is Resource.Error -> {
-                                                Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
                                             }
                                             else -> {}
                                         }
@@ -572,7 +589,7 @@ fun ChatRoomScreen(
                                 } else {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Send,
-                                        contentDescription = "Надіслати",
+                                        contentDescription = stringResource(R.string.chat_send_cd),
                                         tint = Color.White,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -604,7 +621,7 @@ fun ChatRoomScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = errorMessage ?: "Помилка завантаження чату",
+                            text = errorMessage?.asString() ?: stringResource(R.string.chat_load_error),
                             fontFamily = Montserrat,
                             fontSize = 14.sp,
                             color = CharcoalDark
@@ -613,7 +630,7 @@ fun ChatRoomScreen(
                 }
                 messages.isEmpty() -> {
                     Text(
-                        text = "Повідомлень поки немає. Напишіть першим, щоб узгодити деталі допомоги!",
+                        text = stringResource(R.string.chat_empty_messages),
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
                         color = DeepSage,
@@ -639,7 +656,11 @@ fun ChatRoomScreen(
                                     try {
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                     } catch (_: Exception) {
-                                        Toast.makeText(context, "Не вдалося відкрити файл", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            context,
+                                            resources.getString(R.string.chat_open_file_error),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 }
                             )
@@ -728,7 +749,7 @@ private fun MessageAttachmentItem(
     if (isImage) {
         SubcomposeAsyncImage(
             model = targetUrl,
-            contentDescription = attachment.name ?: "Зображення",
+            contentDescription = attachment.name ?: stringResource(R.string.chat_image_fallback),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
@@ -756,7 +777,7 @@ private fun MessageAttachmentItem(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = attachment.title ?: attachment.name ?: "Документ",
+                    text = attachment.title ?: attachment.name ?: stringResource(R.string.chat_document_fallback),
                     fontFamily = Montserrat,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -767,7 +788,7 @@ private fun MessageAttachmentItem(
                 )
                 Icon(
                     imageVector = Icons.Default.Download,
-                    contentDescription = "Завантажити",
+                    contentDescription = stringResource(R.string.chat_download_cd),
                     tint = if (isMine) Color.White else DeepSage,
                     modifier = Modifier.size(18.dp)
                 )

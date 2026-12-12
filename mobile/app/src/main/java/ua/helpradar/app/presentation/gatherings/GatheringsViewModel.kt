@@ -2,6 +2,7 @@ package ua.helpradar.app.presentation.gatherings
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ua.helpradar.app.R
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringPhoto
 import ua.helpradar.app.data.model.GatheringStatus
@@ -18,10 +20,11 @@ import ua.helpradar.app.data.network.dto.UpdateGatheringRequest
 import ua.helpradar.app.data.repository.GatheringRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.util.CategoryLocalization
+import ua.helpradar.app.util.UiText
 
-enum class GatheringSortOption(val apiValue: String, val label: String) {
-    NEWEST("newest", "Спочатку нові"),
-    URGENT("urgent", "Спочатку термінові")
+enum class GatheringSortOption(val apiValue: String, @StringRes val labelResId: Int) {
+    NEWEST("newest", R.string.sort_newest),
+    URGENT("urgent", R.string.sort_urgent)
 }
 
 class GatheringsViewModel(
@@ -101,7 +104,7 @@ class GatheringsViewModel(
                         _uiState.update { it.copy(isLoading = false) }
                     }
                     is Resource.Error -> _uiState.update {
-                        it.copy(isLoading = false, errorMessage = result.message)
+                        it.copy(isLoading = false, errorMessage = result.uiText)
                     }
                 }
                 return@launch
@@ -140,7 +143,7 @@ class GatheringsViewModel(
                     it.copy(
                         isLoading = false,
                         isLoadingMore = false,
-                        errorMessage = if (reset) result.message else it.errorMessage
+                        errorMessage = if (reset) result.uiText else it.errorMessage
                     )
                 }
             }
@@ -264,8 +267,7 @@ class GatheringsViewModel(
                     item.title.lowercase().contains(query) ||
                     item.description.lowercase().contains(query) ||
                     item.authorName.lowercase().contains(query) ||
-                    item.category.lowercase().contains(query) ||
-                    CategoryLocalization.localize(item.category).lowercase().contains(query)
+                    CategoryLocalization.matchesQuery(item.category, query)
 
             val matchesCategory = category == null ||
                     item.category.equals(category, ignoreCase = true)
@@ -291,7 +293,7 @@ class GatheringsViewModel(
         viewModelScope.launch {
             when (val res = repository.closeGathering(id)) {
                 is Resource.Success -> loadGatherings()
-                is Resource.Error -> _uiState.update { it.copy(generalError = res.message) }
+                is Resource.Error -> _uiState.update { it.copy(generalError = res.uiText) }
             }
         }
     }
@@ -322,10 +324,11 @@ class GatheringsViewModel(
 
     fun onCreateCategorySelect(category: CategoryDto) {
         _uiState.update {
+            val isCategoryRequiredError = it.generalError == UiText.StringResource(R.string.gathering_error_category_required)
             it.copy(
                 createCategory = category.name,
                 createCategoryId = category.id,
-                generalError = if (it.generalError == "Оберіть категорію") null else it.generalError
+                generalError = if (isCategoryRequiredError) null else it.generalError
             )
         }
     }
@@ -339,7 +342,7 @@ class GatheringsViewModel(
             state.copy(
                 createSelectedPhotos = state.createSelectedPhotos + candidates.take(remainingSlots),
                 createPhotoError = if (candidates.size > remainingSlots) {
-                    "Можна додати не більше 5 фотографій"
+                    UiText.StringResource(R.string.gathering_error_max_photos)
                 } else {
                     null
                 }
@@ -447,28 +450,28 @@ class GatheringsViewModel(
         var isValid = true
 
         if (title.isEmpty()) {
-            _uiState.update { it.copy(createTitleError = "Введіть назву збору") }
+            _uiState.update { it.copy(createTitleError = UiText.StringResource(R.string.gathering_error_title_empty)) }
             isValid = false
         } else if (title.length < 5 || title.length > 100) {
-            _uiState.update { it.copy(createTitleError = "Назва має містити 5–100 символів") }
+            _uiState.update { it.copy(createTitleError = UiText.StringResource(R.string.gathering_error_title_length)) }
             isValid = false
         }
 
         val targetAmount = targetAmountStr.toIntOrNull()
         if (targetAmount == null || targetAmount <= 0 || targetAmount > 100_000_000) {
-            _uiState.update { it.copy(createTargetAmountError = "Вкажіть коректну суму") }
+            _uiState.update { it.copy(createTargetAmountError = UiText.StringResource(R.string.gathering_error_goal_invalid)) }
             isValid = false
         }
 
         if (jarUrl.isEmpty()) {
-            _uiState.update { it.copy(createJarUrlError = "Вкажіть посилання на банку") }
+            _uiState.update { it.copy(createJarUrlError = UiText.StringResource(R.string.gathering_error_jar_empty)) }
             isValid = false
         } else if (!jarUrl.contains("monobank.ua", ignoreCase = true)) {
-            _uiState.update { it.copy(createJarUrlError = "Вкажіть посилання send.monobank.ua/jar/...") }
+            _uiState.update { it.copy(createJarUrlError = UiText.StringResource(R.string.gathering_error_jar_invalid)) }
             isValid = false
         }
         if (categoryId == null) {
-            _uiState.update { it.copy(generalError = "Оберіть категорію") }
+            _uiState.update { it.copy(generalError = UiText.StringResource(R.string.gathering_error_category_required)) }
             isValid = false
         }
 
@@ -476,23 +479,23 @@ class GatheringsViewModel(
         if (collectedAmountStr.isNotBlank() &&
             (collectedAmount < 0 || collectedAmount > 100_000_000 || collectedAmountStr.toIntOrNull() == null)
         ) {
-            _uiState.update { it.copy(generalError = "Зібрана сума має бути невід'ємним числом") }
+            _uiState.update { it.copy(generalError = UiText.StringResource(R.string.gathering_error_collected_invalid)) }
             isValid = false
         }
         if (targetAmount != null && collectedAmount > targetAmount) {
-            _uiState.update { it.copy(generalError = "Зібрана сума не може перевищувати цільову") }
+            _uiState.update { it.copy(generalError = UiText.StringResource(R.string.gathering_error_collected_exceeds_goal)) }
             isValid = false
         }
         if (description.length < 10 || description.length > 2000) {
-            _uiState.update { it.copy(generalError = "Опис має містити щонайменше 10 символів") }
+            _uiState.update { it.copy(generalError = UiText.StringResource(R.string.gathering_error_description_length)) }
             isValid = false
         }
         if (whoNeedsHelp.length < 2 || whoNeedsHelp.length > 225) {
-            _uiState.update { it.copy(generalError = "Вкажіть, кому потрібна допомога (2–225 символів)") }
+            _uiState.update { it.copy(generalError = UiText.StringResource(R.string.gathering_error_who_length)) }
             isValid = false
         }
         if (whereSpent.length < 2 || whereSpent.length > 225) {
-            _uiState.update { it.copy(generalError = "Вкажіть, на що підуть кошти (2–225 символів)") }
+            _uiState.update { it.copy(generalError = UiText.StringResource(R.string.gathering_error_where_length)) }
             isValid = false
         }
 
@@ -551,7 +554,10 @@ class GatheringsViewModel(
                                     it.copy(
                                         isCreating = false,
                                         editingGatheringId = res.data.id,
-                                        generalError = "Збір збережено, але не вдалося видалити фото: ${removeResult.message}"
+                                        generalError = UiText.StringResource(
+                                            R.string.gathering_error_saved_photo_delete_failed,
+                                            removeResult.uiText
+                                        )
                                     )
                                 }
                                 loadGatherings()
@@ -566,7 +572,7 @@ class GatheringsViewModel(
                                 isCreating = false,
                                 editingGatheringId = res.data.id,
                                 createExistingPhotos = uploadedPhotos,
-                                generalError = "Збір збережено, але фотографії не завантажені. Спробуйте зберегти зміни ще раз."
+                                generalError = UiText.StringResource(R.string.gathering_error_saved_photos_not_uploaded)
                             )
                         }
                         loadGatherings()
@@ -593,7 +599,10 @@ class GatheringsViewModel(
                                             editingGatheringId = res.data.id,
                                             createExistingPhotos = uploadedPhotos,
                                             createSelectedPhotos = remainingPhotos,
-                                            generalError = "Збір збережено, але не вдалося завантажити фото: ${photoResult.message}"
+                                            generalError = UiText.StringResource(
+                                                R.string.gathering_error_saved_photo_upload_failed,
+                                                photoResult.uiText
+                                            )
                                         )
                                     }
                                     loadGatherings()
@@ -619,7 +628,7 @@ class GatheringsViewModel(
                     _uiState.update {
                         it.copy(
                             isCreating = false,
-                            generalError = res.message
+                            generalError = res.uiText
                         )
                     }
                 }

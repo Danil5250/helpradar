@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -69,13 +70,13 @@ fun RegisterScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Назад",
+                        contentDescription = stringResource(R.string.common_back),
                         tint = CharcoalDark,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Назад",
+                        text = stringResource(R.string.common_back),
                         fontFamily = Montserrat,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
@@ -88,92 +89,92 @@ fun RegisterScreen(
 
             AuthHeader(
                 logoResId = R.drawable.logo_radar,
-                title = "Приєднуйтесь до HelpRadar",
-                subtitle = "Створіть обліковий запис для надання або отримання допомоги",
+                title = stringResource(R.string.auth_register_title),
+                subtitle = stringResource(R.string.auth_register_subtitle),
                 subtitleHorizontalPadding = 16.dp
             )
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            AuthLabel("Ім'я *")
+            AuthLabel(stringResource(R.string.auth_first_name_required))
             AuthInputField(
                 value = state.firstName,
                 onValueChange = viewModel::onFirstNameChange,
-                placeholder = "Ваше ім'я",
-                errorMessage = state.firstNameError
+                placeholder = stringResource(R.string.auth_first_name_placeholder),
+                errorMessage = state.firstNameError?.asString()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            AuthLabel("Прізвище *")
+            AuthLabel(stringResource(R.string.auth_last_name_required))
             AuthInputField(
                 value = state.lastName,
                 onValueChange = viewModel::onLastNameChange,
-                placeholder = "Ваше прізвище",
-                errorMessage = state.lastNameError
+                placeholder = stringResource(R.string.auth_last_name_placeholder),
+                errorMessage = state.lastNameError?.asString()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            AuthLabel("Електронна пошта *")
+            AuthLabel(stringResource(R.string.auth_email_required_label))
             AuthInputField(
                 value = state.email,
                 onValueChange = viewModel::onEmailChange,
-                placeholder = "you@example.com",
+                placeholder = stringResource(R.string.auth_email_placeholder),
                 keyboardType = KeyboardType.Email,
-                errorMessage = state.emailError
+                errorMessage = state.emailError?.asString()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            AuthLabel("Пароль *")
+            AuthLabel(stringResource(R.string.auth_password_required_label))
             AuthInputField(
                 value = state.password,
                 onValueChange = viewModel::onPasswordChange,
-                placeholder = "Від 8 символів (літера та цифра)",
+                placeholder = stringResource(R.string.auth_password_rules_placeholder),
                 isPassword = true,
                 isPasswordVisible = isPasswordVisible,
                 onTogglePassword = { isPasswordVisible = !isPasswordVisible },
-                errorMessage = state.passwordError
+                errorMessage = state.passwordError?.asString()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            AuthLabel("Підтвердження пароля *")
+            AuthLabel(stringResource(R.string.auth_confirm_password_required))
             AuthInputField(
                 value = state.confirmPassword,
                 onValueChange = viewModel::onConfirmPasswordChange,
-                placeholder = "Повторіть пароль",
+                placeholder = stringResource(R.string.auth_confirm_password_placeholder),
                 isPassword = true,
                 isPasswordVisible = isConfirmPasswordVisible,
                 onTogglePassword = { isConfirmPasswordVisible = !isConfirmPasswordVisible },
-                errorMessage = state.confirmPasswordError
+                errorMessage = state.confirmPasswordError?.asString()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            AuthLabel("Область *")
+            AuthLabel(stringResource(R.string.auth_region_required))
             LocationDropdownField(
                 value = state.region,
-                placeholder = "Оберіть область",
+                placeholder = stringResource(R.string.auth_region_placeholder),
                 expanded = isRegionDropdownExpanded,
                 enabled = true,
                 options = regionsWithCities.keys.toList(),
-                errorMessage = state.regionError,
+                errorMessage = state.regionError?.asString(),
                 onExpandedChange = { isRegionDropdownExpanded = it },
                 onSelect = viewModel::onRegionSelect
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            AuthLabel("Місто або населений пункт *")
+            AuthLabel(stringResource(R.string.auth_city_required))
             LocationDropdownField(
                 value = state.city,
-                placeholder = if (state.region.isEmpty()) "Спочатку оберіть область" else "Оберіть місто",
+                placeholder = if (state.region.isEmpty()) stringResource(R.string.auth_city_select_region_first) else stringResource(R.string.auth_city_placeholder),
                 expanded = isCityDropdownExpanded && state.availableCities.isNotEmpty(),
                 enabled = state.availableCities.isNotEmpty(),
                 options = state.availableCities,
-                errorMessage = state.cityError,
+                errorMessage = state.cityError?.asString(),
                 onExpandedChange = {
                     if (state.availableCities.isNotEmpty()) isCityDropdownExpanded = it
                 },
@@ -182,17 +183,17 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            AuthLabel("Номер телефону (необов'язково)")
+            AuthLabel(stringResource(R.string.auth_phone_optional_label))
             AuthInputField(
                 value = state.phoneNumber,
                 onValueChange = viewModel::onPhoneNumberChange,
-                placeholder = "+380XXXXXXXXX",
+                placeholder = stringResource(R.string.auth_phone_placeholder),
                 keyboardType = KeyboardType.Phone
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            AuthLabel("Я хочу... *")
+            AuthLabel(stringResource(R.string.auth_role_prompt))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -203,8 +204,8 @@ fun RegisterScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    title = "Волонтер",
-                    subtitle = "Допомагати іншим",
+                    title = stringResource(R.string.role_volunteer),
+                    subtitle = stringResource(R.string.auth_role_volunteer_subtitle),
                     isSelected = state.selectedRole == UserRole.VOLUNTEER,
                     icon = {
                         Icon(
@@ -220,8 +221,8 @@ fun RegisterScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    title = "Потребую допомоги",
-                    subtitle = "Отримати підтримку",
+                    title = stringResource(R.string.role_person_in_need),
+                    subtitle = stringResource(R.string.auth_role_person_in_need_subtitle),
                     isSelected = state.selectedRole == UserRole.PERSON_IN_NEED,
                     icon = {
                         Icon(
@@ -237,7 +238,7 @@ fun RegisterScreen(
 
             state.roleError?.let {
                 Text(
-                    text = it,
+                    text = it.asString(),
                     fontFamily = Montserrat,
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
@@ -249,19 +250,19 @@ fun RegisterScreen(
 
             AuthConsentCheckbox(
                 checked = state.agreedToTerms,
-                label = "Я приймаю Умови використання та Політику конфіденційності",
+                label = stringResource(R.string.auth_accept_terms),
                 onCheckedChange = viewModel::onTermsChange
             )
 
             AuthConsentCheckbox(
                 checked = state.isAgeConfirmed,
-                label = "Підтверджую, що мені 18 років або більше",
+                label = stringResource(R.string.auth_confirm_age),
                 onCheckedChange = viewModel::onAgeChange
             )
 
             state.termsError?.let {
                 Text(
-                    text = it,
+                    text = it.asString(),
                     fontFamily = Montserrat,
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp
@@ -270,7 +271,7 @@ fun RegisterScreen(
 
             state.generalError?.let {
                 Text(
-                    text = it,
+                    text = it.asString(),
                     fontFamily = Montserrat,
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 13.sp,
@@ -281,7 +282,7 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             AuthPrimaryButton(
-                text = "Створити акаунт",
+                text = stringResource(R.string.auth_create_account_button),
                 isLoading = state.isLoading,
                 onClick = viewModel::submitRegistration
             )
@@ -289,8 +290,8 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             AuthSwitchPrompt(
-                promptText = "Вже маєте акаунт? ",
-                actionText = "Увійти",
+                promptText = stringResource(R.string.auth_have_account_prompt),
+                actionText = stringResource(R.string.auth_login_button),
                 bottomPadding = 48.dp,
                 onActionClick = onNavigateToLogin
             )

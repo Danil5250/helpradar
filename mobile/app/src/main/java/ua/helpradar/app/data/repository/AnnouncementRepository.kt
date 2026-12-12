@@ -8,6 +8,8 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
+import ua.helpradar.app.R
+import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.api.AnnouncementApiService
@@ -15,6 +17,7 @@ import ua.helpradar.app.data.network.dto.*
 import ua.helpradar.app.presentation.feed.AnnouncementItem
 import ua.helpradar.app.presentation.feed.AnnouncementType
 import ua.helpradar.app.presentation.feed.formatIsoDate
+import ua.helpradar.app.util.UiText
 import java.io.ByteArrayOutputStream
 
 data class PagedAnnouncementsResult(
@@ -29,7 +32,7 @@ class AnnouncementRepository(
 ) {
 
     private fun AnnouncementApiItem.toDomain(
-        defaultAuthorName: String = "Користувач",
+        defaultAuthorName: String = "",
         defaultRating: Double? = null,
         formatPostedTime: Boolean = false
     ): AnnouncementItem = AnnouncementItem(
@@ -44,9 +47,9 @@ class AnnouncementRepository(
         },
         distanceKm = distanceKm ?: 0.0,
         postedTimeAgo = if (formatPostedTime) {
-            formatIsoDate(datePosted) ?: "нещодавно"
+            formatIsoDate(datePosted).orEmpty()
         } else {
-            datePosted ?: "нещодавно"
+            datePosted.orEmpty()
         },
         authorId = author?.id,
         authorName = author?.name ?: defaultAuthorName,
@@ -58,22 +61,13 @@ class AnnouncementRepository(
         isUrgent = isUrgent,
         createdDateFormatted = formatIsoDate(createdAt ?: datePosted),
         expiryDateFormatted = formatIsoDate(expiresAt),
-        status = status ?: "Активно",
+        status = status ?: "Active",
         latitude = approxLocation?.latitude,
         longitude = approxLocation?.longitude
     )
 
-    private fun extractServerError(response: Response<*>, fallback: String): String {
-        val serverMessage = try {
-            val errorJson = response.errorBody()?.string()
-            if (!errorJson.isNullOrBlank()) {
-                org.json.JSONObject(errorJson).optString("message").ifEmpty { null }
-            } else null
-        } catch (_: Exception) {
-            null
-        }
-        return serverMessage ?: fallback
-    }
+    private fun extractServerError(response: Response<*>, fallback: UiText): UiText =
+        ProfileRepository.parseErrorUiText(response.errorBody()?.string(), fallback)
 
     suspend fun getCategories(): Resource<List<CategoryDto>> {
         return try {
@@ -81,10 +75,10 @@ class AnnouncementRepository(
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!.items)
             } else {
-                Resource.Error("Не вдалося завантажити категорії", response.code())
+                Resource.Error.fromRes(R.string.error_load_categories, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка мережі при завантаженні категорій")
+            ProfileRepository.exceptionError(e, R.string.error_load_categories_network)
         }
     }
 
@@ -116,10 +110,10 @@ class AnnouncementRepository(
                     )
                 )
             } else {
-                Resource.Error("Помилка завантаження оголошень: ${response.code()}", response.code())
+                Resource.Error.fromRes(R.string.error_load_announcements_code, response.code(), response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося отримати оголошення з сервера")
+            ProfileRepository.exceptionError(e, R.string.error_load_announcements_server)
         }
     }
 
@@ -128,14 +122,18 @@ class AnnouncementRepository(
             val response = api.getMyAnnouncements()
             if (response.isSuccessful && response.body() != null) {
                 val items = response.body()!!.items.map {
-                    it.toDomain(defaultAuthorName = "Я", defaultRating = 5.0, formatPostedTime = true)
+                    it.toDomain(
+                        defaultAuthorName = SessionManager.currentUserName,
+                        defaultRating = 5.0,
+                        formatPostedTime = true
+                    )
                 }
                 Resource.Success(items)
             } else {
-                Resource.Error("Не вдалося завантажити власні оголошення", response.code())
+                Resource.Error.fromRes(R.string.error_load_my_announcements, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка мережі")
+            ProfileRepository.exceptionError(e, R.string.error_network)
         }
     }
 
@@ -145,13 +143,16 @@ class AnnouncementRepository(
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!)
             } else {
-                Resource.Error(
-                    extractServerError(response, "Помилка створення оголошення: ${response.code()}"),
+                Resource.Error.fromUiText(
+                    extractServerError(
+                        response,
+                        UiText.StringResource(R.string.error_create_announcement_code, response.code())
+                    ),
                     response.code()
                 )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка зв'язку із сервером")
+            ProfileRepository.exceptionError(e, R.string.error_server_connection)
         }
     }
 
@@ -162,10 +163,10 @@ class AnnouncementRepository(
             if (response.isSuccessful && body != null) {
                 Resource.Success(body.announcement)
             } else {
-                Resource.Error("Не вдалося завантажити оголошення", response.code())
+                Resource.Error.fromRes(R.string.error_load_announcement, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка зв'язку з сервером")
+            ProfileRepository.exceptionError(e, R.string.error_server_connection)
         }
     }
 
@@ -178,13 +179,16 @@ class AnnouncementRepository(
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!)
             } else {
-                Resource.Error(
-                    extractServerError(response, "Помилка редагування оголошення: ${response.code()}"),
+                Resource.Error.fromUiText(
+                    extractServerError(
+                        response,
+                        UiText.StringResource(R.string.error_update_announcement_code, response.code())
+                    ),
                     response.code()
                 )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка зв'язку із сервером")
+            ProfileRepository.exceptionError(e, R.string.error_server_connection)
         }
     }
 
@@ -194,13 +198,16 @@ class AnnouncementRepository(
             if (response.isSuccessful) {
                 Resource.Success(Unit)
             } else {
-                Resource.Error(
-                    extractServerError(response, "Не вдалося закрити оголошення (${response.code()})"),
+                Resource.Error.fromUiText(
+                    extractServerError(
+                        response,
+                        UiText.StringResource(R.string.error_close_announcement_code, response.code())
+                    ),
                     response.code()
                 )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка зв'язку із сервером при закритті оголошення")
+            ProfileRepository.exceptionError(e, R.string.error_close_announcement_network)
         }
     }
 
@@ -208,7 +215,7 @@ class AnnouncementRepository(
         return try {
             val contentResolver = context.contentResolver
             val inputStream = contentResolver.openInputStream(imageUri)
-                ?: return Resource.Error("Неможливо прочитати файл")
+                ?: return Resource.Error.fromRes(R.string.error_read_file)
 
             val originalBitmap = BitmapFactory.decodeStream(inputStream)
             val outputStream = ByteArrayOutputStream()
@@ -226,10 +233,10 @@ class AnnouncementRepository(
             if (response.isSuccessful) {
                 Resource.Success(Unit)
             } else {
-                Resource.Error("Не вдалося завантажити фото: ${response.code()}", response.code())
+                Resource.Error.fromRes(R.string.error_upload_photo_code, response.code(), response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка при завантаженні фото")
+            ProfileRepository.exceptionError(e, R.string.error_upload_photo)
         }
     }
 
@@ -239,13 +246,16 @@ class AnnouncementRepository(
             if (response.isSuccessful) {
                 Resource.Success(Unit)
             } else {
-                Resource.Error(
-                    extractServerError(response, "Не вдалося подовжити термін дії (${response.code()})"),
+                Resource.Error.fromUiText(
+                    extractServerError(
+                        response,
+                        UiText.StringResource(R.string.error_extend_announcement_code, response.code())
+                    ),
                     response.code()
                 )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка мережі при подовженні оголошення")
+            ProfileRepository.exceptionError(e, R.string.error_extend_announcement_network)
         }
     }
 
@@ -255,10 +265,10 @@ class AnnouncementRepository(
             if (response.isSuccessful) {
                 Resource.Success(Unit)
             } else {
-                Resource.Error("Не вдалося видалити фото: ${response.code()}", response.code())
+                Resource.Error.fromRes(R.string.error_delete_photo_code, response.code(), response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка мережі при видаленні фото")
+            ProfileRepository.exceptionError(e, R.string.error_delete_photo_network)
         }
     }
 }

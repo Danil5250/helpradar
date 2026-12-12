@@ -21,16 +21,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import ua.helpradar.app.R
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
+import ua.helpradar.app.util.StatusLocalization
+import ua.helpradar.app.util.UiText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +66,11 @@ fun GatheringDetailsScreen(
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {
-            viewModel.onPaymentLaunchError(e.localizedMessage ?: "Не вдалося відкрити сторінку оплати")
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() }
+            viewModel.onPaymentLaunchError(
+                if (detail != null) UiText.DynamicString(detail)
+                else UiText.StringResource(R.string.gathering_payment_launch_error)
+            )
         } finally {
             viewModel.consumePendingPaymentUrl()
         }
@@ -83,13 +91,13 @@ fun GatheringDetailsScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                                 tint = CharcoalDark
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Деталі збору",
+                            text = stringResource(R.string.gathering_details_title),
                             fontFamily = KharkivTone,
                             fontSize = 18.sp,
                             color = CharcoalDark
@@ -103,7 +111,7 @@ fun GatheringDetailsScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = OliveGreen)
-                state.errorMessage != null -> Text(state.errorMessage ?: "", modifier = Modifier.align(Alignment.Center).padding(24.dp))
+                state.errorMessage != null -> Text(state.errorMessage?.asString().orEmpty(), modifier = Modifier.align(Alignment.Center).padding(24.dp))
                 state.gathering != null -> {
                     val gathering = state.gathering!!
                     val isCompleted = gathering.status == GatheringStatus.COMPLETED
@@ -128,12 +136,13 @@ fun GatheringDetailsScreen(
                                 shape = CircleShape,
                                 color = if (isCompleted) CharcoalDark else OliveGreen
                             ) {
+                                val badgeStatus = if (gathering.status == GatheringStatus.URGENT) {
+                                    GatheringStatus.ACTIVE
+                                } else {
+                                    gathering.status
+                                }
                                 Text(
-                                    text = when (gathering.status) {
-                                        GatheringStatus.COMPLETED -> "Завершено"
-                                        GatheringStatus.NEARLY_DONE -> "Майже готово"
-                                        else -> "Активний"
-                                    },
+                                    text = StatusLocalization.gatheringStatus(badgeStatus),
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
@@ -162,7 +171,7 @@ fun GatheringDetailsScreen(
                                     color = RadarOrange
                                 ) {
                                     Text(
-                                        text = "Терміново",
+                                        text = stringResource(R.string.common_urgent),
                                         fontFamily = Montserrat,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
@@ -194,11 +203,11 @@ fun GatheringDetailsScreen(
                             ) {
                                 Text(gathering.description, fontFamily = Montserrat, fontSize = 15.sp, color = CharcoalDark)
                                 if (gathering.whoNeedsHelp.isNotBlank()) {
-                                    Text("Кому потрібна допомога", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.gathering_field_who), fontFamily = Montserrat, fontWeight = FontWeight.Bold)
                                     Text(gathering.whoNeedsHelp, fontFamily = Montserrat)
                                 }
                                 if (gathering.whereSpent.isNotBlank()) {
-                                    Text("На що підуть кошти", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.gathering_field_where), fontFamily = Montserrat, fontWeight = FontWeight.Bold)
                                     Text(gathering.whereSpent, fontFamily = Montserrat)
                                 }
                             }
@@ -221,7 +230,7 @@ fun GatheringDetailsScreen(
                         }
 
                         if (gathering.photos.isNotEmpty()) {
-                            Text("Фото", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.common_photo), fontFamily = Montserrat, fontWeight = FontWeight.Bold)
                             gathering.photos.forEach { photo ->
                                 AsyncImage(
                                     model = photo.url,
@@ -246,17 +255,9 @@ fun GatheringDetailsScreen(
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     state.paymentStatus?.let { status ->
-                                        val (message, canRetry) = when (status) {
-                                            "checking" -> "Перевіряємо платіж…" to false
-                                            "created", "processing", "hold" ->
-                                                "Очікуємо підтвердження платежу." to true
-                                            "success" -> "Дякуємо! Ваш внесок зараховано до збору." to false
-                                            "failure", "expired" ->
-                                                "Оплату не завершено. Ви можете зробити новий внесок." to false
-                                            "reversed" ->
-                                                "Платіж повернено, тому він більше не враховується у зборі." to false
-                                            else -> "Не вдалося перевірити платіж. Перевірте його статус ще раз перед наступним внеском." to true
-                                        }
+                                        val message = stringResource(StatusLocalization.paymentStatusMessageResId(status))
+                                        val canRetry = status in setOf("created", "processing", "hold") ||
+                                            status !in setOf("checking", "success", "failure", "expired", "reversed")
                                         Text(
                                             text = message,
                                             fontFamily = Montserrat,
@@ -275,7 +276,7 @@ fun GatheringDetailsScreen(
                                                 border = BorderStroke(1.dp, BorderSand),
                                                 modifier = Modifier.fillMaxWidth().height(48.dp)
                                             ) {
-                                                Text("Перевірити статус платежу")
+                                                Text(stringResource(R.string.gathering_payment_check_status))
                                             }
                                         }
                                     }
@@ -284,7 +285,7 @@ fun GatheringDetailsScreen(
                                         gathering.status != GatheringStatus.COMPLETED
                                     ) {
                                         Text(
-                                            "Сума внеску карткою (грн)",
+                                            stringResource(R.string.gathering_donation_amount_label),
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.SemiBold,
                                             color = CharcoalDark
@@ -303,7 +304,7 @@ fun GatheringDetailsScreen(
                                             )
                                         )
                                         state.donationAmountError?.let {
-                                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                            Text(it.asString(), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                                         }
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -329,7 +330,7 @@ fun GatheringDetailsScreen(
                                             }
                                         }
                                         state.paymentError?.let {
-                                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                            Text(it.asString(), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                                         }
                                         Button(
                                             onClick = { viewModel.submitCardDonation(gatheringId) },
@@ -348,8 +349,10 @@ fun GatheringDetailsScreen(
                                                 Spacer(Modifier.width(8.dp))
                                             }
                                             Text(
-                                                if (state.isStartingPayment) "Відкриваємо monobank…"
-                                                else "Підтримати карткою (monobank)"
+                                                stringResource(
+                                                    if (state.isStartingPayment) R.string.gathering_opening_checkout
+                                                    else R.string.gathering_donate_card
+                                                )
                                             )
                                         }
                                     }
@@ -371,7 +374,7 @@ fun GatheringDetailsScreen(
                             ) {
                                 Icon(Icons.Default.Favorite, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Підтримати через банку")
+                                Text(stringResource(R.string.gathering_donate_jar))
                             }
                         }
 
@@ -383,7 +386,7 @@ fun GatheringDetailsScreen(
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 },
                                 modifier = Modifier.align(Alignment.Start)
-                            ) { Text("Посилання на банку", color = DeepSage) }
+                            ) { Text(stringResource(R.string.gathering_jar_link), color = DeepSage) }
                         }
 
                         if (gathering.isMine && gathering.status != GatheringStatus.COMPLETED) {
@@ -394,7 +397,7 @@ fun GatheringDetailsScreen(
                                 border = BorderStroke(1.dp, OliveGreen),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
-                            ) { Text("Закрити збір") }
+                            ) { Text(stringResource(R.string.gatherings_close)) }
                         }
 
                         if (gathering.isMine) {
@@ -404,7 +407,7 @@ fun GatheringDetailsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
-                            ) { Text("Редагувати збір") }
+                            ) { Text(stringResource(R.string.gathering_edit_button)) }
                             OutlinedButton(
                                 onClick = { showDeleteDialog = true },
                                 enabled = !state.isSaving,
@@ -412,11 +415,11 @@ fun GatheringDetailsScreen(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
-                            ) { Text("Видалити збір") }
+                            ) { Text(stringResource(R.string.gathering_delete_button)) }
                         }
 
                         if (gathering.status == GatheringStatus.COMPLETED && gathering.isMine) {
-                            Text("Звіт", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.gathering_report_title), fontFamily = Montserrat, fontWeight = FontWeight.Bold)
                             OutlinedTextField(
                                 value = state.reportText,
                                 onValueChange = viewModel::onReportTextChange,
@@ -430,7 +433,7 @@ fun GatheringDetailsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
-                            ) { Text("Зберегти звіт") }
+                            ) { Text(stringResource(R.string.gathering_save_report)) }
                             OutlinedButton(
                                 onClick = {
                                     photoLauncher.launch("image/*")
@@ -439,11 +442,11 @@ fun GatheringDetailsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, BorderSand),
                                 modifier = Modifier.fillMaxWidth().height(48.dp)
-                            ) { Text("Додати фото до звіту") }
+                            ) { Text(stringResource(R.string.gathering_add_report_photo)) }
                         }
 
                         if (!gathering.report.isNullOrBlank() && !gathering.isMine) {
-                            Text("Звіт", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.gathering_report_title), fontFamily = Montserrat, fontWeight = FontWeight.Bold)
                             Text(gathering.report ?: "", fontFamily = Montserrat)
                         }
 
@@ -460,8 +463,8 @@ fun GatheringDetailsScreen(
                         if (showDeleteDialog) {
                             AlertDialog(
                                 onDismissRequest = { showDeleteDialog = false },
-                                title = { Text("Видалити збір?", fontFamily = Montserrat, fontWeight = FontWeight.Bold) },
-                                text = { Text("Цю дію неможливо скасувати", fontFamily = Montserrat) },
+                                title = { Text(stringResource(R.string.gathering_delete_dialog_title), fontFamily = Montserrat, fontWeight = FontWeight.Bold) },
+                                text = { Text(stringResource(R.string.gathering_delete_dialog_text), fontFamily = Montserrat) },
                                 confirmButton = {
                                     TextButton(
                                         onClick = {
@@ -469,11 +472,11 @@ fun GatheringDetailsScreen(
                                             viewModel.delete(gatheringId, onDeleted)
                                         },
                                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                                    ) { Text("Видалити", fontFamily = Montserrat, fontWeight = FontWeight.Bold) }
+                                    ) { Text(stringResource(R.string.common_delete), fontFamily = Montserrat, fontWeight = FontWeight.Bold) }
                                 },
                                 dismissButton = {
                                     TextButton(onClick = { showDeleteDialog = false }) {
-                                        Text("Скасувати", fontFamily = Montserrat)
+                                        Text(stringResource(R.string.common_cancel), fontFamily = Montserrat)
                                     }
                                 },
                                 shape = RoundedCornerShape(16.dp)

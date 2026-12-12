@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,7 +64,7 @@ fun SplashScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_mascot_boxes),
-                contentDescription = "HelpRadar Маскот",
+                contentDescription = stringResource(R.string.app_mascot_cd),
                 modifier = Modifier
                     .fillMaxWidth(0.75f)
                     .heightIn(max = 260.dp)
@@ -72,7 +73,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "HelpRadar",
+                text = stringResource(R.string.app_name),
                 fontFamily = KharkivTone,
                 fontSize = 32.sp,
                 color = CharcoalDark,
@@ -82,7 +83,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Разом до взаємодопомоги",
+                text = stringResource(R.string.splash_tagline),
                 fontFamily = Montserrat,
                 fontSize = 14.sp,
                 color = RadarOrange,

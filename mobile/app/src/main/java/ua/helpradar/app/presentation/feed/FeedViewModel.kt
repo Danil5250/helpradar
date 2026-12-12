@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,17 +19,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.CategoryDto
 import ua.helpradar.app.data.repository.AnnouncementRepository
 import ua.helpradar.app.data.repository.ProfileRepository
-import java.util.Locale
+import ua.helpradar.app.util.LocaleManager
+import ua.helpradar.app.util.UiText
 
-enum class AnnouncementSortOption(val apiValue: String, val label: String) {
-    NEWEST("newest", "Спочатку нові"),
-    URGENT("urgent", "Спочатку термінові"),
-    NEAREST("nearest", "Спочатку найближчі")
+enum class AnnouncementSortOption(val apiValue: String, @StringRes val labelResId: Int) {
+    NEWEST("newest", R.string.sort_newest),
+    URGENT("urgent", R.string.sort_urgent),
+    NEAREST("nearest", R.string.sort_nearest)
 }
 
 val FEED_SEARCH_RADII_KM = listOf<Int?>(null, 1, 3, 5, 10, 25, 50)
@@ -43,14 +46,14 @@ data class FeedUiState(
     val selectedRadiusKm: Int? = null,
     val userLat: Double? = null,
     val userLng: Double? = null,
-    val locationStatusNote: String? = null,
+    val locationStatusNote: UiText? = null,
     val onlyMyAnnouncements: Boolean = false,
     val announcements: List<AnnouncementItem> = emptyList(),
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
     val currentPage: Int = 1,
     val hasMore: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val userAvatarUrl: String? = SessionManager.currentUserAvatarUrl,
     val userName: String = SessionManager.currentUserName
 ) {
@@ -121,7 +124,7 @@ class FeedViewModel(
                     is Resource.Error -> {
                         rawBackendAnnouncements = emptyList()
                         _uiState.update {
-                            it.copy(announcements = emptyList(), isLoading = false, errorMessage = result.message)
+                            it.copy(announcements = emptyList(), isLoading = false, errorMessage = result.uiText)
                         }
                     }
                 }
@@ -178,7 +181,7 @@ class FeedViewModel(
                                 isLoading = false,
                                 isLoadingMore = false,
                                 hasMore = false,
-                                errorMessage = result.message
+                                errorMessage = result.uiText
                             )
                         }
                     } else {
@@ -243,7 +246,7 @@ class FeedViewModel(
         viewModelScope.launch {
             var lat = _uiState.value.userLat
             var lng = _uiState.value.userLng
-            var note: String? = null
+            var note: UiText? = null
 
             if (sortOption == AnnouncementSortOption.NEAREST && (lat == null || lng == null)) {
                 val resolved = resolveCoordinates(context)
@@ -251,7 +254,7 @@ class FeedViewModel(
                     lat = resolved.first
                     lng = resolved.second
                 } else {
-                    note = "Для сортування за відстанню увімкніть GPS або вкажіть місто в профілі."
+                    note = UiText.StringResource(R.string.feed_note_nearest_location)
                 }
             }
 
@@ -276,7 +279,7 @@ class FeedViewModel(
         viewModelScope.launch {
             var lat = _uiState.value.userLat
             var lng = _uiState.value.userLng
-            var note: String? = null
+            var note: UiText? = null
             var nextSort = _uiState.value.selectedSort
 
             if (radiusKm != null && !onlyMy) {
@@ -286,7 +289,7 @@ class FeedViewModel(
                         lat = resolved.first
                         lng = resolved.second
                     } else {
-                        note = "Не вдалося визначити координати для фільтра радіуса — увімкніть GPS або вкажіть місто в профілі."
+                        note = UiText.StringResource(R.string.feed_note_radius_location)
                     }
                 }
                 if (lat != null && lng != null) {
@@ -419,7 +422,7 @@ class FeedViewModel(
         if (!city.isNullOrEmpty()) {
             return withContext(Dispatchers.IO) {
                 try {
-                    val geocoder = Geocoder(context, Locale.Builder().setLanguage("uk").setRegion("UA").build())
+                    val geocoder = Geocoder(context, LocaleManager.currentLocale())
                     @Suppress("DEPRECATION")
                     val results = geocoder.getFromLocationName(city, 1)
                     if (!results.isNullOrEmpty()) {
@@ -442,7 +445,7 @@ class FeedViewModel(
                     loadFeed(reset = true)
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                    _uiState.update { it.copy(isLoading = false, errorMessage = result.uiText) }
                 }
             }
         }

@@ -13,9 +13,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import ua.helpradar.app.MainDispatcherRule
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.RegisterRequest
 import ua.helpradar.app.data.repository.AuthRepository
+import ua.helpradar.app.util.UiText
 
 class AuthViewModelsTest {
     @get:Rule
@@ -63,7 +65,7 @@ class AuthViewModelsTest {
         viewModel.submitLogin()
         advanceUntilIdle()
 
-        assertEquals("Невірний пароль", viewModel.uiState.value.generalError)
+        assertEquals(UiText.DynamicString("Невірний пароль"), viewModel.uiState.value.generalError)
         assertFalse(viewModel.uiState.value.isLoading)
         assertFalse(viewModel.uiState.value.isSuccess)
     }
@@ -147,13 +149,18 @@ class AuthViewModelsTest {
         assertNotNull(viewModel.uiState.value.emailError)
         coVerify(exactly = 0) { repository.forgotPassword(any()) }
 
-        coEvery { repository.forgotPassword("user@example.com") } returns Resource.Success("Перевірте пошту")
+        coEvery { repository.forgotPassword("user@example.com") } returns Resource.Success(
+            UiText.StringResource(R.string.auth_forgot_sent_message)
+        )
         viewModel.onEmailChange(" user@example.com ")
         viewModel.submitForgotPassword()
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.isSubmitted)
-        assertEquals("Перевірте пошту", viewModel.uiState.value.successMessage)
+        assertEquals(
+            UiText.StringResource(R.string.auth_forgot_sent_message),
+            viewModel.uiState.value.successMessage
+        )
         assertNull(viewModel.uiState.value.generalError)
     }
 
@@ -167,7 +174,7 @@ class AuthViewModelsTest {
         viewModel.submitForgotPassword()
         advanceUntilIdle()
 
-        assertEquals("Спробуйте пізніше", viewModel.uiState.value.generalError)
+        assertEquals(UiText.DynamicString("Спробуйте пізніше"), viewModel.uiState.value.generalError)
         assertFalse(viewModel.uiState.value.isLoading)
     }
 }

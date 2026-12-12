@@ -24,18 +24,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.dto.PublicProfileResponse
 import ua.helpradar.app.data.network.dto.UserCommentDto
 import ua.helpradar.app.presentation.feed.AnnouncementItem
 import ua.helpradar.app.presentation.feed.formatIsoDate
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
+import ua.helpradar.app.util.StatusLocalization
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -67,12 +71,12 @@ fun PublicProfileScreen(
                         IconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                                 tint = CharcoalDark
                             )
                         }
                         Text(
-                            text = "Профіль користувача",
+                            text = stringResource(R.string.public_profile_title),
                             fontFamily = KharkivTone,
                             fontSize = 20.sp,
                             color = CharcoalDark
@@ -104,7 +108,7 @@ fun PublicProfileScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = state.errorMessage ?: "Не вдалося завантажити профіль",
+                        text = state.errorMessage?.asString() ?: stringResource(R.string.public_profile_load_error),
                         fontFamily = Montserrat,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -113,7 +117,7 @@ fun PublicProfileScreen(
                         onClick = { viewModel.load(userId, forceReload = true) },
                         colors = ButtonDefaults.buttonColors(containerColor = OliveGreen)
                     ) {
-                        Text("Спробувати ще", color = Color.White, fontFamily = Montserrat)
+                        Text(stringResource(R.string.common_retry), color = Color.White, fontFamily = Montserrat)
                     }
                 }
             }
@@ -141,7 +145,10 @@ fun PublicProfileScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Відгуки (${profile.reviewsCount ?: state.comments.size})",
+                                    text = stringResource(
+                                        R.string.public_profile_reviews_header,
+                                        profile.reviewsCount ?: state.comments.size
+                                    ),
                                     fontFamily = KharkivTone,
                                     fontSize = 18.sp,
                                     color = CharcoalDark
@@ -170,7 +177,7 @@ fun PublicProfileScreen(
                                         .border(1.dp, BorderSand, RoundedCornerShape(14.dp))
                                 ) {
                                     Text(
-                                        text = "Поки що немає відгуків про цього волонтера.",
+                                        text = stringResource(R.string.public_profile_no_reviews),
                                         fontFamily = Montserrat,
                                         fontSize = 14.sp,
                                         color = DeepSage,
@@ -184,10 +191,9 @@ fun PublicProfileScreen(
                             }
                         }
                     } else {
-                        // Для людини у потребі показуємо створені нею запити про допомогу
                         item(key = "requests_title") {
                             Text(
-                                text = "Створені запити (${state.userRequests.size})",
+                                text = stringResource(R.string.public_profile_requests_header, state.userRequests.size),
                                 fontFamily = KharkivTone,
                                 fontSize = 18.sp,
                                 color = CharcoalDark
@@ -215,7 +221,7 @@ fun PublicProfileScreen(
                                         .border(1.dp, BorderSand, RoundedCornerShape(14.dp))
                                 ) {
                                     Text(
-                                        text = "У цього користувача зараз немає активних запитів про допомогу.",
+                                        text = stringResource(R.string.public_profile_no_requests),
                                         fontFamily = Montserrat,
                                         fontSize = 14.sp,
                                         color = DeepSage,
@@ -245,7 +251,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
         ?: listOfNotNull(profile.firstName, profile.lastName)
             .filter { it.isNotBlank() }
             .joinToString(" ")
-            .ifBlank { "Користувач #${profile.id}" }
+            .ifBlank { stringResource(R.string.common_user_numbered, profile.id) }
     val fallbackLetter = fullName.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
     val fullAvatarUrl = remember(profile.avatarUrl) {
         val raw = profile.avatarUrl?.trim()
@@ -293,7 +299,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                     if (fullAvatarUrl != null) {
                         AsyncImage(
                             model = fullAvatarUrl,
-                            contentDescription = "Аватар",
+                            contentDescription = stringResource(R.string.common_avatar),
                             contentScale = ContentScale.Crop,
                             onSuccess = { avatarLoaded = true },
                             onError = { avatarLoaded = false },
@@ -316,7 +322,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                         color = if (isVolunteer) OliveGreen else DeepSage.copy(alpha = 0.2f)
                     ) {
                         Text(
-                            text = if (isVolunteer) "Волонтер" else "Потребую допомоги",
+                            text = stringResource(if (isVolunteer) R.string.role_volunteer else R.string.role_person_in_need),
                             fontFamily = Montserrat,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -325,8 +331,8 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                         )
                     }
 
-                    // Рейтинг показуємо лише для волонтерів
                     if (isVolunteer) {
+                        val reviewsCount = profile.reviewsCount ?: 0
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Star,
@@ -344,7 +350,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "(${profile.reviewsCount ?: 0} відгуків)",
+                                text = pluralStringResource(R.plurals.reviews_count_paren, reviewsCount, reviewsCount),
                                 fontFamily = Montserrat,
                                 fontSize = 12.sp,
                                 color = DeepSage
@@ -377,6 +383,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
             }
 
             if (isVolunteer && !profile.workingDays.isNullOrEmpty()) {
+                val localizedDays = profile.workingDays.map { StatusLocalization.workingDay(it) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.CalendarToday,
@@ -386,7 +393,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Дні допомоги: ${profile.workingDays.joinToString(", ")}",
+                        text = stringResource(R.string.public_profile_working_days, localizedDays.joinToString(", ")),
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
                         color = CharcoalDark
@@ -404,7 +411,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Години: ${profile.workingHours}",
+                        text = stringResource(R.string.public_profile_working_hours, profile.workingHours),
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
                         color = CharcoalDark
@@ -415,7 +422,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
             if (isVolunteer && !profile.supportTypes.isNullOrEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Напрями допомоги:",
+                        text = stringResource(R.string.public_profile_support_types),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
@@ -431,7 +438,7 @@ private fun PublicProfileHeaderCard(profile: PublicProfileResponse) {
                                 color = SelectedRoleBg
                             ) {
                                 Text(
-                                    text = type,
+                                    text = StatusLocalization.supportType(type),
                                     fontFamily = Montserrat,
                                     fontSize = 12.sp,
                                     color = CharcoalDark,
@@ -499,7 +506,7 @@ private fun PublicUserRequestCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Терміново",
+                                text = stringResource(R.string.common_urgent),
                                 fontFamily = Montserrat,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -533,7 +540,7 @@ private fun PublicUserRequestCard(
 
             if (!item.createdDateFormatted.isNullOrBlank()) {
                 Text(
-                    text = "Створено: ${item.createdDateFormatted}",
+                    text = stringResource(R.string.common_created_date, item.createdDateFormatted),
                     fontFamily = Montserrat,
                     fontSize = 11.sp,
                     color = DeepSage
@@ -549,7 +556,7 @@ private fun ReviewItemCard(comment: UserCommentDto) {
         ?: listOfNotNull(comment.author?.firstName, comment.author?.lastName)
             .filter { it.isNotBlank() }
             .joinToString(" ")
-            .ifBlank { "Користувач" }
+            .ifBlank { stringResource(R.string.common_user) }
     val formattedDate = remember(comment.dateCreated) {
         formatIsoDate(comment.dateCreated) ?: ""
     }

@@ -4,9 +4,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.annotation.StringRes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import ua.helpradar.app.R
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringPhoto
 import ua.helpradar.app.data.model.GatheringStatus
@@ -21,9 +26,7 @@ import ua.helpradar.app.data.network.dto.GatheringApiItem
 import ua.helpradar.app.data.network.dto.GatheringReportRequest
 import ua.helpradar.app.data.network.dto.PaymentStatusResponse
 import ua.helpradar.app.data.network.dto.UpdateGatheringRequest
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import ua.helpradar.app.util.UiText
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 
@@ -44,10 +47,10 @@ class GatheringRepository(
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!.items)
             } else {
-                Resource.Error("Не вдалося завантажити категорії", response.code())
+                Resource.Error.fromRes(R.string.error_load_categories, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося завантажити категорії")
+            ProfileRepository.exceptionError(e, R.string.error_load_categories)
         }
     }
 
@@ -59,13 +62,10 @@ class GatheringRepository(
                 if (response.isSuccessful && body != null) {
                     Resource.Success(body)
                 } else {
-                    Resource.Error(
-                        serverError(response.errorBody()?.string(), "Не вдалося створити платіж"),
-                        response.code()
-                    )
+                    serverError(response.errorBody()?.string(), R.string.error_create_payment, response.code())
                 }
             } catch (e: Exception) {
-                Resource.Error(e.localizedMessage ?: "Не вдалося створити платіж")
+                ProfileRepository.exceptionError(e, R.string.error_create_payment)
             }
         }
 
@@ -77,13 +77,10 @@ class GatheringRepository(
                 if (response.isSuccessful && body != null) {
                     Resource.Success(body)
                 } else {
-                    Resource.Error(
-                        serverError(response.errorBody()?.string(), "Не вдалося перевірити платіж"),
-                        response.code()
-                    )
+                    serverError(response.errorBody()?.string(), R.string.error_check_payment, response.code())
                 }
             } catch (e: Exception) {
-                Resource.Error(e.localizedMessage ?: "Не вдалося перевірити платіж")
+                ProfileRepository.exceptionError(e, R.string.error_check_payment)
             }
         }
 
@@ -102,10 +99,10 @@ class GatheringRepository(
                         )
                     )
                 } else {
-                    Resource.Error("Не вдалося завантажити збори", response.code())
+                    Resource.Error.fromRes(R.string.error_load_gatherings, response.code())
                 }
             } catch (e: Exception) {
-                Resource.Error(e.localizedMessage ?: "Не вдалося завантажити збори")
+                ProfileRepository.exceptionError(e, R.string.error_load_gatherings)
             }
         }
 
@@ -116,10 +113,10 @@ class GatheringRepository(
             if (response.isSuccessful && body != null) {
                 Resource.Success(body.items.map { fromDto(it).copy(isMine = true) })
             } else {
-                Resource.Error("Не вдалося завантажити мої збори", response.code())
+                Resource.Error.fromRes(R.string.error_load_my_gatherings, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося завантажити мої збори")
+            ProfileRepository.exceptionError(e, R.string.error_load_my_gatherings)
         }
     }
 
@@ -130,10 +127,10 @@ class GatheringRepository(
             if (response.isSuccessful && body != null) {
                 Resource.Success(fromDto(body.gathering))
             } else {
-                Resource.Error("Не вдалося завантажити збір", response.code())
+                Resource.Error.fromRes(R.string.error_load_gathering, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося завантажити збір")
+            ProfileRepository.exceptionError(e, R.string.error_load_gathering)
         }
     }
 
@@ -165,10 +162,10 @@ class GatheringRepository(
             if (response.isSuccessful && body != null) {
                 Resource.Success(fromDto(body.gathering))
             } else {
-                Resource.Error(serverError(response.errorBody()?.string(), "Не вдалося створити збір"), response.code())
+                serverError(response.errorBody()?.string(), R.string.error_create_gathering, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося створити збір")
+            ProfileRepository.exceptionError(e, R.string.error_create_gathering)
         }
     }
 
@@ -180,10 +177,10 @@ class GatheringRepository(
                 if (response.isSuccessful && body != null) {
                     Resource.Success(fromDto(body.gathering))
                 } else {
-                    Resource.Error(serverError(response.errorBody()?.string(), "Не вдалося оновити збір"), response.code())
+                    serverError(response.errorBody()?.string(), R.string.error_update_gathering, response.code())
                 }
             } catch (e: Exception) {
-                Resource.Error(e.localizedMessage ?: "Не вдалося оновити збір")
+                ProfileRepository.exceptionError(e, R.string.error_update_gathering)
             }
         }
 
@@ -194,10 +191,10 @@ class GatheringRepository(
             if (response.isSuccessful && body != null) {
                 Resource.Success(fromDto(body.gathering))
             } else {
-                Resource.Error(serverError(response.errorBody()?.string(), "Не вдалося закрити збір"), response.code())
+                serverError(response.errorBody()?.string(), R.string.error_close_gathering, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося закрити збір")
+            ProfileRepository.exceptionError(e, R.string.error_close_gathering)
         }
     }
 
@@ -208,10 +205,10 @@ class GatheringRepository(
             if (response.isSuccessful && body != null) {
                 Resource.Success(fromDto(body.gathering))
             } else {
-                Resource.Error(serverError(response.errorBody()?.string(), "Не вдалося зберегти звіт"), response.code())
+                serverError(response.errorBody()?.string(), R.string.error_save_report, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося зберегти звіт")
+            ProfileRepository.exceptionError(e, R.string.error_save_report)
         }
     }
 
@@ -219,9 +216,9 @@ class GatheringRepository(
         try {
             val response = api.delete(id)
             if (response.isSuccessful) Resource.Success(Unit)
-            else Resource.Error("Не вдалося видалити збір", response.code())
+            else Resource.Error.fromRes(R.string.error_delete_gathering, response.code())
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося видалити збір")
+            ProfileRepository.exceptionError(e, R.string.error_delete_gathering)
         }
     }
 
@@ -229,9 +226,9 @@ class GatheringRepository(
         withContext(ioDispatcher) {
             try {
                 val input = context.contentResolver.openInputStream(uri)
-                    ?: return@withContext Resource.Error("Неможливо прочитати фото")
+                    ?: return@withContext Resource.Error.fromRes(R.string.error_read_photo)
                 val bitmap = input.use { BitmapFactory.decodeStream(it) }
-                    ?: return@withContext Resource.Error("Непідтримуваний формат фото")
+                    ?: return@withContext Resource.Error.fromRes(R.string.error_unsupported_photo)
                 val bytes = ByteArrayOutputStream().use { output ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, 80, output)
                     output.toByteArray()
@@ -244,9 +241,9 @@ class GatheringRepository(
                 val response = if (report) api.addReportPhoto(id, part) else api.addPhoto(id, part)
                 val body = response.body()
                 if (response.isSuccessful && body != null) getGathering(id)
-                else Resource.Error("Не вдалося завантажити фото", response.code())
+                else Resource.Error.fromRes(R.string.error_upload_photo, response.code())
             } catch (e: Exception) {
-                Resource.Error(e.localizedMessage ?: "Не вдалося завантажити фото")
+                ProfileRepository.exceptionError(e, R.string.error_upload_photo)
             }
         }
 
@@ -254,9 +251,9 @@ class GatheringRepository(
         try {
             val response = api.removePhoto(id, photoId)
             if (response.isSuccessful) Resource.Success(Unit)
-            else Resource.Error("Не вдалося видалити фото", response.code())
+            else Resource.Error.fromRes(R.string.error_delete_photo, response.code())
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Не вдалося видалити фото")
+            ProfileRepository.exceptionError(e, R.string.error_delete_photo)
         }
     }
 
@@ -267,7 +264,7 @@ class GatheringRepository(
             dto.goal > 0 && (dto.collected + dto.cardCollected).toDouble() / dto.goal >= 0.9 -> GatheringStatus.NEARLY_DONE
             else -> GatheringStatus.ACTIVE
         }
-        val authorName = dto.author.name.ifBlank { "Користувач" }
+        val authorName = dto.author.name
         return GatheringItem(
             id = dto.id,
             title = dto.title,
@@ -300,7 +297,7 @@ class GatheringRepository(
         return when {
             parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
             parts.size == 1 -> parts[0].take(2).uppercase(Locale.getDefault())
-            else -> "Я"
+            else -> "U"
         }
     }
 
@@ -313,13 +310,9 @@ class GatheringRepository(
     private fun normalizeImageUrl(url: String): String =
         if (url.startsWith("http")) url else "http://10.0.2.2:3000$url"
 
-    private fun serverError(body: String?, fallback: String): String {
-        if (body.isNullOrBlank()) return fallback
-        return try {
-            val json = org.json.JSONObject(body)
-            json.optString("message").ifBlank { fallback }
-        } catch (_: Exception) {
-            fallback
-        }
-    }
+    private fun serverError(body: String?, @StringRes fallbackResId: Int, code: Int): Resource.Error =
+        Resource.Error.fromUiText(
+            ProfileRepository.parseErrorUiText(body, UiText.StringResource(fallbackResId)),
+            code
+        )
 }

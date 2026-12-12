@@ -31,11 +31,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.api.ChatApiService
 import ua.helpradar.app.data.network.dto.*
+import ua.helpradar.app.util.UiText
 import java.io.File
 import java.io.FileOutputStream
 
@@ -152,10 +154,10 @@ class ChatRepository(
                 val resp = api.getChatSession()
                 val session = resp.body()
                 if (!resp.isSuccessful || session == null) {
-                    return Resource.Error(
-                        ProfileRepository.parseErrorMessage(
+                    return Resource.Error.fromUiText(
+                        ProfileRepository.parseErrorUiText(
                             resp.errorBody()?.string(),
-                            "Не вдалося ініціалізувати сесію чату"
+                            UiText.StringResource(R.string.error_chat_init)
                         ),
                         resp.code()
                     )
@@ -188,7 +190,7 @@ class ChatRepository(
 
                     val streamUser = User(
                         id = session.userId,
-                        name = SessionManager.currentUserName.ifBlank { "Користувач" }
+                        name = SessionManager.currentUserName.ifBlank { context.getString(R.string.common_user) }
                     )
                     val connectResult = client.connectUser(streamUser, session.token).execute()
                     if (connectResult.isSuccess) {
@@ -199,14 +201,13 @@ class ChatRepository(
                         refreshUnreadCountFromServer(client)
                         Resource.Success(client)
                     } else {
-                        Resource.Error(
-                            connectResult.errorOrNull()?.message
-                                ?: "Помилка підключення до чату"
-                        )
+                        val msg = connectResult.errorOrNull()?.message
+                        if (!msg.isNullOrBlank()) Resource.Error(msg)
+                        else Resource.Error.fromRes(R.string.error_chat_connect)
                     }
                 }
             } catch (e: Exception) {
-                Resource.Error("Помилка з'єднання з сервером чату: ${e.localizedMessage ?: ""}")
+                Resource.Error.fromRes(R.string.error_chat_connect_detail, args = arrayOf(e.localizedMessage ?: ""))
             }
         }
 
@@ -227,16 +228,16 @@ class ChatRepository(
             if (resp.isSuccessful && body != null) {
                 Resource.Success(stripChannelPrefix(body.channelId))
             } else {
-                Resource.Error(
-                    ProfileRepository.parseErrorMessage(
+                Resource.Error.fromUiText(
+                    ProfileRepository.parseErrorUiText(
                         resp.errorBody()?.string(),
-                        "Не вдалося відкрити чат"
+                        UiText.StringResource(R.string.error_chat_open)
                     ),
                     resp.code()
                 )
             }
         } catch (_: Exception) {
-            Resource.Error("Помилка з'єднання з сервером")
+            Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
 
@@ -246,7 +247,7 @@ class ChatRepository(
         unreadOnly: Boolean = false
     ): Resource<List<Channel>> {
         val clientRes = ensureConnected(context)
-        if (clientRes is Resource.Error) return Resource.Error(clientRes.message)
+        if (clientRes is Resource.Error) return clientRes
         val client = (clientRes as Resource.Success).data
 
         return try {
@@ -256,10 +257,10 @@ class ChatRepository(
             )
             val ids = listResp.body()?.ids.orEmpty().map { stripChannelPrefix(it) }
             if (!listResp.isSuccessful) {
-                return Resource.Error(
-                    ProfileRepository.parseErrorMessage(
+                return Resource.Error.fromUiText(
+                    ProfileRepository.parseErrorUiText(
                         listResp.errorBody()?.string(),
-                        "Не вдалося завантажити список чатів"
+                        UiText.StringResource(R.string.error_chat_load_list)
                     ),
                     listResp.code()
                 )
@@ -325,16 +326,12 @@ class ChatRepository(
                 Resource.Success(visible)
             }
         } catch (_: Exception) {
-            Resource.Error("Помилка завантаження діалогів")
+            Resource.Error.fromRes(R.string.error_chat_load_dialogues)
         }
     }
 
-    /**
-     * Видаляє (приховує) діалог лише для поточного користувача.
-     * У співрозмовника діалог та історія повідомлень залишаються.
-     */
     suspend fun hideChannelForMe(channelId: String): Resource<Unit> {
-        if (!ChatClient.isInitialized) return Resource.Error("Чат не підключено")
+        if (!ChatClient.isInitialized) return Resource.Error.fromRes(R.string.error_chat_not_connected)
         val cleanChannelId = stripChannelPrefix(channelId)
         return withContext(Dispatchers.IO) {
             try {
@@ -348,10 +345,12 @@ class ChatRepository(
                     refreshUnreadCountFromServer()
                     Resource.Success(Unit)
                 } else {
-                    Resource.Error(res.errorOrNull()?.message ?: "Не вдалося видалити чат")
+                    val msg = res.errorOrNull()?.message
+                    if (!msg.isNullOrBlank()) Resource.Error(msg)
+                    else Resource.Error.fromRes(R.string.error_chat_delete)
                 }
             } catch (e: Exception) {
-                Resource.Error("Помилка видалення чату: ${e.localizedMessage ?: ""}")
+                Resource.Error.fromRes(R.string.error_chat_delete_detail, args = arrayOf(e.localizedMessage ?: ""))
             }
         }
     }
@@ -363,16 +362,16 @@ class ChatRepository(
             if (resp.isSuccessful && body != null) {
                 Resource.Success(body)
             } else {
-                Resource.Error(
-                    ProfileRepository.parseErrorMessage(
+                Resource.Error.fromUiText(
+                    ProfileRepository.parseErrorUiText(
                         resp.errorBody()?.string(),
-                        "Не вдалося завантажити інформацію про діалог"
+                        UiText.StringResource(R.string.error_chat_load_context)
                     ),
                     resp.code()
                 )
             }
         } catch (_: Exception) {
-            Resource.Error("Помилка з'єднання з сервером")
+            Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
 
@@ -388,16 +387,16 @@ class ChatRepository(
             if (resp.isSuccessful && body != null) {
                 Resource.Success(body)
             } else {
-                Resource.Error(
-                    ProfileRepository.parseErrorMessage(
+                Resource.Error.fromUiText(
+                    ProfileRepository.parseErrorUiText(
                         resp.errorBody()?.string(),
-                        "Не вдалося змінити статус блокування"
+                        UiText.StringResource(R.string.error_chat_block)
                     ),
                     resp.code()
                 )
             }
         } catch (_: Exception) {
-            Resource.Error("Помилка з'єднання з сервером")
+            Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
 
@@ -407,7 +406,7 @@ class ChatRepository(
         messageLimit: Int = 50
     ): Resource<Channel> {
         val clientRes = ensureConnected(context)
-        if (clientRes is Resource.Error) return Resource.Error(clientRes.message)
+        if (clientRes is Resource.Error) return clientRes
         val client = (clientRes as Resource.Success).data
 
         val cleanChannelId = stripChannelPrefix(channelId)
@@ -426,12 +425,12 @@ class ChatRepository(
                     refreshUnreadCountFromServer(client)
                     Resource.Success(res.getOrThrow())
                 } else {
-                    Resource.Error(
-                        res.errorOrNull()?.message ?: "Не вдалося завантажити повідомлення"
-                    )
+                    val msg = res.errorOrNull()?.message
+                    if (!msg.isNullOrBlank()) Resource.Error(msg)
+                    else Resource.Error.fromRes(R.string.error_chat_load_messages)
                 }
             } catch (e: Exception) {
-                Resource.Error("Помилка відкриття чату: ${e.localizedMessage ?: ""}")
+                Resource.Error.fromRes(R.string.error_chat_open_detail, args = arrayOf(e.localizedMessage ?: ""))
             }
         }
     }
@@ -441,8 +440,8 @@ class ChatRepository(
         text: String
     ): Resource<Message> {
         val trimmed = text.trim()
-        if (trimmed.isEmpty()) return Resource.Error("Повідомлення не може бути порожнім")
-        if (!ChatClient.isInitialized) return Resource.Error("Чат не підключено")
+        if (trimmed.isEmpty()) return Resource.Error.fromRes(R.string.error_chat_empty_message)
+        if (!ChatClient.isInitialized) return Resource.Error.fromRes(R.string.error_chat_not_connected)
 
         val cleanChannelId = stripChannelPrefix(channelId)
 
@@ -454,10 +453,12 @@ class ChatRepository(
                 if (res.isSuccess) {
                     Resource.Success(res.getOrThrow())
                 } else {
-                    Resource.Error(res.errorOrNull()?.message ?: "Не вдалося надіслати повідомлення")
+                    val err = res.errorOrNull()?.message
+                    if (!err.isNullOrBlank()) Resource.Error(err)
+                    else Resource.Error.fromRes(R.string.error_chat_send)
                 }
             } catch (_: Exception) {
-                Resource.Error("Помилка надсилання повідомлення")
+                Resource.Error.fromRes(R.string.error_chat_send_exception)
             }
         }
     }
@@ -468,7 +469,7 @@ class ChatRepository(
         uri: Uri,
         caption: String = ""
     ): Resource<Message> {
-        if (!ChatClient.isInitialized) return Resource.Error("Чат не підключено")
+        if (!ChatClient.isInitialized) return Resource.Error.fromRes(R.string.error_chat_not_connected)
 
         val cleanChannelId = stripChannelPrefix(channelId)
 
@@ -490,7 +491,7 @@ class ChatRepository(
                 }
 
                 if (fileSize > 10 * 1024 * 1024L) {
-                    return@withContext Resource.Error("Максимальний розмір файлу — 10 МБ")
+                    return@withContext Resource.Error.fromRes(R.string.error_chat_file_too_large)
                 }
 
                 val tempFile = File(context.cacheDir, fileName)
@@ -498,11 +499,11 @@ class ChatRepository(
                     FileOutputStream(tempFile).use { output ->
                         input.copyTo(output)
                     }
-                } ?: return@withContext Resource.Error("Не вдалося прочитати вибраний файл")
+                } ?: return@withContext Resource.Error.fromRes(R.string.error_chat_read_file)
 
                 if (tempFile.length() > 10 * 1024 * 1024L) {
                     tempFile.delete()
-                    return@withContext Resource.Error("Максимальний розмір файлу — 10 МБ")
+                    return@withContext Resource.Error.fromRes(R.string.error_chat_file_too_large)
                 }
 
                 val channelClient = ChatClient.instance().channel(CHANNEL_TYPE, cleanChannelId)
@@ -515,9 +516,9 @@ class ChatRepository(
                 tempFile.delete()
 
                 if (!uploadResult.isSuccess) {
-                    return@withContext Resource.Error(
-                        uploadResult.errorOrNull()?.message ?: "Не вдалося завантажити файл"
-                    )
+                    val err = uploadResult.errorOrNull()?.message
+                    return@withContext if (!err.isNullOrBlank()) Resource.Error(err)
+                    else Resource.Error.fromRes(R.string.error_chat_upload_file)
                 }
 
                 val uploadedUrl = uploadResult.getOrThrow().file
@@ -539,12 +540,12 @@ class ChatRepository(
                 if (sendRes.isSuccess) {
                     Resource.Success(sendRes.getOrThrow())
                 } else {
-                    Resource.Error(
-                        sendRes.errorOrNull()?.message ?: "Не вдалося надіслати вкладення"
-                    )
+                    val err = sendRes.errorOrNull()?.message
+                    if (!err.isNullOrBlank()) Resource.Error(err)
+                    else Resource.Error.fromRes(R.string.error_chat_send_attachment)
                 }
             } catch (e: Exception) {
-                Resource.Error("Помилка завантаження файлу: ${e.localizedMessage ?: ""}")
+                Resource.Error.fromRes(R.string.error_chat_upload_detail, args = arrayOf(e.localizedMessage ?: ""))
             }
         }
     }
