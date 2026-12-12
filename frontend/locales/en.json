@@ -217,6 +217,7 @@
     "PROFILE_BLOCKED": "This account is blocked.",
     "PROFILE_SAVE_FAILED": "Unable to save changes. Try again later.",
     "PROFILE_UNAVAILABLE": "Unable to load the profile. Try again later.",
+    "STATISTICS_UNAVAILABLE": "Unable to load statistics. Try again later.",
     "REVIEWS_UNAVAILABLE": "Unable to load reviews. Try again later.",
     "RATING_REQUIRED": "Please choose a rating from 1 to 5.",
     "COMMENT_TOO_LONG": "The comment can be up to 1000 characters.",
@@ -949,5 +950,58 @@
       "PersonalDataViolation": "Disclosure of personal data",
       "Other": "Other"
     }
+  },
+  "stats": {
+    "tab": "Statistics",
+    "title": "Personal statistics",
+    "subtitle": "Your activity on HelpRadar in numbers and by month.",
+    "public_title": "Activity on HelpRadar",
+    "period_label": "Statistics period",
+    "period": {
+      "30d": "30 days",
+      "12m": "12 months",
+      "all": "All time"
+    },
+    "period_hint": {
+      "30d": "in the last 30 days",
+      "12m": "in the last 12 months",
+      "all": "all time"
+    },
+    "empty": "You have no activity yet.",
+    "empty_volunteer_hint": "Respond to a help request, offer help, or start a gathering — your statistics will appear here.",
+    "empty_requester_hint": "Create your first help request or start a gathering — your statistics will appear here.",
+    "period_empty": "No activity in the selected period. Choose another period or see your 12-month chart below.",
+    "tile": {
+      "help_provided": "Help provided",
+      "responses_sent": "Responses sent",
+      "reviews_received": "Reviews received",
+      "average_rating": "Average rating",
+      "help_received": "Help received",
+      "requests_created": "Requests created",
+      "active_requests": "Active requests",
+      "avg_first_response": "Time to first response",
+      "gatherings_created": "Gatherings created",
+      "funds_raised": "Funds raised"
+    },
+    "hint": {
+      "offers_created": "help offers: {count}",
+      "out_of_five": "out of 5",
+      "no_reviews": "no reviews in period",
+      "completed_requests": "completed requests: {count}",
+      "now": "now",
+      "avg_response": "average for the period",
+      "active_gatherings": "active now: {count}",
+      "closed_gatherings": "closed: {count}",
+      "gatherings_count": "gatherings: {count}",
+      "in_gatherings": "in your gatherings"
+    },
+    "monthly_title": "Completed activity by month",
+    "monthly_subtitle": "Last 12 months",
+    "series_help_provided": "Help provided",
+    "series_help_received": "Help received",
+    "series_gatherings_closed": "Closed gatherings",
+    "chart_empty": "No completed activities in the last 12 months.",
+    "minutes": "{count} min",
+    "hours": "{count} h"
   }
 }

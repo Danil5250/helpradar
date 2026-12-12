@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { validationFailed } from '../../common/errors';
+import { FIRST_RESPONSE_SQL as firstResponse } from '../help/response-statistics';
 
 /** Time zone of the platform: days and months of the charts are Kyiv days and months. */
 const ZONE = 'Europe/Kyiv';
@@ -55,7 +56,6 @@ export class DashboardService {
       `date_trunc('${bucket}', ${column} AT TIME ZONE '${ZONE}')`;
     const notBlocked =
       '("u"."blocked_until" IS NULL OR "u"."blocked_until" <= now())';
-    const firstResponse = `(SELECT min("r"."date_created") FROM "help_responses" "r" WHERE "r"."announcement_id" = "a"."id")`;
 
     const [kpi] = await this.dataSource.query<
       Array<Record<string, string | null>>

@@ -34,6 +34,7 @@ import { ProfileResponseDto } from './dto/profile.response.dto';
 import { PublicProfileResponseDto } from './dto/public-profile.response.dto';
 import { UpdateProfileRequestDto } from './dto/update-profile.request.dto';
 import { UploadAvatarResponseDto } from './dto/upload-avatar.response.dto';
+import { ProfileStatisticsService } from './profile-statistics.service';
 
 /** Roles that have a profile (guests and administrators have none). */
 const PROFILE_ROLES: ReadonlyArray<Role> = [Role.Volunteer, Role.PersonInNeed];
@@ -53,6 +54,7 @@ export class ProfileService {
     private readonly storage: FileStorage,
     private readonly sanitizer: ImageSanitizerService,
     private readonly signer: SignedUrlService,
+    private readonly statistics: ProfileStatisticsService,
     @Inject(appConfig.KEY)
     private readonly config: ConfigType<typeof appConfig>,
   ) {}
@@ -226,6 +228,10 @@ export class ProfileService {
     if (isBlocked(user)) throw new AppException('PROFILE_BLOCKED');
 
     const { volunteer, personInNeed } = user;
+    const [reviewsCount, statistics] = await Promise.all([
+      this.reviewsCount(volunteer),
+      this.statistics.getPublicSummary(user),
+    ]);
     return {
       id: user.id,
       name: `${user.firstName} ${user.lastName}`,
@@ -234,7 +240,8 @@ export class ProfileService {
       city: volunteer?.city ?? personInNeed?.city ?? null,
       role: user.role,
       rating: volunteer ? volunteer.rating : null,
-      reviewsCount: await this.reviewsCount(volunteer),
+      reviewsCount,
+      statistics,
       registeredAt: user.createdAt.toISOString(),
     };
   }

@@ -29,6 +29,38 @@
         </div>
       </div>
 
+      <!-- SRS 3.2.15.3: public activity statistics -->
+      <section v-if="user.statistics" class="mt-6" aria-labelledby="public-stats-heading" data-test="public-statistics">
+        <h2 id="public-stats-heading" class="sr-only">{{ t('stats.public_title') }}</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <AdminStatTile
+            icon="check-circle"
+            :label="t(user.role === 'volunteer' ? 'stats.tile.help_provided' : 'stats.tile.help_received')"
+            :value="formatStatNumber(user.statistics.helpCompleted, locale)"
+            :hint="t('stats.period_hint.all')"
+            data-test="public-stat-help"
+          />
+          <AdminStatTile
+            :icon="user.role === 'volunteer' ? 'send' : 'plus'"
+            :label="t(user.role === 'volunteer' ? 'stats.tile.responses_sent' : 'stats.tile.requests_created')"
+            :value="formatStatNumber(user.statistics.requestsCount, locale)"
+            :hint="t('stats.period_hint.all')"
+            data-test="public-stat-requests"
+          />
+          <AdminStatTile
+            icon="wallet"
+            :label="t('stats.tile.funds_raised')"
+            :value="formatStatCurrency(user.statistics.fundsRaised, locale)"
+            :hint="
+              user.statistics.gatheringsCount > 0
+                ? t('stats.hint.gatherings_count', { count: formatStatNumber(user.statistics.gatheringsCount, locale) })
+                : t('stats.hint.in_gatherings')
+            "
+            data-test="public-stat-funds"
+          />
+        </div>
+      </section>
+
       <div v-if="user.role === 'volunteer'" class="bg-almost-white rounded-3xl p-6 mt-8">
         <ProfileReviewsList :user-id="user.id" @updated="load" />
       </div>

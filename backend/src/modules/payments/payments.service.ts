@@ -252,6 +252,8 @@ export class PaymentsService {
         return donation;
       }
       donation.status = event.status;
+      if (previous !== 'success' && event.status === 'success')
+        donation.paidAt = event.modifiedDate;
       donation.lastModifiedDate = event.modifiedDate;
       donation.failureReason = event.failureReason;
       await manager.save(donation);
