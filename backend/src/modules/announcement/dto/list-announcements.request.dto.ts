@@ -1,3 +1,4 @@
+import { FeedFiltersDto } from '../../../common/feed-filters.dto';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -39,8 +40,30 @@ export const ANNOUNCEMENT_TYPE_BY_FILTER: Record<
   [AnnouncementTypeFilter.HelpRequest]: AnnouncementType.HelpRequest,
 };
 
+export class OwnAnnouncementsQueryDto extends FeedFiltersDto {
+  @ApiPropertyOptional({
+    enum: ['Active', 'InProgress', 'Closed', 'Resolved', 'Completed', 'Hidden'],
+  })
+  @IsOptional()
+  @IsIn(
+    ['Active', 'InProgress', 'Closed', 'Resolved', 'Completed', 'Hidden'],
+    v('STATUS_INVALID', 'Invalid status.'),
+  )
+  status?: string;
+
+  @ApiPropertyOptional({ enum: AnnouncementTypeFilter })
+  @IsOptional()
+  @IsEnum(AnnouncementTypeFilter)
+  type?: AnnouncementTypeFilter;
+}
+
 /** SRS 3.2.6.2 Inputs: sort order (newest, nearest, urgent first) and the current location. */
-export class ListAnnouncementsRequestDto {
+export class ListAnnouncementsRequestDto extends FeedFiltersDto {
+  @ApiPropertyOptional({ enum: ['Active'] })
+  @IsOptional()
+  @IsIn(['Active'], v('STATUS_INVALID', 'Invalid public status.'))
+  status?: 'Active';
+
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)

@@ -28,9 +28,9 @@
     </div>
 
     <div class="p-4 ml-4 flex-1">
-      <h3 class="font-montserratMedium text-lg mb-1 break-words">{{ a.title }}</h3>
+      <h3 class="font-montserratMedium text-lg mb-1 break-words"><SearchHighlight :text="a.title" :query="query" /></h3>
       <p class="text-sm text-sage mb-2">{{ categoryLabel(a.category) }}</p>
-      <p class="mb-2 font-montserratMedium break-words">{{ a.excerpt }}</p>
+      <p class="mb-2 font-montserratMedium break-words"><SearchHighlight :text="a.excerpt" :query="query" /></p>
       <p v-if="a.distanceKm !== null" class="text-sm flex items-center gap-1">
         <AppIcon name="pin" class="h-4 w-4 text-forest" />{{ formatDistance(a.distanceKm, locale) }}
       </p>
@@ -52,7 +52,7 @@
 import type { AnnouncementListItem, AnnouncementStatus } from '~/types/announcement';
 
 // Props
-const props = defineProps<{ announcement: AnnouncementListItem; showStatus?: boolean }>();
+const props = defineProps<{ query?: string; announcement: AnnouncementListItem; showStatus?: boolean }>();
 
 // Utils
 const { t, locale } = useI18n();

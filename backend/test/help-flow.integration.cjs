@@ -1286,4 +1286,154 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
       p12.body.personInNeed.requestsCreated,
     );
   });
+
+  void it('SRS 3.2.8–3.2.9: searches Cyrillic words across fields before filtering the list and map', async () => {
+    const first = await announcement(
+      actors.stranger,
+      'Потрібна допомога сім’ї',
+    );
+    const second = await announcement(
+      actors.stranger,
+      'Потрібна підтримка родині',
+    );
+    await db.query(
+      `UPDATE announcements SET description = repeat('слово ', 40) || 'Допомога сім''ї',
+      category_id = 2, is_urgent = true WHERE id = $1`,
+      [second.id],
+    );
+    const q = encodeURIComponent('ДОПОМОГА СІМʼЇ');
+    const params = `q=${q}&categoryIds=1,2&lat=50.45&lng=30.52&radius=5`;
+    for (const path of ['/announcements', '/announcements/map']) {
+      const result = await api(null, `${path}?${params}`);
+      assert.equal(result.status, 200, JSON.stringify(result.body));
+      assert.equal(result.body.total, 2);
+      assert.deepEqual(
+        result.body.items.map((i) => i.id),
+        [first.id, second.id],
+      );
+      const urgent = await api(null, `${path}?${params}&urgentOnly=true`);
+      assert.deepEqual(
+        urgent.body.items.map((i) => i.id),
+        [second.id],
+      );
+      if (path === '/announcements')
+        assert.match(urgent.body.items[0].excerpt, /Допомога/);
+      assert.equal(
+        (await api(null, `${path}?${params}&dateTo=2000-01-01`)).body.total,
+        0,
+      );
+    }
+    for (const param of [
+      'q=x',
+      'q=' + 'а'.repeat(101),
+      'categoryIds=2,x',
+      'urgentOnly=no',
+      'status=Hidden',
+      'dateFrom=2026-02-30',
+      'dateFrom=2026-03-02&dateTo=2026-03-01',
+    ]) {
+      assert.equal(
+        (await api(null, '/announcements?' + param)).status,
+        400,
+        param,
+      );
+    }
+    await db.query("UPDATE announcements SET status = 'Closed' WHERE id = $1", [
+      first.id,
+    ]);
+    assert.equal((await api(null, `/announcements?q=${q}`)).body.total, 1);
+    const mine = await api(
+      actors.stranger,
+      `/announcements/mine?q=${q}&status=Closed`,
+    );
+    assert.deepEqual(
+      mine.body.items.map((i) => i.id),
+      [first.id],
+    );
+  });
+
+  void it('SRS 3.2.8–3.2.9: applies Kyiv dates, ranks equal matches by distance and paginates the result', async () => {
+    const title = 'Питна вода для громади';
+    const records = Array.from({ length: 23 }, (_, i) => ({
+      type: 'HelpRequest',
+      title,
+      description: 'Потрібна доставка до будинку.',
+      categoryId: (i % 2) + 1,
+      userId: actors.stranger.id,
+      latitude: 50,
+      longitude: 30,
+      approxLatitude: 50 + i / 1000,
+      approxLongitude: 30,
+      status: 'Active',
+      datePosted: new Date(
+        i === 21
+          ? '2026-03-28T21:59:59Z'
+          : i === 22
+            ? '2026-03-29T21:00:00Z'
+            : '2026-03-28T22:00:00Z',
+      ),
+      expiresAt: new Date(Date.now() + 86400000),
+    }));
+    try {
+      await db.manager.insert(Announcement, records);
+      const query =
+        '/announcements?q=ВОДА доставка&dateFrom=2026-03-29&dateTo=2026-03-29&categoryIds=1&categoryIds=2&lat=50&lng=30&radius=5';
+      const first = await api(null, query);
+      const last = await api(null, query + '&page=2');
+      assert.equal(first.status, 200, JSON.stringify(first.body));
+      assert.equal(first.body.total, 21);
+      assert.equal(first.body.items.length, 20);
+      assert.equal(first.body.hasMore, true);
+      assert.equal(last.body.items.length, 1);
+      assert.equal(last.body.hasMore, false);
+      assert.deepEqual(
+        [...first.body.items, ...last.body.items].map(
+          (item) => item.approxLocation.latitude,
+        ),
+        records.slice(0, 21).map((row) => row.approxLatitude),
+      );
+      assert.equal((await api(null, query + '&urgentOnly=true')).body.total, 0);
+      assert.equal((await api(null, query + '&type=helpOffer')).body.total, 0);
+    } finally {
+      await db.manager.delete(Announcement, { title });
+    }
+  });
+
+  void it('SRS 3.2.25: searches gatherings by category and restricts public statuses', async () => {
+    const author = actors.otherVolunteer;
+    const created = await api(author, '/gatherings', 'POST', {
+      title: 'Запаси на зиму',
+      description: 'Допомога на зимовий період для родин.',
+      whoNeedsHelp: 'Місцеві родини',
+      whereSpent: 'Запаси',
+      categoryId: 1,
+      goal: 5000,
+      collected: 0,
+      jarUrl: 'https://send.monobank.ua/jar/12345',
+      isUrgent: true,
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const id = created.body.gathering.id;
+    const params = 'q=ЇЖА&categoryIds=1&urgentOnly=true';
+    const publicList = await api(null, '/gatherings?' + params);
+    assert.ok(publicList.body.items.some((i) => i.id === id));
+    assert.ok(
+      (
+        await api(author, '/gatherings/mine?q=зимовий&status=Active')
+      ).body.items.some((i) => i.id === id),
+    );
+    assert.deepEqual(
+      (await api(author, '/gatherings/mine?q=немаєзбігів')).body.items,
+      [],
+    );
+    await api(author, `/gatherings/${id}/close`, 'POST');
+    const result = await api(
+      null,
+      '/gatherings?q=Food&categoryIds=1&status=Closed',
+    );
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.ok(result.body.items.some((i) => i.id === id));
+    assert.ok(result.body.items.every((i) => i.status === 'Closed'));
+    assert.equal((await api(null, '/gatherings?status=Hidden')).status, 400);
+  });
 });

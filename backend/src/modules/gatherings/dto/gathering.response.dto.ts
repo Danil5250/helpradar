@@ -42,6 +42,7 @@ export class GatheringPageResponseDto {
   page: number;
   pageSize: number;
   hasMore: boolean;
+  total: number;
   activeCount: number;
 }
 

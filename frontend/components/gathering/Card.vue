@@ -12,10 +12,10 @@
         </p>
       </div>
     </div>
-    <GatheringBadges :gathering="gathering" />
+    <GatheringBadges :query="query" :gathering="gathering" />
     <div class="p-4 mx-4 flex-1 flex flex-col">
-      <h2 class="font-montserratMedium text-lg mb-2 break-words">{{ gathering.title }}</h2>
-      <p class="text-sm text-sage mb-3 break-words line-clamp-3">{{ gathering.description }}</p>
+      <h2 class="font-montserratMedium text-lg mb-2 break-words"><SearchHighlight :text="gathering.title" :query="query" /></h2>
+      <p class="text-sm text-sage mb-3 break-words line-clamp-3"><SearchHighlight :text="gathering.description" :query="query" /></p>
       <p class="mb-2 break-words line-clamp-2">{{ gathering.whoNeedsHelp }}</p>
       <p class="mb-5 break-words line-clamp-2">{{ gathering.whereSpent }}</p>
       <p v-if="gathering.status === 'Active'" class="text-sm text-sage mb-3" data-test="gathering-expires">
@@ -35,7 +35,7 @@
 import type { Gathering } from '~/types/gathering';
 
 // Props
-withDefaults(defineProps<{ gathering: Gathering; manage?: boolean }>(), { manage: false });
+withDefaults(defineProps<{ query?: string; gathering: Gathering; manage?: boolean }>(), { manage: false, query: '' });
 
 // Emits
 const emit = defineEmits<{ updated: [gathering: Gathering]; deleted: [] }>();

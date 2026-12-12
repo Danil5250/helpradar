@@ -41,7 +41,10 @@ import {
   GatheringResponseDto,
   OwnGatheringsResponseDto,
 } from './dto/gathering.response.dto';
-import { ListGatheringsRequestDto } from './dto/list-gatherings.request.dto';
+import {
+  ListGatheringsRequestDto,
+  OwnGatheringsQueryDto,
+} from './dto/list-gatherings.request.dto';
 import { UpdateGatheringRequestDto } from './dto/update-gathering.request.dto';
 import { GatheringsService } from './gatherings.service';
 import { ParseGatheringIdPipe } from './parse-gathering-id.pipe';
@@ -80,8 +83,9 @@ export class GatheringsController {
   @ApiOperation({ summary: 'My gatherings' })
   async findMine(
     @CurrentUser() user: AuthUser,
+    @Query() query: OwnGatheringsQueryDto,
   ): Promise<OwnGatheringsResponseDto> {
-    return { items: await this.gatherings.findMine(user) };
+    return { items: await this.gatherings.findMine(user, query) };
   }
 
   @Get(':id')

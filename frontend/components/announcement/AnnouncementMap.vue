@@ -23,8 +23,10 @@ import type { MapMarker } from '~/types/announcement';
 import { buttonClasses } from '~/utils/button';
 import { groupMapMarkers, expandedMarkerPoints } from '~/utils/map';
 
+import { highlightParts } from '~/utils/feedFilters';
+
 // Props
-const props = defineProps<{ center: { lat: number; lng: number }; radiusKm: number; markers: MapMarker[] }>();
+const props = defineProps<{ query?: string; center: { lat: number; lng: number }; radiusKm: number; markers: MapMarker[] }>();
 
 // Emits
 const emit = defineEmits<{ centerChange: [point: { lat: number; lng: number }]; unavailable: [] }>();
@@ -52,13 +54,19 @@ let selectedMarkerId: number | null = null;
 // Methods
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+function highlightedHtml(value: string) {
+  return highlightParts(value, props.query)
+    .map((part) => (part.match ? `<mark>${escapeHtml(part.text)}</mark>` : escapeHtml(part.text)))
+    .join('');
+}
+
 function cardHtml(marker: MapMarker): string {
   const type = t(marker.type === 'HelpRequest' ? 'help_request' : 'help_offer');
   return `<div class="font-montserratRegular min-w-[12rem]">
     <p class="text-xs text-sage">${escapeHtml(type)}${marker.isUrgent ? ` · <b class="text-radar">${escapeHtml(t('urgent'))}</b>` : ''}</p>
-    <p class="font-montserratMedium text-base my-1 break-words">${escapeHtml(marker.title)}</p>
+    <p class="font-montserratMedium text-base my-1 break-words">${highlightedHtml(marker.title)}</p>
     <p class="text-sm text-sage">${escapeHtml(categoryLabel(marker.category))}</p>
-    <p class="text-sm mt-1 break-words">${escapeHtml(marker.description)}</p>
+    <p class="text-sm mt-1 break-words">${highlightedHtml(marker.description)}</p>
     <p class="text-sm mt-1">${escapeHtml(formatDistance(marker.distanceKm, locale.value))} · ${escapeHtml(timeAgo(marker.datePosted, locale.value))}</p>
     <div class="flex flex-col gap-2 mt-2">
       <button type="button" data-announcement="${marker.id}" class="${buttonClasses('primary', 'sm', true)}">${escapeHtml(t('more_details'))}</button>

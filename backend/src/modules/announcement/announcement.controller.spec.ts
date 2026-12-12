@@ -98,7 +98,7 @@ describe('Announcement HTTP contract (mocked business services)', () => {
       .auth('valid', { type: 'bearer' });
     expect(mine.status).toBe(200);
     expect(mine.body).toEqual({ items: [{ id: 7 }] });
-    expect(service.findMine).toHaveBeenCalledWith(actor);
+    expect(service.findMine).toHaveBeenCalledWith(actor, {});
     const map = await request(app.getHttpServer()).get(
       '/api/announcements/map?lat=50&lng=30&radius=5',
     );

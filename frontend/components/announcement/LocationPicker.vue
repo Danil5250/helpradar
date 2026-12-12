@@ -1,6 +1,6 @@
 <template>
   <div class="w-full flex flex-col mb-4">
-    <label for="location-address" class="font-montserratRegular mb-2">{{ t('place') }}*</label>
+    <label for="location-address" class="font-montserratRegular mb-2">{{ search ? t('search.center') : t('place') + '*' }}</label>
 
     <div class="flex flex-col xl:flex-row gap-2 mb-2">
       <div class="relative flex-1">
@@ -32,7 +32,7 @@
     <p v-if="model.latitude !== null && model.longitude !== null" class="text-sm mt-1" data-test="coordinates">
       {{ t('selected_point') }}: {{ model.latitude.toFixed(5) }}, {{ model.longitude.toFixed(5) }}
     </p>
-    <p class="text-sm mt-1 text-sage">{{ t('privacy_location') }}</p>
+    <p v-if="!search" class="text-sm mt-1 text-sage">{{ t('privacy_location') }}</p>
     <FieldError id="location-error" :text="fieldText(error)" />
   </div>
 </template>
@@ -44,7 +44,7 @@ import type { LocationValue, PlaceSuggestion } from '~/types/announcement';
 
 // Props
 const model = defineModel<LocationValue>({ required: true });
-const props = withDefaults(defineProps<{ error?: string; autoLocate?: boolean }>(), { error: undefined, autoLocate: false });
+const props = withDefaults(defineProps<{ error?: string; autoLocate?: boolean; search?: boolean }>(), { error: undefined, autoLocate: false });
 
 // Composables
 const announcements = useAnnouncements();

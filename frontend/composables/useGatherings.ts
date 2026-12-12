@@ -1,11 +1,12 @@
+import type { FeedQuery } from '~/utils/feedFilters';
 import type { Photo } from '~/types/announcement';
 import type { DonationStatus, Gathering, GatheringPage, GatheringPayload, GatheringSort } from '~/types/gathering';
 
 const unwrap = async (request: Promise<{ gathering: Gathering }>): Promise<Gathering> => (await request).gathering;
 
 export const useGatherings = () => ({
-  list: (query: { page: number; sort: GatheringSort }): Promise<GatheringPage> => apiFetch('/gatherings', { query }),
-  mine: async (): Promise<Gathering[]> => (await apiFetch<{ items: Gathering[] }>('/gatherings/mine')).items,
+  list: (query: FeedQuery & { page: number; sort: GatheringSort }): Promise<GatheringPage> => apiFetch('/gatherings', { query }),
+  mine: async (query: FeedQuery = {}): Promise<Gathering[]> => (await apiFetch<{ items: Gathering[] }>('/gatherings/mine', { query })).items,
   get: (id: number | string): Promise<Gathering> => unwrap(apiFetch(`/gatherings/${id}`)),
   createPayment: (gatheringId: number, amount: number): Promise<{ invoiceId: string; pageUrl: string }> =>
     apiFetch('/payments/create', { method: 'POST', body: { gatheringId, amount } }),

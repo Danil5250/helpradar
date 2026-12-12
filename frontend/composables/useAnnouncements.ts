@@ -1,3 +1,4 @@
+import type { FeedQuery } from '~/utils/feedFilters';
 import type {
   AnnouncementDetails,
   AnnouncementPage,
@@ -21,18 +22,21 @@ interface ActionResult {
 export const useAnnouncements = () => ({
   categories: async (): Promise<Category[]> => (await apiFetch<{ items: Category[] }>('/categories')).items,
 
-  list: (query: {
-    page?: number;
-    sort?: AnnouncementSort;
-    type?: AnnouncementTypeFilter;
-    lat?: number;
-    lng?: number;
-    radius?: number;
-  }): Promise<AnnouncementPage> => apiFetch<AnnouncementPage>('/announcements', { query }),
+  list: (
+    query: FeedQuery & {
+      page?: number;
+      sort?: AnnouncementSort;
+      type?: AnnouncementTypeFilter;
+      lat?: number;
+      lng?: number;
+      radius?: number;
+    }
+  ): Promise<AnnouncementPage> => apiFetch<AnnouncementPage>('/announcements', { query }),
 
   map: (query: MapQuery, signal?: AbortSignal): Promise<MapAnnouncements> => apiFetch<MapAnnouncements>('/announcements/map', { query, signal }),
 
-  mine: async (): Promise<OwnAnnouncementItem[]> => (await apiFetch<{ items: OwnAnnouncementItem[] }>('/announcements/mine')).items,
+  mine: async (query: FeedQuery = {}): Promise<OwnAnnouncementItem[]> =>
+    (await apiFetch<{ items: OwnAnnouncementItem[] }>('/announcements/mine', { query })).items,
 
   get: async (id: number | string): Promise<AnnouncementDetails> =>
     (await apiFetch<{ announcement: AnnouncementDetails }>(`/announcements/${id}`)).announcement,

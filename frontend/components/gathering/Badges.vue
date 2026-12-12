@@ -17,7 +17,9 @@
         )
       }}
     </span>
-    <span class="bg-sage text-almost-white text-sm px-4 py-1 rounded-l-full font-montserratRegular tracking-wide">{{ categoryLabel(gathering.category) }}</span>
+    <span class="bg-sage text-almost-white text-sm px-4 py-1 rounded-l-full font-montserratRegular tracking-wide"
+      ><SearchHighlight :text="categoryLabel(gathering.category)" :query="query"
+    /></span>
   </div>
 </template>
 
@@ -26,7 +28,7 @@
 import type { Gathering } from '~/types/gathering';
 
 // Props
-defineProps<{ gathering: Gathering }>();
+defineProps<{ query?: string; gathering: Gathering }>();
 
 // Utils
 const { t } = useI18n();
