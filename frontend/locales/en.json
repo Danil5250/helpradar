@@ -758,6 +758,7 @@
     "tabs": {
       "dashboard": "Overview",
       "moderation": "Moderation",
+      "gatherings": "Gatherings",
       "users": "Users",
       "categories": "Categories",
       "audit": "Audit log"
@@ -919,6 +920,23 @@
       "open_user": "User card",
       "saved": "The decision is saved."
     },
+    "gatherings": {
+      "title": "Gatherings",
+      "subtitle": "Found: {count}",
+      "search": "Title or author",
+      "status": "Status",
+      "all_statuses": "All except deleted",
+      "sort": "Sort",
+      "name": "Gathering",
+      "author": "Author",
+      "progress": "Collected",
+      "created": "Created",
+      "complaints": "Complaints",
+      "actions": "Actions",
+      "open": "Open",
+      "empty": "No gatherings found.",
+      "back": "Back to gatherings"
+    },
     "users": {
       "title": "Users",
       "subtitle": "Found: {count}",
@@ -933,6 +951,7 @@
       "complaints": "Complaints",
       "empty": "Nobody found.",
       "back": "Back to the list",
+      "back_to_card": "Back to the user card",
       "phone": "Phone",
       "filed": "Complaints sent",
       "blocked_forever": "Blocked permanently.",

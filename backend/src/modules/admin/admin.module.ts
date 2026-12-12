@@ -4,6 +4,7 @@ import { AuthModule } from '../auth/auth.module';
 import { ComplaintsModule } from '../complaints/complaints.module';
 import { MailModule } from '../email/mail.module';
 import { AdminCategoriesService } from './admin-categories.service';
+import { AdminGatheringsService } from './admin-gatherings.service';
 import { AdminUsersService } from './admin-users.service';
 import { AdminController, AdminTwoFactorController } from './admin.controller';
 import { AdminGuard, AdminRoleGuard } from './admin.guard';
@@ -29,6 +30,7 @@ import { TwoFactorService } from './two-factor.service';
     AuditService,
     TwoFactorService,
     ModerationService,
+    AdminGatheringsService,
     AdminUsersService,
     AdminCategoriesService,
     DashboardService,

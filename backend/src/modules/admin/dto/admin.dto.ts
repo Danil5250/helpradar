@@ -16,6 +16,7 @@ import {
 } from 'class-validator';
 import { v } from '../../../common/validation';
 import { ComplaintReason } from '../../complaints/complaint.types';
+import { GatheringStatus } from '../../gatherings/entities/gathering.entity';
 import { Role } from '../../users/enums/role.enum';
 import type { AdminAction } from '../entities/admin-audit-log.entity';
 import {
@@ -128,6 +129,26 @@ export class AdminUsersRequestDto extends PageQuery {
   @IsOptional()
   @IsIn(USER_STATUSES, v('STATUS_INVALID', 'Invalid status.'))
   status?: (typeof USER_STATUSES)[number];
+}
+
+/** SRS 3.2.21: search, status filter and sort for the admin gatherings list. */
+export class AdminGatheringsRequestDto extends PageQuery {
+  @ApiPropertyOptional({ description: 'Part of the title or author name' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100, v('QUERY_INVALID', 'The search text is too long.'))
+  q?: string;
+
+  @ApiPropertyOptional({ enum: GatheringStatus })
+  @IsOptional()
+  @IsEnum(GatheringStatus, v('STATUS_INVALID', 'Invalid status.'))
+  status?: GatheringStatus;
+
+  @ApiPropertyOptional({ enum: ['date', 'complaints'], default: 'date' })
+  @IsOptional()
+  @IsIn(['date', 'complaints'], v('SORT_INVALID', 'Invalid sort order.'))
+  sort?: 'date' | 'complaints';
 }
 
 export const BLOCK_DURATIONS = ['1', '7', '30', 'permanent'] as const;

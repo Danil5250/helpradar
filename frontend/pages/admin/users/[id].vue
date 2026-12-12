@@ -86,6 +86,12 @@
                 <NuxtLink :to="`/main/announcement/${a.id}`" class="flex-1 min-w-0 truncate underline hover:text-forest">{{ a.title }}</NuxtLink>
                 <AdminStatusBadge :status="a.status" />
                 <span class="text-sage">{{ date(a.createdAt) }}</span>
+                <NuxtLink
+                  :to="`/admin/moderation/Announcement/${a.id}?from=user`"
+                  class="text-xs underline text-forest"
+                  :data-test="`user-announcement-moderate-${a.id}`"
+                  >{{ t('admin.users.open_item') }}</NuxtLink
+                >
               </li>
             </ul>
           </section>
@@ -97,6 +103,12 @@
                 <NuxtLink :to="`/gatherings/${g.id}`" class="flex-1 min-w-0 truncate underline hover:text-forest">{{ g.title }}</NuxtLink>
                 <AdminStatusBadge :status="g.status" />
                 <span class="text-sage">{{ date(g.createdAt) }}</span>
+                <NuxtLink
+                  :to="`/admin/moderation/Gathering/${g.id}?from=user`"
+                  class="text-xs underline text-forest"
+                  :data-test="`user-gathering-moderate-${g.id}`"
+                  >{{ t('admin.users.open_item') }}</NuxtLink
+                >
               </li>
             </ul>
           </section>
