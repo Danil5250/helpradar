@@ -9,7 +9,7 @@
           ><AppIcon name="plus" />{{ role === 'volunteer' ? t('offer_help') : t('create_request') }}</AppButton
         >
         <AppSelect
-          v-if="view === 'list'"
+          v-if="view === 'list' && !filters.q"
           :model-value="sort"
           :options="selectSortOptions"
           :prefix="t('sort_by')"
@@ -35,9 +35,25 @@
         </button>
       </div>
       <AppSelect v-model="radius" :options="radiusOptions" :prefix="t(view === 'map' ? 'map_scale' : 'radius')" data-test="radius" @change="chooseRadius" />
-      <p v-if="radiusCounter" class="font-montserratMedium text-forest" data-test="radius-counter">{{ radiusCounter }}</p>
+      <p v-if="radiusCounter && !filters.q" class="font-montserratMedium text-forest" data-test="radius-counter">{{ radiusCounter }}</p>
     </div>
 
+    <FeedFilters v-model="selection" :total="view === 'map' ? (filters.q ? mapData?.total : null) : loading || loadError ? null : total" @reset="resetLocation">
+      <AnnouncementLocationPicker v-model="location" search />
+      <template #chips>
+        <button
+          v-if="radius && (view === 'list' || mapScale !== 10)"
+          type="button"
+          class="bg-forest text-almost-white rounded-full px-3 py-1"
+          @click="clearRadius"
+        >
+          {{ t('radius_km', { km: radius }) }} ×
+        </button>
+        <button v-if="location.latitude !== null" type="button" class="bg-forest text-almost-white rounded-full px-3 py-1" @click="resetLocation">
+          {{ location.address || t('search.center') }} ×
+        </button>
+      </template>
+    </FeedFilters>
     <p v-if="locationNote" class="mt-4 border-l-4 border-sage bg-almost-white rounded-r-lg px-3 py-2" role="status">{{ locationNote }}</p>
     <p v-if="!isAuthenticated" class="mt-4 border-l-4 border-sage bg-almost-white rounded-r-lg px-3 py-2" data-test="guest-note">
       {{ t('guest_note') }}
@@ -46,12 +62,19 @@
     </p>
 
     <div v-if="view === 'map'" class="mt-6">
-      <AnnouncementMap :center="mapCenter" :radius-km="mapScale" :markers="mapData?.items ?? []" @center-change="changeCenter" @unavailable="mapUnavailable" />
+      <AnnouncementMap
+        :query="filters.q"
+        :center="mapCenter"
+        :radius-km="mapScale"
+        :markers="mapData?.items ?? []"
+        @center-change="changeCenter"
+        @unavailable="mapUnavailable"
+      />
       <p v-if="mapData && mapData.total === 0" class="mt-4 text-center font-montserratMedium" data-test="map-empty">
-        {{ t('map_empty') }}
+        {{ filtered ? emptyMessage : t('map_empty') }}
       </p>
       <p v-if="mapError" class="mt-4 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2" role="alert">
-        {{ errorText(mapError, 'errors.LIST_UNAVAILABLE') }}
+        {{ errorText(mapError, filtered ? errorKey : 'errors.LIST_UNAVAILABLE') }}
       </p>
     </div>
 
@@ -60,18 +83,21 @@
     <template v-else>
       <div v-if="items.length > 0" class="w-full mt-4 flex flex-wrap justify-start" data-test="list">
         <div v-for="item in items" :key="item.id" class="w-full md:w-[48%] xl:w-[32%] mr-[1vw] p-2 mt-4">
-          <AnnouncementCard :announcement="item" />
+          <AnnouncementCard :announcement="item" :query="filters.q" />
         </div>
       </div>
 
       <div v-else-if="!loadError" class="flex flex-col items-center justify-center my-[10%] w-full text-charcoal" data-test="empty">
         <img src="~/assets/images/NothingFound.png" alt="" class="xl:w-[20vw] xl:h-auto sm:w-[50vw] md:w-[20vw] md:h-auto mb-4" />
-        <div class="text-center font-montserratMedium">{{ listRadius && position ? t('radius_empty', { km: listRadius }) : t('no_announcements_nearby') }}</div>
+        <div class="text-center font-montserratMedium">
+          {{ filtered ? emptyMessage : listRadius && position ? t('radius_empty', { km: listRadius }) : t('no_announcements_nearby') }}
+          {{ filters.q ? t('search.radius') : '' }}
+        </div>
       </div>
 
       <div v-if="loadError" class="my-10 text-center" role="alert">
         <p class="mb-4 border-l-4 border-radar bg-almost-white rounded-r-lg px-3 py-2 inline-block" data-test="list-error">
-          {{ errorText(loadError, 'errors.LIST_UNAVAILABLE') }}
+          {{ errorText(loadError, filtered ? errorKey : 'errors.LIST_UNAVAILABLE') }}
         </p>
         <div>
           <AppButton variant="secondary" @click="load(items.length === 0)">{{ t('try_again') }}</AppButton>
@@ -92,7 +118,7 @@ import {
   SEARCH_RADII_KM,
   type AnnouncementListItem,
   type AnnouncementSort,
-  type AnnouncementTypeFilter,
+  type LocationValue,
   type MapAnnouncements,
   type SearchRadiusKm,
 } from '~/types/announcement';
@@ -120,15 +146,27 @@ const position = ref<{ lat: number; lng: number } | null>(null);
 const locationNote = ref('');
 const sentinel = ref<HTMLElement | null>(null);
 const view = ref<'list' | 'map'>('list');
+const locationKey = `feed.${user.value?.id ?? 'guest'}.location`;
 const listRadius = ref<SearchRadiusKm | null>(null);
+const location = ref<LocationValue>({ address: '', latitude: null, longitude: null });
+try {
+  const saved = JSON.parse(sessionStorage.getItem(locationKey) ?? 'null');
+  if (saved && SEARCH_RADII_KM.includes(saved.radius)) listRadius.value = saved.radius;
+  if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
+    location.value = { address: '', latitude: saved.lat, longitude: saved.lng };
+  }
+} catch {
+  /* Use defaults when session storage is unavailable. */
+}
+const total = ref(0);
 const mapScale = ref<SearchRadiusKm>(10);
-const mapPosition = useState<{ lat: number; lng: number } | null>('map.center', () => null);
+const mapPosition = ref<{ lat: number; lng: number } | null>(null);
 const mapData = ref<MapAnnouncements | null>(null);
 const mapError = ref<ApiError | null>(null);
 
 // Constants
 let observer: IntersectionObserver | null = null;
-let resetQueued = false;
+let request = 0;
 let mapTimer: ReturnType<typeof setInterval> | undefined;
 let mapController: AbortController | undefined;
 let located: Promise<{ lat: number; lng: number }> | null = null;
@@ -142,12 +180,11 @@ const sortOptions: { value: AnnouncementSort; label: string }[] = [
 ];
 
 // Computed
-const listType = computed<AnnouncementTypeFilter | undefined>(() => {
-  if (role.value === 'person_in_need') return 'helpOffer';
-  if (role.value === 'volunteer') return 'helpRequest';
-  return undefined;
-});
-const visibleSortOptions = computed(() => (listType.value === 'helpOffer' ? sortOptions.filter((option) => option.value !== 'urgent') : sortOptions));
+const { selection, filters, filtered, emptyMessage, errorKey } = useFeedFilters(
+  'announcements',
+  role.value === 'person_in_need' ? 'helpOffer' : role.value === 'volunteer' ? 'helpRequest' : undefined
+);
+const visibleSortOptions = computed(() => (filters.value.type === 'helpOffer' ? sortOptions.filter((option) => option.value !== 'urgent') : sortOptions));
 const selectSortOptions = computed(() => visibleSortOptions.value.map((option) => ({ value: option.value, label: t(option.label) })));
 const radiusOptions = computed<{ value: SearchRadiusKm | null; label: string }[]>(() => [
   ...(view.value === 'list' ? [{ value: null, label: t('radius_any') }] : []),
@@ -195,13 +232,13 @@ async function requestDevicePosition(): Promise<'ok' | 'denied' | 'unavailable'>
 }
 
 async function load(reset: boolean) {
-  if (loading.value) {
-    if (reset) resetQueued = true;
-    return;
-  }
+  if (!reset && loading.value) return;
+  const current = ++request;
   loading.value = true;
   loadError.value = null;
   if (reset) {
+    items.value = [];
+    loadedOnce.value = false;
     page.value = 1;
     hasMore.value = true;
   }
@@ -209,22 +246,22 @@ async function load(reset: boolean) {
     const result = await announcements.list({
       page: page.value,
       sort: sort.value,
-      type: listType.value,
+      ...filters.value,
       lat: position.value?.lat,
       lng: position.value?.lng,
       radius: position.value && listRadius.value ? listRadius.value : undefined,
     });
+    if (current !== request) return;
+    total.value = result.total;
     items.value = reset ? result.items : [...items.value, ...result.items];
     hasMore.value = result.hasMore;
     page.value += 1;
   } catch (error) {
-    loadError.value = toApiError(error);
+    if (current === request) loadError.value = toApiError(error);
   } finally {
-    loading.value = false;
-    loadedOnce.value = true;
-    if (resetQueued) {
-      resetQueued = false;
-      void load(true);
+    if (current === request) {
+      loading.value = false;
+      loadedOnce.value = true;
     }
   }
 }
@@ -265,7 +302,7 @@ async function loadMap() {
     // without viewport bounds the API returns only announcements inside the radius circle
     const result = await loadMapPages(
       announcements.map,
-      { lat: mapCenter.value.lat, lng: mapCenter.value.lng, radius: mapScale.value, type: listType.value },
+      { lat: mapCenter.value.lat, lng: mapCenter.value.lng, radius: mapScale.value, ...filters.value },
       controller.signal
     );
     if (controller.signal.aborted) return;
@@ -291,9 +328,10 @@ async function switchView(next: 'list' | 'map') {
   locationNote.value = '';
   stopMapRefresh();
   if (next === 'map') {
+    mapData.value = null;
     // The map shows announcements inside the radius circle; a radius chosen in the list is the starting one.
     if (listRadius.value) mapScale.value = listRadius.value;
-    const point = await locate();
+    const point = mapPosition.value ?? (await locate());
     // a click on the map while the location was being resolved wins
     mapPosition.value ??= point;
     await loadMap();
@@ -309,22 +347,43 @@ async function switchView(next: 'list' | 'map') {
 async function chooseRadius(next: SearchRadiusKm | null) {
   locationNote.value = '';
   if (view.value === 'map') {
+    listRadius.value = next;
+    position.value = mapCenter.value;
     await loadMap();
     return;
   }
   if (next) {
-    position.value = await locate();
+    position.value = mapPosition.value ?? (await locate());
     sort.value = 'nearest';
   }
   await load(true);
 }
 
-/** A click on the map moves the center of the map search there; the list keeps its own. */
-async function changeCenter(point: { lat: number; lng: number }) {
-  mapPosition.value = point;
-  searchCenter.value = point;
+function refresh() {
+  if (view.value === 'list') void load(true);
+  else {
+    mapData.value = null;
+    void loadMap();
+  }
+}
+
+function changeCenter(point: { lat: number; lng: number }) {
+  location.value = { address: '', latitude: point.lat, longitude: point.lng };
+}
+function clearRadius() {
+  listRadius.value = null;
+  mapScale.value = 10;
+  refresh();
+}
+function resetLocation() {
+  location.value = { address: '', latitude: null, longitude: null };
+  mapPosition.value = null;
+  position.value = null;
+  searchCenter.value = null;
   locationNote.value = '';
-  await loadMap();
+  if (isAuthenticated.value) useProfileCity();
+  sort.value = 'newest';
+  clearRadius();
 }
 
 async function mapUnavailable() {
@@ -333,11 +392,55 @@ async function mapUnavailable() {
 }
 
 // Watchers
-watch(listType, () => (view.value === 'list' ? void load(true) : void loadMap()));
+watch(
+  [listRadius, location],
+  () => {
+    try {
+      sessionStorage.setItem(locationKey, JSON.stringify({ radius: listRadius.value, lat: location.value.latitude, lng: location.value.longitude }));
+    } catch {
+      /* Keep in-memory filters. */
+    }
+  },
+  { deep: true }
+);
+watch(filters, () => {
+  if (filters.value.type === 'helpOffer' && sort.value === 'urgent') sort.value = 'newest';
+  refresh();
+});
+function applyCenter(setRadius = true) {
+  const { latitude, longitude } = location.value;
+  if (latitude === null || longitude === null) return;
+  const point = { lat: latitude, lng: longitude };
+  mapPosition.value = point;
+  searchCenter.value = point;
+  position.value = point;
+  locationNote.value = '';
+  if (setRadius) listRadius.value ??= mapScale.value;
+}
+watch(
+  () => [location.value.latitude, location.value.longitude],
+  ([lat, lng], previous) => {
+    if (previous[0] === lat && previous[1] === lng) return;
+    if (lat === null || lng === null) {
+      if (mapPosition.value) {
+        mapPosition.value = null;
+        searchCenter.value = null;
+        position.value = null;
+        if (isAuthenticated.value) useProfileCity();
+        clearRadius();
+      }
+      return;
+    }
+    applyCenter();
+    refresh();
+  }
+);
 
 // Lifecycle
 onMounted(async () => {
   if (isAuthenticated.value) useProfileCity();
+  if (location.value.latitude !== null) applyCenter(false);
+  else if (listRadius.value) position.value = await locate();
   await load(true);
 });
 onMounted(() => {
@@ -359,7 +462,7 @@ onMounted(() => {
   );
 });
 onBeforeUnmount(() => {
-  resetQueued = false;
+  request++;
   observer?.disconnect();
   stopMapRefresh();
 });

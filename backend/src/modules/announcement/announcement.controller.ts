@@ -37,7 +37,10 @@ import { CreateAnnouncementRequestDto } from './dto/create-announcement.request.
 import { ExtendAnnouncementRequestDto } from './dto/extend-announcement.request.dto';
 import { GetAnnouncementResponseDto } from './dto/get-announcement.response.dto';
 import { GetOwnAnnouncementsResponseDto } from './dto/get-own-announcements.response.dto';
-import { ListAnnouncementsRequestDto } from './dto/list-announcements.request.dto';
+import {
+  ListAnnouncementsRequestDto,
+  OwnAnnouncementsQueryDto,
+} from './dto/list-announcements.request.dto';
 import { MapAnnouncementsRequestDto } from './dto/map-announcements.request.dto';
 import { MapAnnouncementsResponseDto } from './dto/map-announcements.response.dto';
 import { RepublishAnnouncementRequestDto } from './dto/republish-announcement.request.dto';
@@ -55,7 +58,8 @@ export class AnnouncementController {
   @Get()
   @UseGuards(OptionalSessionGuard)
   @ApiOperation({
-    summary: 'Active announcements, 20 per page (SRS 3.2.6)',
+    summary:
+      'Active announcements with search and filters (SRS 3.2.6, 3.2.8–3.2.9)',
     description:
       'For a signed-in user the list does not include their own announcements (those are under "My announcements").',
   })
@@ -71,7 +75,7 @@ export class AnnouncementController {
   @UseGuards(OptionalSessionGuard)
   @ApiOperation({
     summary:
-      'Announcements within a radius of a point, nearest first, for the map (SRS 3.2.18, 3.2.19)',
+      'Announcements within a radius of a point, ranked by relevance then distance, for the map (SRS 3.2.18, 3.2.19)',
   })
   findForMap(
     @Query() query: MapAnnouncementsRequestDto,
@@ -87,8 +91,9 @@ export class AnnouncementController {
   @ApiOperation({ summary: 'My announcements (SRS 3.2.5)' })
   async findMine(
     @CurrentUser() user: AuthUser,
+    @Query() query: OwnAnnouncementsQueryDto,
   ): Promise<GetOwnAnnouncementsResponseDto> {
-    return { items: await this.announcements.findMine(user) };
+    return { items: await this.announcements.findMine(user, query) };
   }
 
   // 3.2.7 Viewing announcement details - also available to guests

@@ -1,3 +1,4 @@
+import { FeedFiltersDto } from '../../../common/feed-filters.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -20,7 +21,12 @@ import {
 const COORDINATES = v('COORDINATES_INVALID', 'Invalid coordinates.');
 
 /** Bounds select the visible map area; omitting them retains radius search. */
-export class MapAnnouncementsRequestDto {
+export class MapAnnouncementsRequestDto extends FeedFiltersDto {
+  @ApiPropertyOptional({ enum: ['Active'] })
+  @IsOptional()
+  @IsIn(['Active'], v('STATUS_INVALID', 'Invalid public status.'))
+  status?: 'Active';
+
   @ApiProperty({ example: 50.4501, description: 'Latitude of the center' })
   @Type(() => Number)
   @IsLatitude(COORDINATES)

@@ -438,6 +438,7 @@ describe('AnnouncementService', () => {
       expect(await service.findAll({})).toEqual({
         items: [],
         page: 1,
+        total: 501,
         pageSize: 20,
         hasMore: false,
       });

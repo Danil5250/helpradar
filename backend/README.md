@@ -55,6 +55,24 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Search and filters
+
+SRS §§3.2.8–3.2.9 apply to the announcement list and map. Gatherings follow §3.2.25.3. The authenticated `/mine` routes support keyword, category, urgency, date and status filters. Geographic parameters apply to the public announcement list and map.
+
+```http
+GET /api/announcements?q=питна+вода&categoryIds=1,5&urgentOnly=true&lat=50.45&lng=30.52&radius=5
+GET /api/announcements/map?q=питна+вода&categoryIds=1,5&urgentOnly=true&lat=50.45&lng=30.52&radius=5
+GET /api/gatherings?status=Closed&dateFrom=2026-03-01&dateTo=2026-03-31
+```
+
+- Send `q` after 300 ms without typing. Omit it for an empty search. A query contains 2–100 characters after trimming.
+- PostgreSQL matches all query words in the title and description using the `simple` dictionary. Title matches carry more weight. Announcements are ranked by relevance and then by distance when coordinates are available. Gatherings also match category names and keep active campaigns first.
+- `categoryIds` matches any selected ID. All other criteria must also match. Dates include both endpoints in `Europe/Kyiv`. Today uses the same date twice. A three-day period starts two calendar days before today.
+- `type` accepts `helpRequest` or `helpOffer` for announcements. Omit it for both. Public announcements are always active (§3.2.6). Public gatherings support `Active` and `Closed`. Other non-deleted statuses are available only to the owner on the corresponding `/mine` route.
+- Paginated responses return `total` before pagination. The gatherings header uses a separate `activeCount` for the entire public feed.
+
+Apply migration `1796900000000-AddFeedSearchIndexes` for the two GIN indexes required by §3.8. Run `npm run test:help` against local PostgreSQL to exercise the HTTP endpoints and migrations in a temporary database.
+
 ## Run tests
 
 ```bash

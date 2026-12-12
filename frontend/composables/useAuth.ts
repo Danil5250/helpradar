@@ -52,13 +52,25 @@ export const useAuth = () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } finally {
+      clearFeedSession();
       user.value = null;
       // the second factor of the admin panel belongs to the session that just ended
       useState<boolean>('admin.verified').value = false;
     }
   }
 
+  function clearFeedSession() {
+    const prefix = `feed.${user.value?.id ?? 'guest'}.`;
+    try {
+      for (const key of Object.keys(sessionStorage)) if (key.startsWith(prefix)) sessionStorage.removeItem(key);
+    } catch {
+      /* Storage may be disabled. */
+    }
+    useState('map.searchCenter').value = null;
+  }
+
   function sessionEnded(): void {
+    clearFeedSession();
     user.value = null;
     useState<boolean>('admin.verified').value = false;
   }

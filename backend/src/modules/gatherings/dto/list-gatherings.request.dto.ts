@@ -1,3 +1,4 @@
+import { FeedFiltersDto } from '../../../common/feed-filters.dto';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
@@ -7,7 +8,19 @@ export const GATHERING_SORTS = ['newest', 'urgent'] as const;
 export type GatheringSort = (typeof GATHERING_SORTS)[number];
 const PAGE = v('PAGE_INVALID', 'Invalid page number.');
 
-export class ListGatheringsRequestDto {
+export class OwnGatheringsQueryDto extends FeedFiltersDto {
+  @ApiPropertyOptional({ enum: ['Active', 'Closed', 'Hidden'] })
+  @IsOptional()
+  @IsIn(['Active', 'Closed', 'Hidden'], v('STATUS_INVALID', 'Invalid status.'))
+  status?: string;
+}
+
+export class ListGatheringsRequestDto extends FeedFiltersDto {
+  @ApiPropertyOptional({ enum: ['Active', 'Closed'] })
+  @IsOptional()
+  @IsIn(['Active', 'Closed'], v('STATUS_INVALID', 'Invalid public status.'))
+  status?: 'Active' | 'Closed';
+
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)

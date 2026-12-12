@@ -1,3 +1,4 @@
+import type { FeedQuery } from '~/utils/feedFilters';
 export type AnnouncementType = 'HelpRequest' | 'HelpOffer';
 export type AnnouncementStatus = 'Active' | 'InProgress' | 'Completed' | 'Hidden' | 'Closed' | 'Resolved' | 'Deleted';
 export type AnnouncementAction = 'edit' | 'close' | 'delete' | 'extend' | 'republish';
@@ -76,6 +77,7 @@ export interface AnnouncementDetails {
 }
 
 export interface AnnouncementPage {
+  total: number;
   items: AnnouncementListItem[];
   page: number;
   pageSize: number;
@@ -133,7 +135,7 @@ export interface MapBounds {
   west: number;
 }
 
-export interface MapQuery extends Partial<MapBounds> {
+export interface MapQuery extends Partial<MapBounds>, FeedQuery {
   lat: number;
   lng: number;
   radius: number;

@@ -4,7 +4,7 @@
     <div class="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-4">
       <div>
         <h1 class="font-kharkiv text-h5 sm:text-h3 xl:text-h2 md:whitespace-nowrap break-words">{{ title }}</h1>
-        <p class="text-sm text-sage mt-1" data-test="gathering-count">{{ t('gathering.active_count', { count: activeCount }) }}</p>
+        <p v-if="activeCount !== null" class="text-sm text-sage mt-1" data-test="gathering-count">{{ t('gathering.active_count', { count: activeCount }) }}</p>
       </div>
       <div class="flex flex-col md:flex-row gap-4 items-stretch md:items-center">
         <AppSelect v-model="sort" :options="sortOptions" :prefix="t('sort_by')" data-test="gathering-sort" />
@@ -32,7 +32,7 @@ import type { GatheringSort } from '~/types/gathering';
 
 // Props
 const sort = defineModel<GatheringSort>({ required: true });
-defineProps<{ title: string; activeCount: number }>();
+defineProps<{ title: string; activeCount: number | null }>();
 
 // Composables
 const { canPublish } = useAuth();

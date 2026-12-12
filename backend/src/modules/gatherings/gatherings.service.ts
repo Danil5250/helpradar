@@ -1,3 +1,4 @@
+import { applyFeedFilters } from '../../common/feed-search';
 import { Injectable, Inject } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
@@ -18,7 +19,10 @@ import {
   GatheringPhotoResponseDto,
   GatheringResponseDto,
 } from './dto/gathering.response.dto';
-import { ListGatheringsRequestDto } from './dto/list-gatherings.request.dto';
+import {
+  ListGatheringsRequestDto,
+  OwnGatheringsQueryDto,
+} from './dto/list-gatherings.request.dto';
 import { UpdateGatheringRequestDto } from './dto/update-gathering.request.dto';
 import { GatheringBalanceChange } from './entities/gathering-balance-change.entity';
 import {
@@ -53,7 +57,11 @@ export class GatheringsService {
     viewer?: AuthUser,
   ): Promise<GatheringPageResponseDto> {
     const page = query.page ?? 1;
-    const ids = this.publicQuery().select('gathering.id', 'id');
+    const ids = applyFeedFilters(this.publicQuery(), query, 'gathering').select(
+      'gathering.id',
+      'id',
+    );
+    const total = await ids.getCount();
     // closed gatherings stay visible with their reports, but below the active ones
     ids.orderBy(
       `CASE WHEN gathering.status = '${GatheringStatus.Active}' THEN 0 ELSE 1 END`,
@@ -77,6 +85,7 @@ export class GatheringsService {
         .map((id) => byId.get(id))
         .filter((entity) => entity !== undefined)
         .map((entity) => this.toDto(entity, viewer)),
+      total,
       page,
       pageSize: GATHERINGS_PAGE_SIZE,
       hasMore: rows.length > GATHERINGS_PAGE_SIZE,
@@ -88,12 +97,16 @@ export class GatheringsService {
     };
   }
 
-  async findMine(user: AuthUser): Promise<GatheringResponseDto[]> {
-    const entities = await this.fullQuery()
+  async findMine(
+    user: AuthUser,
+    query: OwnGatheringsQueryDto = {},
+  ): Promise<GatheringResponseDto[]> {
+    const qb = this.fullQuery()
       .where('gathering.userId = :userId', { userId: user.id })
       .andWhere('gathering.status != :deleted', {
         deleted: GatheringStatus.Deleted,
-      })
+      });
+    const entities = await applyFeedFilters(qb, query, 'gathering')
       .take(200)
       .getMany();
     return entities.map((entity) => this.toDto(entity, user));

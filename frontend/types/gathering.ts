@@ -47,6 +47,7 @@ export interface GatheringPayload {
 }
 
 export interface GatheringPage {
+  total: number;
   items: Gathering[];
   page: number;
   hasMore: boolean;

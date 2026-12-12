@@ -1,3 +1,4 @@
+import { applyFeedFilters, searchExcerpt } from '../../common/feed-search';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
@@ -45,6 +46,7 @@ import {
   AnnouncementSort,
   AnnouncementTypeFilter,
   ListAnnouncementsRequestDto,
+  OwnAnnouncementsQueryDto,
 } from './dto/list-announcements.request.dto';
 import { MapAnnouncementsRequestDto } from './dto/map-announcements.request.dto';
 import { MapAnnouncementsResponseDto } from './dto/map-announcements.response.dto';
@@ -183,7 +185,11 @@ export class AnnouncementService {
     const hasPoint = query.lat !== undefined && query.lng !== undefined;
     const postgis = hasPoint && (await this.hasPostgis());
 
-    const qb = this.activeQuery(viewer, query.type);
+    const qb = applyFeedFilters(
+      this.activeQuery(viewer, query.type),
+      query,
+      'a',
+    );
 
     if (hasPoint) {
       const distance = postgis
@@ -201,7 +207,12 @@ export class AnnouncementService {
         );
     }
 
-    if (query.sort === AnnouncementSort.Urgent) {
+    const total = await qb.clone().getCount();
+    if (query.q) {
+      qb.orderBy('relevance', 'DESC');
+      if (hasPoint) qb.addOrderBy('distance_km', 'ASC');
+      qb.addOrderBy('a.datePosted', 'DESC');
+    } else if (query.sort === AnnouncementSort.Urgent) {
       qb.orderBy('a.isUrgent', 'DESC').addOrderBy('a.datePosted', 'DESC');
     } else if (query.sort === AnnouncementSort.Nearest && hasPoint) {
       qb.orderBy('distance_km', 'ASC').addOrderBy('a.datePosted', 'DESC');
@@ -229,8 +240,10 @@ export class AnnouncementService {
           entity,
           thumbnails.get(entity.id) ?? null,
           distances.get(entity.id) ?? null,
+          query.q,
         ),
       ),
+      total,
       page,
       pageSize: PAGE_SIZE,
       hasMore: entities.length > PAGE_SIZE,
@@ -267,7 +280,11 @@ export class AnnouncementService {
     const mapDistance = postgis
       ? distanceSql(APPROX_GEOGRAPHY_SQL)
       : fallbackDistanceSql('approx_latitude', 'approx_longitude');
-    const qb = this.activeQuery(viewer, query.type, true)
+    const qb = applyFeedFilters(
+      this.activeQuery(viewer, query.type, true),
+      query,
+      'a',
+    )
       .addSelect(mapDistance, 'distance_km')
       .setParameters({ lat: query.lat, lng: query.lng, radius: query.radius });
     if (hasBounds) {
@@ -288,8 +305,10 @@ export class AnnouncementService {
     }
     const page = query.page ?? 1;
     const total = await qb.clone().getCount();
+    if (query.q)
+      qb.orderBy('relevance', 'DESC').addOrderBy('distance_km', 'ASC');
+    else qb.orderBy('distance_km', 'ASC');
     const { entities, raw } = await qb
-      .orderBy('distance_km', 'ASC')
       .addOrderBy('a.id', 'DESC')
       .offset((page - 1) * MAP_MARKERS_LIMIT)
       .limit(MAP_MARKERS_LIMIT)
@@ -303,10 +322,7 @@ export class AnnouncementService {
         id: entity.id,
         type: entity.type,
         title: entity.title ?? '',
-        description:
-          entity.description.length > 160
-            ? `${entity.description.slice(0, 157)}...`
-            : entity.description,
+        description: searchExcerpt(entity.description, query.q),
         category: { id: entity.category.id, name: entity.category.name },
         isUrgent: entity.isUrgent,
         datePosted: entity.datePosted.toISOString(),
@@ -325,8 +341,8 @@ export class AnnouncementService {
   }
 
   /**
-   * Active, not expired announcements. A signed-in user never sees their own ones (they are under
-   * "My announcements"), and the role decides which type is shown (offers for persons in need, requests for volunteers).
+   * SRS 3.2.6 and 3.2.9. The list excludes the viewer’s own posts. The map includes them.
+   * Omitting the type filter returns both help requests and offers.
    */
   private activeQuery(
     viewer: AuthUser | undefined,
@@ -352,15 +368,27 @@ export class AnnouncementService {
   }
 
   /** "My announcements" (SRS 3.2.5.3 step 1): everything the user has published except deleted entries. */
-  async findMine(user: AuthUser): Promise<OwnAnnouncementItemResponseDto[]> {
-    const entities = await this.announcements
+  async findMine(
+    user: AuthUser,
+    query: OwnAnnouncementsQueryDto = {},
+  ): Promise<OwnAnnouncementItemResponseDto[]> {
+    const qb = this.announcements
       .createQueryBuilder('a')
       .innerJoinAndSelect('a.category', 'category')
       .innerJoinAndSelect('a.user', 'user')
       .leftJoinAndSelect('user.volunteer', 'volunteer')
       .where('a.userId = :userId', { userId: user.id })
-      .andWhere('a.status != :deleted', { deleted: AnnouncementStatus.Deleted })
-      .orderBy('a.createdAt', 'DESC')
+      .andWhere('a.status != :deleted', {
+        deleted: AnnouncementStatus.Deleted,
+      });
+    if (query.type)
+      qb.andWhere('a.type = :type', {
+        type: ANNOUNCEMENT_TYPE_BY_FILTER[query.type],
+      });
+    applyFeedFilters(qb, query, 'a');
+    if (query.q) qb.orderBy('relevance', 'DESC');
+    const entities = await qb
+      .addOrderBy('a.createdAt', 'DESC')
       .addOrderBy('a.id', 'DESC')
       .limit(200)
       .getMany();
@@ -382,7 +410,12 @@ export class AnnouncementService {
     return entities.map((entity) => {
       const deleteBlockedByOngoingHelp = blockedOfferIds.has(entity.id);
       return Object.assign(
-        this.toListItem(entity, thumbnails.get(entity.id) ?? null, null),
+        this.toListItem(
+          entity,
+          thumbnails.get(entity.id) ?? null,
+          null,
+          query.q,
+        ),
         {
           viewsCount: entity.viewsCount,
           responsesCount: entity.responsesCount,
@@ -988,17 +1021,14 @@ export class AnnouncementService {
     entity: Announcement,
     thumbnail: AnnouncementPhoto | null,
     distanceKm: number | null,
+    keyword?: string,
   ): AnnouncementListItemResponseDto {
-    const description = entity.description;
     return {
       id: entity.id,
       type: entity.type,
       status: entity.status,
       title: entity.title ?? '',
-      excerpt:
-        description.length > 160
-          ? `${description.slice(0, 157).trimEnd()}...`
-          : description,
+      excerpt: searchExcerpt(entity.description, keyword),
       category: { id: entity.category.id, name: entity.category.name },
       isUrgent: entity.isUrgent,
       datePosted: entity.datePosted.toISOString(),
