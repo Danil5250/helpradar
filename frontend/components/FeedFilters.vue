@@ -35,7 +35,7 @@
           >{{ t('search.status') }}
           <select v-model="model.status" class="rounded-lg border border-sage px-3 py-2">
             <option value="">{{ t('search.any') }}</option>
-            <option v-for="status in statuses" :key="status" :value="status">{{ t('status.' + status) }}</option>
+            <option v-for="status in statuses" :key="status" :value="status">{{ statusText(status) }}</option>
           </select>
         </label>
         <label class="grid gap-1"
@@ -105,6 +105,7 @@ const open = ref(false);
 const error = computed(() => filterError(model.value));
 const placeholder = computed(() => t(props.gathering ? 'search.gatherings' : 'search.announcements'));
 const statuses = computed(() => ['Active', 'Closed', ...(props.mine ? ['Hidden'] : []), ...(!props.gathering ? ['InProgress', 'Completed', 'Resolved'] : [])]);
+const statusText = (status: string) => t(`${props.gathering ? 'gathering.status' : 'status'}.${status}`);
 const periods = ['1', '3', '7', 'custom'];
 const periodText = (period: string) => t('search.period_' + period);
 const chips = computed(() => {
@@ -124,7 +125,7 @@ const chips = computed(() => {
   if (state.status)
     result.push({
       key: 'status',
-      text: t('status.' + state.status),
+      text: statusText(state.status),
       remove: () => {
         state.status = '';
       },

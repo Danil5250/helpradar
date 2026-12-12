@@ -614,6 +614,11 @@
     "urgent": "Терміновий",
     "active": "Активний",
     "closed": "Збір закрито",
+    "status": {
+      "Active": "Активний",
+      "Closed": "Закритий",
+      "Hidden": "Прихований"
+    },
     "of": "з {sum}",
     "progress": "Зібрано {percent}%",
     "goal_reached": "Ціль досягнуто · {percent}%",

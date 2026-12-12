@@ -614,6 +614,11 @@
     "urgent": "Urgent",
     "active": "Active",
     "closed": "Closed",
+    "status": {
+      "Active": "Active",
+      "Closed": "Closed",
+      "Hidden": "Hidden"
+    },
     "of": "of {sum}",
     "progress": "{percent}% collected",
     "goal_reached": "Goal reached · {percent}%",
