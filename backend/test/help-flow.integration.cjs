@@ -119,6 +119,7 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
       });
       await admin.connect();
       await admin.query(`CREATE DATABASE "${database}"`);
+      await admin.query(`ALTER DATABASE "${database}" SET timezone TO 'UTC'`);
       Object.assign(process.env, {
         NODE_ENV: 'test',
         DB_NAME: database,

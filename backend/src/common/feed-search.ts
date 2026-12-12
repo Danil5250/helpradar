@@ -77,12 +77,12 @@ export function applyFeedFilters<T extends ObjectLiteral>(
   }
   if (dateFrom)
     qb.andWhere(
-      `${date} >= (CAST(:dateFrom AS date) AT TIME ZONE 'Europe/Kyiv')`,
+      `${date} >= (CAST(CAST(:dateFrom AS date) AS timestamp) AT TIME ZONE 'Europe/Kyiv')`,
       { dateFrom },
     );
   if (dateTo)
     qb.andWhere(
-      `${date} < ((CAST(:dateTo AS date) + 1) AT TIME ZONE 'Europe/Kyiv')`,
+      `${date} < (CAST(CAST(:dateTo AS date) + 1 AS timestamp) AT TIME ZONE 'Europe/Kyiv')`,
       { dateTo },
     );
   if (q) {
