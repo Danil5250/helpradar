@@ -16,11 +16,13 @@ import type { AuthUser } from '../auth/auth-user';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { AdminCategoriesService } from './admin-categories.service';
+import { AdminGatheringsService } from './admin-gatherings.service';
 import { AdminUsersService } from './admin-users.service';
 import { AdminGuard, AdminRoleGuard } from './admin.guard';
 import { AuditService } from './audit.service';
 import { DashboardService } from './dashboard.service';
 import {
+  AdminGatheringsRequestDto,
   AdminUsersRequestDto,
   AuditRequestDto,
   BlockUserRequestDto,
@@ -87,6 +89,7 @@ export class AdminController {
   constructor(
     private readonly dashboardService: DashboardService,
     private readonly moderation: ModerationService,
+    private readonly gatherings: AdminGatheringsService,
     private readonly users: AdminUsersService,
     private readonly categories: AdminCategoriesService,
     private readonly audit: AuditService,
@@ -169,6 +172,14 @@ export class AdminController {
       dto.decision,
       dto.reason || null,
     );
+  }
+
+  // Gatherings ----------------------------------------------------------------------------------
+
+  @Get('gatherings')
+  @ApiOperation({ summary: 'All gatherings for moderation (SRS 3.2.21)' })
+  listGatherings(@Query() query: AdminGatheringsRequestDto) {
+    return this.gatherings.list(query);
   }
 
   // 3.2.22 Users --------------------------------------------------------------------------------
