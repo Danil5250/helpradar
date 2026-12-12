@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +62,7 @@ fun ChatListScreen(
     onChannelClick: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     val repository = remember { ChatRepository() }
@@ -148,7 +150,7 @@ fun ChatListScreen(
                             when (val res = repository.hideChannelForMe(idToRemove)) {
                                 is Resource.Success -> {
                                     channels = channels.filterNot { it.id == idToRemove }
-                                    Toast.makeText(context, context.getString(R.string.chat_deleted_toast), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, resources.getString(R.string.chat_deleted_toast), Toast.LENGTH_SHORT).show()
                                 }
                                 is Resource.Error -> {
                                     Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()

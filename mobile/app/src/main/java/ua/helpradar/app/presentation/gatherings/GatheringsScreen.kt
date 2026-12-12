@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -181,7 +182,11 @@ fun GatheringsScreen(
                                 )
                             }
                             Text(
-                                text = stringResource(R.string.gatherings_active_count_short, state.activeCampaignsCount),
+                                text = pluralStringResource(
+                                    R.plurals.gatherings_active_count_short,
+                                    state.activeCampaignsCount,
+                                    state.activeCampaignsCount
+                                ),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,

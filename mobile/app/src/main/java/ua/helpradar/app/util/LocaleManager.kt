@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,16 +18,15 @@ object LocaleManager {
     private const val PREFS_NAME = "helpradar_locale_prefs"
     private const val KEY_LANGUAGE = "app_language"
 
-    private val _currentLanguage = MutableStateFlow(normalizeLanguage(Locale.getDefault().language))
+    private val _currentLanguage = MutableStateFlow(LANG_EN)
     val currentLanguage: StateFlow<String> = _currentLanguage.asStateFlow()
 
     fun setLanguage(context: Context, languageTag: String) {
         val normalized = normalizeLanguage(languageTag)
         val prefsContext = context.applicationContext ?: context
-        prefsContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_LANGUAGE, normalized)
-            .apply()
+        prefsContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putString(KEY_LANGUAGE, normalized)
+        }
         Locale.setDefault(localeForTag(normalized))
         _currentLanguage.value = normalized
     }

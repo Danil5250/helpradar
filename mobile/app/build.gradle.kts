@@ -40,6 +40,11 @@ android {
     buildFeatures {
         compose = true
     }
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
     testOptions {
         unitTests.isReturnDefaultValues = true
     }

@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ fun AnnouncementDetailsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     val chatRepository = remember { ChatRepository() }
     var fullScreenPhotoUrl by remember { mutableStateOf<String?>(null) }
@@ -561,17 +563,17 @@ fun AnnouncementDetailsScreen(
                                         action = Intent.ACTION_SEND
                                         putExtra(
                                             Intent.EXTRA_TEXT,
-                                            context.getString(
+                                            resources.getString(
                                                 R.string.details_share_text,
                                                 item.title,
-                                                CategoryLocalization.localize(context, item.category.name, item.category.id),
+                                                CategoryLocalization.localize(resources, item.category.name, item.category.id),
                                                 resolvedAddress ?: ""
                                             )
                                         )
                                         type = "text/plain"
                                     }
                                     context.startActivity(
-                                        Intent.createChooser(sendIntent, context.getString(R.string.details_share_chooser))
+                                        Intent.createChooser(sendIntent, resources.getString(R.string.details_share_chooser))
                                     )
                                 },
                                 shape = CircleShape,

@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +73,7 @@ fun ChatRoomScreen(
     onOpenAnnouncement: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     val repository = remember { ChatRepository() }
     val listState = rememberLazyListState()
@@ -371,7 +373,7 @@ fun ChatRoomScreen(
                                                     )
                                                     Toast.makeText(
                                                         context,
-                                                        context.getString(
+                                                        resources.getString(
                                                             if (!blockedByMe) R.string.chat_user_blocked_toast
                                                             else R.string.chat_user_unblocked_toast
                                                         ),
@@ -656,7 +658,7 @@ fun ChatRoomScreen(
                                     } catch (_: Exception) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.chat_open_file_error),
+                                            resources.getString(R.string.chat_open_file_error),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }

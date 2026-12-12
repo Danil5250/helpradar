@@ -1,6 +1,7 @@
 package ua.helpradar.app.util
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -69,6 +70,11 @@ object CategoryLocalization {
     fun localize(context: Context, name: String?, id: Int? = null): String {
         val resId = resIdFor(name, id)
         return if (resId != null) context.getString(resId) else name?.trim().orEmpty()
+    }
+
+    fun localize(resources: Resources, name: String?, id: Int? = null): String {
+        val resId = resIdFor(name, id)
+        return if (resId != null) resources.getString(resId) else name?.trim().orEmpty()
     }
 
     fun matchesQuery(categoryName: String, query: String, id: Int? = null): Boolean {

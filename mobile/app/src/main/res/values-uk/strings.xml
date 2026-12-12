@@ -230,7 +230,12 @@
     <string name="feed_empty_subtitle">За вибраними критеріями немає оголошень. Спробуйте змінити фільтри або створіть власне</string>
     <string name="feed_empty_default_title">Оголошень поки немає</string>
     <string name="feed_empty_default_subtitle">Спробуйте змінити фільтри або створіть власне оголошення</string>
-    <string name="feed_pagination_summary">Показано %1$d оголошень (сторінка %2$d)</string>
+    <plurals name="feed_pagination_summary">
+        <item quantity="one">Показано %1$d оголошення (сторінка %2$d)</item>
+        <item quantity="few">Показано %1$d оголошення (сторінка %2$d)</item>
+        <item quantity="many">Показано %1$d оголошень (сторінка %2$d)</item>
+        <item quantity="other">Показано %1$d оголошень (сторінка %2$d)</item>
+    </plurals>
     <string name="feed_close_dialog_title">Закрити оголошення?</string>
     <string name="feed_close_dialog_text">Оголошення отримає статус «Закрито» та зникне з активного пошуку.</string>
     <string name="feed_close_dialog_confirm">Так, закрити</string>
@@ -347,7 +352,12 @@
     <string name="gatherings_tab_urgent">Термінові</string>
     <string name="gatherings_tab_completed">Завершені</string>
     <string name="gatherings_total_collected">Зібрано разом</string>
-    <string name="gatherings_active_count_short">%1$d активних</string>
+    <plurals name="gatherings_active_count_short">
+        <item quantity="one">%1$d активний</item>
+        <item quantity="few">%1$d активні</item>
+        <item quantity="many">%1$d активних</item>
+        <item quantity="other">%1$d активних</item>
+    </plurals>
     <string name="gatherings_load_error">Помилка завантаження зборів</string>
     <string name="gatherings_empty_mine">У вас немає власних зборів</string>
     <string name="gatherings_empty_filtered">Зборів за вибраними критеріями не знайдено</string>

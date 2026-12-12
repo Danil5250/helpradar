@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -154,6 +155,7 @@ fun MapScreen(
 ) {
     val state by feedViewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -325,7 +327,7 @@ fun MapScreen(
         if (start == null || destLat == null || destLng == null || (destLat == 0.0 && destLng == 0.0)) {
             Toast.makeText(
                 context,
-                context.getString(R.string.map_enable_gps_or_search_toast),
+                resources.getString(R.string.map_enable_gps_or_search_toast),
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -375,7 +377,7 @@ fun MapScreen(
             } else {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.map_city_not_found_toast, cityName),
+                    resources.getString(R.string.map_city_not_found_toast, cityName),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -554,7 +556,7 @@ fun MapScreen(
                         val marker = Marker(mapView).apply {
                             position = cluster.center
                             if (cluster.items.size > 1) {
-                                title = context.getString(R.string.map_cluster_title, cluster.items.size)
+                                title = resources.getString(R.string.map_cluster_title, cluster.items.size)
                                 icon = BitmapDrawable(
                                     mapView.context.resources,
                                     createClusterBitmap(cluster.items.size)
@@ -845,7 +847,7 @@ fun MapScreen(
                         if (!isLocationEnabled(context)) {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.map_enable_gps_toast),
+                                resources.getString(R.string.map_enable_gps_toast),
                                 Toast.LENGTH_LONG
                             ).show()
                             return@clickable
@@ -861,7 +863,7 @@ fun MapScreen(
                             MapCameraMemory.lastZoom = targetZoom
                             mapViewRef?.controller?.animateTo(myLoc, targetZoom, 800L)
                         } else {
-                            Toast.makeText(context, context.getString(R.string.map_locating_gps_toast), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.map_locating_gps_toast), Toast.LENGTH_SHORT).show()
                             userLocationOverlay?.enableMyLocation()
                         }
                     }
@@ -927,7 +929,7 @@ fun MapScreen(
                             } else {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.map_coords_unavailable_toast),
+                                    resources.getString(R.string.map_coords_unavailable_toast),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }

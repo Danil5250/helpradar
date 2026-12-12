@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- App & Common -->
     <string name="app_name">HelpRadar</string>
     <string name="app_logo_cd">HelpRadar Logo</string>
@@ -230,7 +230,10 @@
     <string name="feed_empty_subtitle">No announcements match your filters. Try changing the filters or create your own.</string>
     <string name="feed_empty_default_title">No announcements yet</string>
     <string name="feed_empty_default_subtitle">Try changing the filters or create your own announcement</string>
-    <string name="feed_pagination_summary">Showing %1$d announcements (page %2$d)</string>
+    <plurals name="feed_pagination_summary">
+        <item quantity="one">Showing %1$d announcement (page %2$d)</item>
+        <item quantity="other">Showing %1$d announcements (page %2$d)</item>
+    </plurals>
     <string name="feed_close_dialog_title">Close announcement?</string>
     <string name="feed_close_dialog_text">The announcement will be marked as Closed and removed from active search.</string>
     <string name="feed_close_dialog_confirm">Yes, close</string>
@@ -347,7 +350,10 @@
     <string name="gatherings_tab_urgent">Urgent</string>
     <string name="gatherings_tab_completed">Completed</string>
     <string name="gatherings_total_collected">Total raised</string>
-    <string name="gatherings_active_count_short">%1$d active</string>
+    <plurals name="gatherings_active_count_short">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
     <string name="gatherings_load_error">Failed to load gatherings</string>
     <string name="gatherings_empty_mine">You have no gatherings yet</string>
     <string name="gatherings_empty_filtered">No gatherings match your criteria</string>
@@ -431,7 +437,7 @@
     <string name="map_error_permission_denied">Could not determine location: location permission is denied.</string>
     <string name="map_error_gps_off">Could not load current location: GPS is turned off on the device.</string>
     <string name="map_enable_action">Enable</string>
-    <string name="map_found_in_radius">Found: %1$d within %2$d km • approximate areas</string>
+    <string name="map_found_in_radius" tools:ignore="PluralsCandidate">Found: %1$d within %2$d km • approximate areas</string>
     <string name="map_total_announcements">Total announcements: %1$d • approximate areas</string>
     <string name="map_enable_gps_toast">Enable geolocation (GPS) in device settings</string>
     <string name="map_locating_gps_toast">Determining GPS coordinates…</string>
