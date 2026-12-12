@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { osrmServiceUrl, straightDistanceKm, travelTime } from '../utils/routing';
+import { osrmServiceUrl, straightDistanceKm, transitDirectionsUrl, travelTime } from '../utils/routing';
 
 describe('routes', () => {
   it('measures the straight distance', () => {
@@ -16,5 +16,11 @@ describe('routes', () => {
 
   it('selects the OSRM server of the travel mode', () => {
     expect(osrmServiceUrl('https://osrm.test/routed-{mode}/route/v1', 'bike')).toBe('https://osrm.test/routed-bike/route/v1');
+  });
+
+  it('opens public transport directions with the selected start and destination', () => {
+    const url = new URL(transitDirectionsUrl({ lat: 50, lng: 30 }, { lat: 49, lng: 31 }));
+    expect(url.origin).toBe('https://www.google.com');
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ api: '1', origin: '49,31', destination: '50,30', travelmode: 'transit' });
   });
 });

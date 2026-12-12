@@ -11,5 +11,4 @@ export class MapMarkerResponseDto {
   datePosted: string;
   distanceKm: number;
   approxLocation: { latitude: number; longitude: number };
-  location: { latitude: number; longitude: number };
 }

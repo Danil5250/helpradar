@@ -1,18 +1,7 @@
 <template>
   <div class="flex flex-col h-full min-h-0">
     <div class="p-4 border-b border-sand-dark">
-      <div class="flex items-center justify-between gap-3 mb-2">
-        <h1 class="font-bold text-lg">{{ t('chat.dialogs') }}</h1>
-        <span
-          class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-mono font-bold whitespace-nowrap"
-          :class="status === 'online' ? 'border-[#C5DDC3] bg-[#EAF4E6] text-chat-online' : 'border-sand-dark bg-chat-surface text-sage'"
-          role="status"
-          data-test="chat-status"
-        >
-          <span class="w-2 h-2 rounded-full" :class="status === 'online' ? 'bg-chat-online' : 'bg-sage'" aria-hidden="true" />WSS ·
-          {{ t(status === 'online' ? 'chat.online' : 'chat.connecting') }}
-        </span>
-      </div>
+      <h1 class="font-bold text-lg mb-2">{{ t('chat.dialogs') }}</h1>
       <input
         v-model="search"
         type="search"
@@ -97,9 +86,6 @@ defineProps<{ dialogs: ChatDialog[]; selected: string | null; loading: boolean; 
 
 // Emits
 const emit = defineEmits<{ select: [id: string]; more: [] }>();
-
-// Composables
-const { status } = useChat();
 
 // Utils
 const { t, locale } = useI18n();

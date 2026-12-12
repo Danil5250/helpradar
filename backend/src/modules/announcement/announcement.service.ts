@@ -55,17 +55,32 @@ import { AnnouncementType } from './enums/announcement-type.enum';
 import { ModerationService } from './moderation.service';
 import { isBlocked } from '../users/users.service';
 
-/** Great-circle distance in km between the parameters :lat/:lng and the public point of the announcement. */
-const DISTANCE_SQL = `6371 * 2 * ASIN(LEAST(1, SQRT(
-  POWER(SIN(RADIANS(CAST("a"."approx_latitude" AS double precision) - :lat) / 2), 2) +
-  COS(RADIANS(:lat)) * COS(RADIANS(CAST("a"."approx_latitude" AS double precision))) *
-  POWER(SIN(RADIANS(CAST("a"."approx_longitude" AS double precision) - :lng) / 2), 2))))`;
+/** Geography gives distances in metres and uses the matching GiST expression indexes. */
+const geographySql = (latitude: string, longitude: string) =>
+  `ST_SetSRID(ST_MakePoint("a"."${longitude}"::double precision, "a"."${latitude}"::double precision), 4326)::geography`;
+const APPROX_GEOGRAPHY_SQL = geographySql(
+  'approx_latitude',
+  'approx_longitude',
+);
+const POINT_SQL = 'ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography';
+const distanceSql = (geography: string) =>
+  `ST_Distance(${geography}, ${POINT_SQL}) / 1000`;
+const withinSql = (geography: string) =>
+  `ST_DWithin(${geography}, ${POINT_SQL}, :radius * 1000)`;
+/** Used only on PostgreSQL installations that do not provide PostGIS. */
+const fallbackDistanceSql = (latitude: string, longitude: string) =>
+  `6371 * 2 * ASIN(LEAST(1, SQRT(
+    POWER(SIN(RADIANS("a"."${latitude}"::double precision - :lat) / 2), 2) +
+    COS(RADIANS(:lat)) * COS(RADIANS("a"."${latitude}"::double precision)) *
+    POWER(SIN(RADIANS("a"."${longitude}"::double precision - :lng) / 2), 2))))`;
 
 const displayName = (user: { firstName: string; lastName: string }) =>
   `${user.firstName} ${user.lastName.charAt(0)}.`;
 
 @Injectable()
 export class AnnouncementService {
+  private postgisEnabled?: Promise<boolean>;
+
   constructor(
     @InjectRepository(Announcement)
     private readonly announcements: Repository<Announcement>,
@@ -83,6 +98,14 @@ export class AnnouncementService {
     @Inject(appConfig.KEY)
     private readonly config: ConfigType<typeof appConfig>,
   ) {}
+
+  private hasPostgis(): Promise<boolean> {
+    return (this.postgisEnabled ??= this.dataSource
+      .query(
+        "SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'postgis') AS enabled",
+      )
+      .then((rows: { enabled: boolean }[]) => rows[0]?.enabled === true));
+  }
 
   // ---------------------------------------------------------------------------------------------
   // 3.2.4 Creating a help announcement
@@ -158,17 +181,24 @@ export class AnnouncementService {
   ): Promise<AnnouncementPageResponseDto> {
     const page = query.page ?? 1;
     const hasPoint = query.lat !== undefined && query.lng !== undefined;
+    const postgis = hasPoint && (await this.hasPostgis());
 
     const qb = this.activeQuery(viewer, query.type);
 
     if (hasPoint) {
-      qb.addSelect(DISTANCE_SQL, 'distance_km').setParameters({
+      const distance = postgis
+        ? distanceSql(APPROX_GEOGRAPHY_SQL)
+        : fallbackDistanceSql('approx_latitude', 'approx_longitude');
+      qb.addSelect(distance, 'distance_km').setParameters({
         lat: query.lat,
         lng: query.lng,
       });
       // 3.2.19 radius search: the list shows only what is inside the circle
       if (query.radius)
-        qb.andWhere(`${DISTANCE_SQL} <= :radius`, { radius: query.radius });
+        qb.andWhere(
+          postgis ? withinSql(APPROX_GEOGRAPHY_SQL) : `${distance} <= :radius`,
+          { radius: query.radius },
+        );
     }
 
     if (query.sort === AnnouncementSort.Urgent) {
@@ -233,26 +263,28 @@ export class AnnouncementService {
       });
     }
     // Unlike the discovery list, the map also includes the viewer's own requests.
-    const mapDistance = DISTANCE_SQL.replaceAll(
-      'approx_latitude',
-      'latitude',
-    ).replaceAll('approx_longitude', 'longitude');
+    const postgis = await this.hasPostgis();
+    const mapDistance = postgis
+      ? distanceSql(APPROX_GEOGRAPHY_SQL)
+      : fallbackDistanceSql('approx_latitude', 'approx_longitude');
     const qb = this.activeQuery(viewer, query.type, true)
       .addSelect(mapDistance, 'distance_km')
       .setParameters({ lat: query.lat, lng: query.lng, radius: query.radius });
     if (hasBounds) {
-      qb.andWhere('a.latitude BETWEEN :south AND :north', {
+      qb.andWhere('a.approxLatitude BETWEEN :south AND :north', {
         south: query.south,
         north: query.north,
       });
       qb.andWhere(
         query.west! <= query.east!
-          ? 'a.longitude BETWEEN :west AND :east'
-          : '(a.longitude >= :west OR a.longitude <= :east)',
+          ? 'a.approxLongitude BETWEEN :west AND :east'
+          : '(a.approxLongitude >= :west OR a.approxLongitude <= :east)',
         { west: query.west, east: query.east },
       );
     } else {
-      qb.andWhere(`${mapDistance} <= :radius`);
+      qb.andWhere(
+        postgis ? withinSql(APPROX_GEOGRAPHY_SQL) : `${mapDistance} <= :radius`,
+      );
     }
     const page = query.page ?? 1;
     const total = await qb.clone().getCount();
@@ -283,7 +315,6 @@ export class AnnouncementService {
           latitude: entity.approxLatitude,
           longitude: entity.approxLongitude,
         },
-        location: { latitude: entity.latitude, longitude: entity.longitude },
       })),
       total,
       radiusKm: query.radius,
@@ -408,6 +439,15 @@ export class AnnouncementService {
       viewer !== undefined &&
       entity.status === AnnouncementStatus.InProgress &&
       entity.volunteerWhoComplete?.userId === viewer.id;
+    const isConfirmedRecipient =
+      viewer !== undefined &&
+      entity.type === AnnouncementType.HelpOffer &&
+      (await this.ongoingDirectHelp()
+        .andWhere('response.offerId = :offerId', { offerId: id })
+        .andWhere('response.requesterId = :requesterId', {
+          requesterId: viewer.id,
+        })
+        .getExists());
     const deleteBlockedByOngoingHelp =
       isOwner &&
       entity.type === AnnouncementType.HelpOffer &&
@@ -417,7 +457,7 @@ export class AnnouncementService {
     return this.toDetails(
       entity,
       isOwner,
-      isConfirmedVolunteer,
+      isConfirmedVolunteer || isConfirmedRecipient,
       await this.comments.canReview(entity, viewer),
       deleteBlockedByOngoingHelp,
     );
@@ -982,7 +1022,7 @@ export class AnnouncementService {
   private toDetails(
     entity: Announcement,
     isOwner: boolean,
-    isConfirmedVolunteer: boolean,
+    isConfirmedParticipant: boolean,
     canReview: boolean,
     deleteBlockedByOngoingHelp: boolean,
   ): AnnouncementDetailsResponseDto {
@@ -1016,14 +1056,17 @@ export class AnnouncementService {
       isOwner,
       moderationNote: isOwner ? entity.moderationNote : null,
       exactLocation:
-        isOwner || isConfirmedVolunteer
+        isOwner || isConfirmedParticipant
           ? {
               latitude: entity.latitude,
               longitude: entity.longitude,
               address: entity.currentLocation,
             }
           : null,
-      canBuildRoute: isConfirmedVolunteer,
+      canBuildRoute:
+        entity.status === AnnouncementStatus.Active ||
+        entity.status === AnnouncementStatus.InProgress ||
+        isConfirmedParticipant,
       allowedActions: isOwner
         ? this.allowedActions(entity, deleteBlockedByOngoingHelp)
         : [],

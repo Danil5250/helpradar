@@ -29,7 +29,7 @@ export function distanceMeters(a: GeoPoint, b: GeoPoint): number {
 /**
  * Public ("approximate") location of an announcement (SRS 3.2.4.3 step 7): the exact point is
  * shifted in a random direction by a random distance between `minMeters` and `maxMeters`
- * (SRS: within 300 m). A minimum shift keeps the exact address from leaking when the random
+ * A minimum shift keeps the exact address from leaking when the random
  * distance happens to be tiny.
  */
 export function randomShift(

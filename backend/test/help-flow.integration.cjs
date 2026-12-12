@@ -845,10 +845,9 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     assert.equal(visible.status, 200, JSON.stringify(visible.body));
     const marker = visible.body.items.find((item) => item.id === request.id);
     assert(marker, 'The author must also see their request on the map.');
-    assert.deepEqual(marker.location, {
-      latitude: 50.4501,
-      longitude: 30.5234,
-    });
+    assert.deepEqual(marker.approxLocation, request.approxLocation);
+    assert.equal(Object.hasOwn(marker, 'location'), false);
+    assert.equal(Object.hasOwn(marker, 'exactLocation'), false);
     assert.equal(
       marker.description,
       'Updated details for the map popup and public link.',

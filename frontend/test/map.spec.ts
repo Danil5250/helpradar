@@ -11,8 +11,7 @@ const marker = (id: number): MapMarker => ({
   isUrgent: false,
   datePosted: '2026-11-15',
   distanceKm: 1,
-  location: { latitude: 50, longitude: 30 },
-  approxLocation: { latitude: 51, longitude: 31 },
+  approxLocation: { latitude: 50, longitude: 30 },
 });
 
 describe('interactive map acceptance criteria', () => {
@@ -48,7 +47,7 @@ describe('interactive map acceptance criteria', () => {
   });
 
   it('clusters the actual marker locations and splits nearby markers as the scale increases', () => {
-    const markers = [marker(1), { ...marker(2), location: { latitude: 50, longitude: 30.1 } }];
+    const markers = [marker(1), { ...marker(2), approxLocation: { latitude: 50, longitude: 30.1 } }];
     expect(groupMapMarkers(markers, ({ longitude }) => ({ x: (longitude - 30) * 10, y: 0 }))).toHaveLength(1);
     expect(groupMapMarkers(markers, ({ longitude }) => ({ x: (longitude - 30) * 1000, y: 0 }))).toHaveLength(2);
   });
