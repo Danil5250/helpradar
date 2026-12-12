@@ -1,4 +1,70 @@
 {
+  "how": {
+    "nav": "HOW IT WORKS",
+    "helmet": "How it works - HelpRadar",
+    "description": "Learn how to find or offer help, coordinate it, and support a fundraiser on HelpRadar.",
+    "eyebrow": "Get to know HelpRadar",
+    "title": "Help nearby. From the first step to the result.",
+    "intro": "HelpRadar connects people who need support with volunteers. Here's how to get started and what happens next.",
+    "browse": "Browse announcements",
+    "see_steps": "See the steps",
+    "radar_you": "You",
+    "radar_help": "Help",
+    "roles_eyebrow": "Choose your path",
+    "roles_title": "There's a place for everyone",
+    "roles_intro": "You can ask for help, offer it, or simply see what's happening nearby.",
+    "recipient_label": "If you need help",
+    "recipient_title": "Tell others what you need",
+    "recipient_text": "Create a request with a description and location, or respond to a volunteer's offer without posting your own announcement. Once confirmed, arrange the details of the help.",
+    "recipient_link": "Find help",
+    "volunteer_label": "If you want to help",
+    "volunteer_title": "Find someone who needs you",
+    "volunteer_text": "Explore requests nearby, respond to one, or create your own offer. Once a response is confirmed, you can arrange the help.",
+    "volunteer_link": "Browse requests",
+    "steps_eyebrow": "Four simple steps",
+    "steps_title": "From announcement to real help",
+    "steps": {
+      "find": { "title": "Find an announcement", "text": "Browse the list or map. Open a request or offer to see the details and check the distance." },
+      "respond": {
+        "title": "Take the first step",
+        "text": "A volunteer can respond to a request. Someone seeking help can respond to an offer or send their own request to the volunteer."
+      },
+      "confirm": {
+        "title": "Arrange the help",
+        "text": "Discuss the details in chat. Once a response is confirmed, participants can see the exact meeting place."
+      },
+      "finish": {
+        "title": "Finish and share feedback",
+        "text": "Once help has been given, the recipient confirms completion and can leave a review for the volunteer."
+      }
+    },
+    "privacy_eyebrow": "Location and privacy",
+    "meters_range": "500–700 m",
+    "privacy_title": "The exact place is revealed at the right time",
+    "privacy_text": "Before help is confirmed, the map shows only an approximate point shifted 500–700 m from the exact address. The author can always see their own location; a confirmed participant gains access to it after the arrangement is accepted.",
+    "route_text": "For an active announcement, you can route to the approximate point to estimate your trip. After confirmation, the route leads to the exact place.",
+    "gatherings_eyebrow": "Another way to help",
+    "gatherings_title": "Support a fundraiser",
+    "gatherings_text": "Browse fundraisers and support them through a monobank jar or by card when card payments are available. Contributions go directly to the author, who can add a report after the fundraiser closes.",
+    "gatherings_link": "Browse fundraisers",
+    "faq_title": "The essentials",
+    "faq": {
+      "account": {
+        "question": "Can I browse without registering?",
+        "answer": "Yes. The list, map, and announcement details are available to guests. To publish or respond to an announcement, create an account, verify your email, and log in."
+      },
+      "location": {
+        "question": "When will others see my exact address?",
+        "answer": "The author sees it immediately. Others see an approximate area; the exact place is shared only with a participant once help is confirmed."
+      },
+      "finish": {
+        "question": "Who completes the arrangement?",
+        "answer": "The person receiving help confirms that it has been given. They can then rate the volunteer and leave a review."
+      }
+    },
+    "cta_title": "Start with what's nearby",
+    "cta_text": "Explore announcements in your area. You may find the support you need or an opportunity to help someone else."
+  },
   "acc_creation": "ACCOUNT CREATION",
   "account_login": "ACCOUNT LOGIN",
   "ad_author": "Announcement author",

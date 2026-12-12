@@ -12,6 +12,9 @@
           <li>
             <NuxtLink to="/gatherings" class="hover:text-forest hover:underline">{{ t('gathering.title') }}</NuxtLink>
           </li>
+          <li>
+            <NuxtLink to="/how-it-works" class="hover:text-forest hover:underline">{{ t('how.nav') }}</NuxtLink>
+          </li>
           <li v-if="isAuthenticated && !isAdmin">
             <NuxtLink to="/my-announcements" class="hover:text-forest hover:underline">{{ t('my_announcements') }}</NuxtLink>
           </li>

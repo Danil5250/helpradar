@@ -5,15 +5,8 @@
     :inert="!isOpen"
   >
     <nav class="h-full flex flex-col gap-5 overflow-y-auto px-8 md:px-12 pt-6 pb-24 text-lg">
-      <NavItem
-        v-for="(item, index) in navItems"
-        :key="item.to"
-        :text="item.text"
-        :to="item.to"
-        :badge="item.badge"
-        :nested="item.nested"
-        :is-last="index === navItems.length - 1"
-      />
+      <NavItem v-for="item in navItems" :key="item.to" :text="item.text" :to="item.to" :badge="item.badge" :nested="item.nested" />
+      <NavItem :text="t('how.nav')" to="/how-it-works" is-last />
 
       <!-- the account block: who is signed in on the left, language and the account buttons on the right -->
       <div class="mt-4 pt-6 border-t-2 border-sand flex flex-col md:flex-row md:items-center md:justify-between gap-5">
