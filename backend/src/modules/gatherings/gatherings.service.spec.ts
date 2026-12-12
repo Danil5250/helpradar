@@ -66,6 +66,7 @@ describe('GatheringsService', () => {
     query.getCount = jest.fn(async () => 1);
     manager = {
       query: jest.fn(),
+      insert: jest.fn(),
       count: jest.fn(async () => 0),
       create: jest.fn((_type, value) => value),
       save: jest.fn(async (first, second) => second ?? { ...first, id: 7 }),

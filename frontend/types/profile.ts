@@ -42,6 +42,13 @@ export interface ProfileUpdated {
   emailChange: { code: 'CHECK_EMAIL' | 'EMAIL_QUEUED'; message: string; emailQueued: boolean } | null;
 }
 
+export interface PublicProfileStatistics {
+  helpCompleted: number;
+  requestsCount: number;
+  gatheringsCount: number;
+  fundsRaised: number;
+}
+
 export interface PublicProfile {
   id: number;
   name: string;
@@ -51,7 +58,53 @@ export interface PublicProfile {
   role: UserRole;
   rating: number | null;
   reviewsCount: number;
+  statistics: PublicProfileStatistics;
   registeredAt: string;
+}
+
+export type StatisticsPeriod = '30d' | '12m' | 'all';
+export const STATISTICS_PERIODS: readonly StatisticsPeriod[] = ['30d', '12m', 'all'];
+
+export interface MonthlyActivity {
+  month: string;
+  completedHelp: number;
+  closedGatherings: number;
+  completed: number;
+}
+
+export interface VolunteerStatistics {
+  responsesSent: number;
+  offersCreated: number;
+  activeOffers: number;
+  helpCompleted: number;
+  reviewsReceived: number;
+  averageRating: number | null;
+}
+
+export interface PersonInNeedStatistics {
+  requestsCreated: number;
+  activeRequests: number;
+  completedRequests: number;
+  helpReceived: number;
+  avgFirstResponseHours: number | null;
+}
+
+export interface GatheringStatistics {
+  created: number;
+  active: number;
+  closed: number;
+  fundsRaised: number;
+}
+
+export interface ProfileStatistics {
+  period: StatisticsPeriod;
+  role: UserRole;
+  hasPeriodActivity: boolean;
+  hasAnyActivity: boolean;
+  volunteer: VolunteerStatistics | null;
+  personInNeed: PersonInNeedStatistics | null;
+  gatherings: GatheringStatistics;
+  monthly: MonthlyActivity[];
 }
 
 export interface Review {

@@ -73,6 +73,10 @@ export class GatheringDonation {
   @Column({ type: 'timestamptz', nullable: true })
   lastModifiedDate: Date | null;
 
+  /** Time of the successful credit, unchanged by duplicate success events. */
+  @Column({ type: 'timestamptz', nullable: true })
+  paidAt: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

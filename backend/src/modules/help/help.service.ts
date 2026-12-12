@@ -21,6 +21,7 @@ import { Role } from '../users/enums/role.enum';
 import { isBlocked } from '../users/users.service';
 import { HelpAction, HelpConnectionDto, HelpOverviewDto } from './dto/help.dto';
 import { HelpInitiator, HelpResponse } from './entities/help-response.entity';
+import { VolunteerResponseEvent } from './entities/volunteer-response-event.entity';
 
 @Injectable()
 export class HelpService {
@@ -381,6 +382,13 @@ export class HelpService {
       dateCreated: new Date(),
     });
     const saved = await manager.save(response);
+    if (initiatedBy === 'volunteer') {
+      await manager.insert(VolunteerResponseEvent, {
+        announcementId: request.id,
+        volunteerId,
+        sentAt: response.dateCreated,
+      });
+    }
     await manager.increment(
       Announcement,
       { id: request.id },

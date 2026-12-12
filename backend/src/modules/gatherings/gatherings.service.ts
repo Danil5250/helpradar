@@ -20,6 +20,7 @@ import {
 } from './dto/gathering.response.dto';
 import { ListGatheringsRequestDto } from './dto/list-gatherings.request.dto';
 import { UpdateGatheringRequestDto } from './dto/update-gathering.request.dto';
+import { GatheringBalanceChange } from './entities/gathering-balance-change.entity';
 import {
   GatheringPhoto,
   GatheringPhotoKind,
@@ -162,11 +163,18 @@ export class GatheringsService {
     dto: UpdateGatheringRequestDto,
   ): Promise<GatheringResponseDto> {
     if (dto.categoryId !== undefined) await this.assertCategory(dto.categoryId);
-    await this.change(user, id, (entity) => {
+    await this.change(user, id, async (entity, manager) => {
       this.assertStatus(entity, GatheringStatus.Active);
+      const previous = entity.collected;
       for (const [key, value] of Object.entries(dto))
         if (value !== undefined && value !== null)
           Object.assign(entity, { [key]: value });
+      if (entity.collected !== previous) {
+        await manager.insert(GatheringBalanceChange, {
+          gatheringId: id,
+          delta: entity.collected - previous,
+        });
+      }
       if (this.hasStopWord(entity)) entity.isFlaggedForModeration = true;
     });
     return this.getOne(id, user);

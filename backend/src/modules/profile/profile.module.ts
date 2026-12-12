@@ -7,6 +7,7 @@ import { MailModule } from '../email/mail.module';
 import { StorageModule } from '../storage/storage.module';
 import { User } from '../users/entities/user.entity';
 import { ProfileController } from './profile.controller';
+import { ProfileStatisticsService } from './profile-statistics.service';
 import { ProfileService } from './profile.service';
 import { PublicProfileController } from './public-profile.controller';
 
@@ -18,6 +19,6 @@ import { PublicProfileController } from './public-profile.controller';
     StorageModule,
   ],
   controllers: [ProfileController, PublicProfileController],
-  providers: [ProfileService],
+  providers: [ProfileService, ProfileStatisticsService],
 })
 export class ProfileModule {}

@@ -14,6 +14,7 @@ describe('ProfileService', () => {
   let storage: any;
   let sanitizer: any;
   let signer: any;
+  let statistics: any;
   let service: ProfileService;
   const actor: any = { id: 1, role: Role.PersonInNeed };
   const user: any = {
@@ -54,6 +55,14 @@ describe('ProfileService', () => {
       resolve: jest.fn((key) => key),
       sign: jest.fn((key) => `/api/files/${key}?signed`),
     };
+    statistics = {
+      getPublicSummary: jest.fn().mockResolvedValue({
+        helpCompleted: 2,
+        requestsCount: 3,
+        gatheringsCount: 1,
+        fundsRaised: 1500,
+      }),
+    };
     service = new ProfileService(
       {} as never,
       users,
@@ -63,6 +72,7 @@ describe('ProfileService', () => {
       storage,
       sanitizer,
       signer,
+      statistics,
       loadAppConfig({}),
     );
   });
@@ -81,6 +91,12 @@ describe('ProfileService', () => {
       name: 'Anna Test',
       phoneNumber: user.phoneNumber,
       city: 'Kyiv',
+      statistics: {
+        helpCompleted: 2,
+        requestsCount: 3,
+        gatheringsCount: 1,
+        fundsRaised: 1500,
+      },
     });
     for (const field of ['email', 'street', 'password', 'pendingEmail'])
       expect(publicProfile).not.toHaveProperty(field);

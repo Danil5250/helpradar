@@ -20,6 +20,9 @@ const {
   AlignHelpResponseStatuses1794100004000,
 } = require('../dist/migrations/1794100004000-AlignHelpResponseStatuses');
 const {
+  AddProfileActivityHistory1796700000000,
+} = require('../dist/migrations/1796700000000-AddProfileActivityHistory');
+const {
   FileStorage,
   LocalFileStorage,
 } = require('../dist/modules/storage/file-storage');
@@ -975,6 +978,313 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     assert.equal(
       (await api(null, `/users/${actors.stranger.id}`)).body.name,
       'Olena Shevchenko',
+    );
+  });
+
+  async function statsActor(email, role) {
+    const user = await db.manager.save(
+      User,
+      db.manager.create(User, {
+        firstName: 'Stats',
+        lastName: 'User',
+        email,
+        role,
+        isConfirmedEmail: true,
+        password: await bcrypt.hash('HelpRadarTest123', 4),
+      }),
+    );
+    await db.manager.save(role === 'volunteer' ? Volunteer : PersonInNeed, {
+      userId: user.id,
+      city: 'Київ',
+    });
+    const login = await api(null, '/auth/login', 'POST', {
+      email,
+      password: 'HelpRadarTest123',
+    });
+    assert.equal(login.status, 200);
+    return {
+      id: user.id,
+      cookie: login.response.headers.get('set-cookie').split(';')[0],
+    };
+  }
+
+  async function stats(actor, period = 'all') {
+    const result = await api(actor, `/profile/statistics?period=${period}`);
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    return result.body;
+  }
+
+  void it('keeps the first volunteer response and counts each send across periods', async () => {
+    const author = await statsActor('author@example.test', 'person_in_need');
+    const helper = await statsActor('helper@example.test', 'volunteer');
+    const request = await announcement(author);
+    const offer = await announcement(helper, 'Available to help');
+    await db.query(
+      `UPDATE announcements
+      SET created_at = now() - interval '31 days',
+          date_posted = now() - interval '31 days',
+          expires_at = now() + interval '1 day'
+      WHERE id IN ($1, $2)`,
+      [request.id, offer.id],
+    );
+    for (const actor of [author, helper]) {
+      assert.equal((await stats(actor, '30d')).hasPeriodActivity, true);
+    }
+    const invite = await api(
+      author,
+      `/announcements/${offer.id}/request-help`,
+      'POST',
+      { requestId: request.id },
+    );
+    assert.equal(invite.status, 201);
+    assert.equal(
+      (await stats(author)).personInNeed.avgFirstResponseHours,
+      null,
+    );
+    assert.equal((await stats(helper)).volunteer.responsesSent, 0);
+    assert.equal(
+      (await api(helper, `/help/${invite.body.id}/decline`, 'POST')).status,
+      200,
+    );
+
+    const send = () =>
+      api(helper, `/announcements/${request.id}/respond`, 'POST');
+    const first = await send();
+    assert.equal(first.status, 201);
+    await db.query(
+      `UPDATE volunteer_response_events r
+      SET sent_at = a.created_at + interval '1 hour'
+      FROM announcements a WHERE r.announcement_id = a.id AND a.id = $1`,
+      [request.id],
+    );
+    assert.equal(
+      (await api(helper, `/help/${first.body.id}/withdraw`, 'POST')).status,
+      200,
+    );
+    const second = await send();
+    assert.equal(second.status, 201);
+    assert.equal(second.body.id, first.body.id);
+    assert.equal((await send()).status, 409);
+    assert.equal((await stats(author)).personInNeed.avgFirstResponseHours, 1);
+    assert.equal((await stats(helper, '30d')).volunteer.responsesSent, 1);
+    assert.equal((await stats(helper)).volunteer.responsesSent, 2);
+    assert.equal(
+      (await api(null, `/users/${helper.id}`)).body.statistics.requestsCount,
+      2,
+    );
+  });
+
+  void it('counts new funds on an extended gathering and excludes refunds', async () => {
+    const author = await statsActor('funds@example.test', 'volunteer');
+    const created = await api(author, '/gatherings', 'POST', {
+      title: 'Winter supplies',
+      description: 'Warm blankets and food parcels for families.',
+      whoNeedsHelp: 'Displaced families',
+      whereSpent: 'Blankets and food',
+      categoryId: 1,
+      goal: 1000,
+      collected: 200,
+      jarUrl: 'https://send.monobank.ua/jar/65432',
+    });
+    assert.equal(created.status, 201);
+    const id = created.body.gathering.id;
+    await db.query(
+      `UPDATE gatherings SET created_at = now() - interval '31 days',
+      expires_at = now() + interval '1 day' WHERE id = $1`,
+      [id],
+    );
+    const recent = async () => (await stats(author, '30d')).gatherings;
+    assert.equal((await stats(author, '30d')).hasPeriodActivity, true);
+    assert.deepEqual(await recent(), {
+      created: 0,
+      active: 1,
+      closed: 0,
+      fundsRaised: 0,
+    });
+    const invoice = await api(null, '/payments/create', 'POST', {
+      gatheringId: id,
+      amount: 100,
+    });
+    assert.equal(invoice.status, 201);
+    const { invoiceId } = invoice.body;
+    const sync = async (status, ago) => {
+      mono.state[invoiceId] = {
+        invoiceId,
+        status,
+        amount: 10000,
+        ccy: 980,
+        modifiedDate: new Date(Date.now() - ago).toISOString(),
+      };
+      assert.equal(
+        (await api(null, `/payments/${invoiceId}/status`)).body.status,
+        status,
+      );
+    };
+    await sync('success', 2000);
+    assert.equal((await recent()).fundsRaised, 100);
+    for (const collected of [250, 240, 240]) {
+      assert.equal(
+        (await api(author, `/gatherings/${id}`, 'PATCH', { collected })).status,
+        200,
+      );
+    }
+    assert.equal((await recent()).fundsRaised, 140);
+    assert.equal((await stats(author)).gatherings.fundsRaised, 340);
+    assert.equal((await stats(author, '12m')).gatherings.fundsRaised, 340);
+    await sync('reversed', 1000);
+    assert.equal((await recent()).fundsRaised, 40);
+    assert.equal(
+      (await api(null, `/users/${author.id}`)).body.statistics.fundsRaised,
+      240,
+    );
+  });
+
+  void it('backfills only surviving volunteer sends and successful payment dates on upgrade', async () => {
+    const runner = db.createQueryRunner();
+    await runner.connect();
+    try {
+      await runner.startTransaction();
+      const migration = new AddProfileActivityHistory1796700000000();
+      await migration.down(runner);
+      await runner.query(
+        "UPDATE gathering_donations SET status = 'success' WHERE invoice_id = 'inv1'",
+      );
+      await migration.up(runner);
+      const expected =
+        await runner.query(`SELECT announcement_id, volunteer_id, date_created AS sent_at
+        FROM help_responses WHERE initiated_by = 'volunteer' ORDER BY announcement_id, volunteer_id`);
+      assert(expected.length > 0);
+      assert.deepEqual(
+        await runner.query(`SELECT announcement_id, volunteer_id, sent_at
+        FROM volunteer_response_events ORDER BY announcement_id, volunteer_id`),
+        expected,
+      );
+      const [payment] = await runner.query(
+        "SELECT paid_at, last_modified_date FROM gathering_donations WHERE invoice_id = 'inv1'",
+      );
+      assert(payment.paid_at);
+      assert.deepEqual(payment.paid_at, payment.last_modified_date);
+    } finally {
+      try {
+        if (runner.isTransactionActive) await runner.rollbackTransaction();
+      } finally {
+        await runner.release();
+      }
+    }
+  });
+
+  void it('aggregates personal statistics by period and exposes public profile statistics (SRS 3.2.13, 3.2.15)', async () => {
+    assert.equal((await api(null, '/profile/statistics')).status, 401);
+    assert.equal(
+      (await api(actors.volunteer, '/profile/statistics?period=7d')).status,
+      400,
+    );
+
+    const idleActor = await statsActor('idle-stats@example.test', 'volunteer');
+    const idleStats = await api(idleActor, '/profile/statistics?period=all');
+    assert.equal(idleStats.status, 200, JSON.stringify(idleStats.body));
+    assert.equal(idleStats.body.hasAnyActivity, false);
+    assert.equal(idleStats.body.hasPeriodActivity, false);
+    assert.equal(idleStats.body.monthly.length, 12);
+    assert.equal(idleStats.body.volunteer.averageRating, null);
+
+    // Create and close a gathering so closedGatherings and fundsRaised are verified too
+    const statsGathering = await api(actors.volunteer, '/gatherings', 'POST', {
+      title: 'Winter supplies',
+      description: 'Warm blankets and food parcels for families.',
+      whoNeedsHelp: 'Displaced families',
+      whereSpent: 'Blankets and food',
+      categoryId: 1,
+      goal: 1000,
+      collected: 500,
+      jarUrl: 'https://send.monobank.ua/jar/99999',
+    });
+    assert.equal(
+      statsGathering.status,
+      201,
+      JSON.stringify(statsGathering.body),
+    );
+    const closedGathering = await api(
+      actors.volunteer,
+      `/gatherings/${statsGathering.body.gathering.id}/close`,
+      'POST',
+    );
+    assert.equal(
+      closedGathering.status,
+      200,
+      JSON.stringify(closedGathering.body),
+    );
+
+    // Active volunteer statistics across all three periods
+    const vAll = await api(actors.volunteer, '/profile/statistics?period=all');
+    assert.equal(vAll.status, 200, JSON.stringify(vAll.body));
+    assert.equal(vAll.body.role, 'volunteer');
+    assert.equal(vAll.body.period, 'all');
+    assert.equal(vAll.body.hasAnyActivity, true);
+    assert.equal(vAll.body.hasPeriodActivity, true);
+    assert.equal(vAll.body.personInNeed, null);
+    assert(vAll.body.volunteer.responsesSent >= 1);
+    assert(vAll.body.volunteer.helpCompleted >= 1);
+    assert(vAll.body.volunteer.reviewsReceived >= 1);
+    assert(vAll.body.volunteer.averageRating >= 1);
+    assert(vAll.body.gatherings.created >= 2);
+    assert(vAll.body.gatherings.closed >= 1);
+    assert(vAll.body.gatherings.fundsRaised >= 540);
+    assert.equal(vAll.body.monthly.length, 12);
+    const vMonthlySum = vAll.body.monthly.reduce(
+      (sum, row) => sum + row.completedHelp,
+      0,
+    );
+    assert.equal(vMonthlySum, vAll.body.volunteer.helpCompleted);
+    const vClosedGatheringsMonthly = vAll.body.monthly.reduce(
+      (sum, row) => sum + row.closedGatherings,
+      0,
+    );
+    assert.equal(vClosedGatheringsMonthly, vAll.body.gatherings.closed);
+
+    // Person in need statistics
+    const p30 = await api(actors.requester, '/profile/statistics?period=30d');
+    assert.equal(p30.status, 200, JSON.stringify(p30.body));
+    assert.equal(p30.body.role, 'person_in_need');
+    assert.equal(p30.body.period, '30d');
+    assert.equal(p30.body.hasAnyActivity, true);
+    assert.equal(p30.body.hasPeriodActivity, true);
+    assert.equal(p30.body.volunteer, null);
+    assert(p30.body.personInNeed.requestsCreated >= 1);
+    assert(p30.body.personInNeed.completedRequests >= 1);
+    assert(
+      p30.body.personInNeed.helpReceived >=
+        p30.body.personInNeed.completedRequests,
+    );
+    assert.notEqual(p30.body.personInNeed.avgFirstResponseHours, null);
+    assert.equal(p30.body.monthly.length, 12);
+
+    const p12 = await api(actors.requester, '/profile/statistics?period=12m');
+    assert.equal(p12.status, 200, JSON.stringify(p12.body));
+    assert.equal(
+      p12.body.monthly.reduce((sum, row) => sum + row.completedHelp, 0),
+      p12.body.personInNeed.helpReceived,
+    );
+
+    // Public profile statistics summary (SRS 3.2.15.3)
+    const vPub = await api(null, `/users/${actors.volunteer.id}`);
+    assert.equal(vPub.status, 200);
+    assert.deepEqual(vPub.body.statistics, {
+      helpCompleted: vAll.body.volunteer.helpCompleted,
+      requestsCount: vAll.body.volunteer.responsesSent,
+      gatheringsCount: vAll.body.gatherings.created,
+      fundsRaised: vAll.body.gatherings.fundsRaised,
+    });
+
+    const pPub = await api(null, `/users/${actors.requester.id}`);
+    assert.equal(pPub.status, 200);
+    assert.equal(
+      pPub.body.statistics.helpCompleted,
+      p12.body.personInNeed.helpReceived,
+    );
+    assert.equal(
+      pPub.body.statistics.requestsCount,
+      p12.body.personInNeed.requestsCreated,
     );
   });
 });

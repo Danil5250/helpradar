@@ -1,4 +1,15 @@
-import type { Profile, ProfilePayload, ProfileUpdated, PublicProfile, Review, ReviewPage, ReviewPayload, ReviewSort } from '~/types/profile';
+import type {
+  Profile,
+  ProfilePayload,
+  ProfileStatistics,
+  ProfileUpdated,
+  PublicProfile,
+  Review,
+  ReviewPage,
+  ReviewPayload,
+  ReviewSort,
+  StatisticsPeriod,
+} from '~/types/profile';
 
 interface ReviewSaved {
   code: string;
@@ -8,6 +19,8 @@ interface ReviewSaved {
 
 export const useProfile = () => ({
   get: (): Promise<Profile> => apiFetch<Profile>('/profile'),
+
+  statistics: (period: StatisticsPeriod = 'all'): Promise<ProfileStatistics> => apiFetch<ProfileStatistics>('/profile/statistics', { query: { period } }),
 
   update: (payload: ProfilePayload): Promise<ProfileUpdated> => apiFetch<ProfileUpdated>('/profile', { method: 'PATCH', body: payload }),
 

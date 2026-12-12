@@ -11,11 +11,13 @@ import { PersonInNeed } from '../modules/users/entities/person-in-need.entity';
 import { User } from '../modules/users/entities/user.entity';
 import { Volunteer } from '../modules/users/entities/volunteer.entity';
 import { GatheringPhoto } from '../modules/gatherings/entities/gathering-photo.entity';
+import { GatheringBalanceChange } from '../modules/gatherings/entities/gathering-balance-change.entity';
 import { Gathering } from '../modules/gatherings/entities/gathering.entity';
 import { GatheringDonation } from '../modules/payments/entities/gathering-donation.entity';
 import { ChatBlock } from '../modules/chat/entities/chat-block.entity';
 import { ChatDialog } from '../modules/chat/entities/chat-dialog.entity';
 import { HelpResponse } from '../modules/help/entities/help-response.entity';
+import { VolunteerResponseEvent } from '../modules/help/entities/volunteer-response-event.entity';
 import { AnnouncementShare } from '../modules/sharing/entities/announcement-share.entity';
 import { Complaint } from '../modules/complaints/entities/complaint.entity';
 import { ReportedMessage } from '../modules/complaints/entities/reported-message.entity';
@@ -36,7 +38,9 @@ export const ALL_ENTITIES = [
   LoginAttempt,
   EmailOutbox,
   HelpResponse,
+  VolunteerResponseEvent,
   Gathering,
+  GatheringBalanceChange,
   GatheringDonation,
   GatheringPhoto,
   AnnouncementShare,

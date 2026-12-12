@@ -164,6 +164,7 @@ describe('PaymentsService', () => {
     await deliver({ modifiedDate: '2026-12-02T12:30:00Z' });
     expect(gathering.cardCollected).toBe(120);
     expect(donation.lastModifiedDate).toEqual(new Date('2026-12-02T12:30:00Z'));
+    expect(donation.paidAt).toEqual(new Date('2026-12-02T12:00:05Z'));
   });
 
   it('serialises parallel deliveries of the same success', async () => {

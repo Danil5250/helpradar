@@ -1,6 +1,7 @@
 import { Announcement } from '../announcement/entities/announcement.entity';
 import { Volunteer } from '../users/entities/volunteer.entity';
 import { HelpResponse } from './entities/help-response.entity';
+import { VolunteerResponseEvent } from './entities/volunteer-response-event.entity';
 import { HelpService } from './help.service';
 import { AnnouncementStatus } from '../announcement/enums/announcement-status.enum';
 import { AnnouncementType } from '../announcement/enums/announcement-type.enum';
@@ -69,6 +70,7 @@ describe('HelpService', () => {
       findOneBy: jest.fn().mockResolvedValue(null),
       create: jest.fn((_type, value) => value),
       save: jest.fn().mockResolvedValue({ id: 4 }),
+      insert: jest.fn(),
       increment: jest.fn(),
     };
     announcements = {
@@ -159,6 +161,11 @@ describe('HelpService', () => {
     expect(manager.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: 4, status: 'Pending' }),
     );
+    expect(manager.insert).toHaveBeenCalledWith(VolunteerResponseEvent, {
+      announcementId: 7,
+      volunteerId: 3,
+      sentAt: manager.save.mock.calls[0][0].dateCreated,
+    });
   });
   it('exposes contact numbers only after acceptance and only to participants', async () => {
     const accepted = response({

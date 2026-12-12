@@ -5,6 +5,7 @@ import {
   HttpCode,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseFilters,
   UseGuards,
@@ -27,16 +28,22 @@ import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { MAX_AVATAR_BYTES } from '../storage/image-sanitizer.service';
 import { AvatarUploadFilter } from './avatar-upload.filter';
 import { ConfirmEmailChangeRequestDto } from './dto/confirm-email-change.request.dto';
+import { ProfileStatisticsRequestDto } from './dto/profile-statistics.request.dto';
+import { ProfileStatisticsResponseDto } from './dto/profile-statistics.response.dto';
 import { ProfileUpdatedResponseDto } from './dto/profile-updated.response.dto';
 import { ProfileResponseDto } from './dto/profile.response.dto';
 import { UpdateProfileRequestDto } from './dto/update-profile.request.dto';
 import { UploadAvatarResponseDto } from './dto/upload-avatar.response.dto';
+import { ProfileStatisticsService } from './profile-statistics.service';
 import { ProfileService } from './profile.service';
 
 @ApiTags('Profile')
 @Controller('profile')
 export class ProfileController {
-  constructor(private readonly profile: ProfileService) {}
+  constructor(
+    private readonly profile: ProfileService,
+    private readonly statistics: ProfileStatisticsService,
+  ) {}
 
   // 3.2.12 Editing the personal profile
   @Get()
@@ -45,6 +52,18 @@ export class ProfileController {
   @ApiOperation({ summary: 'My profile (SRS 3.2.12)' })
   getOwn(@CurrentUser() user: AuthUser): Promise<ProfileResponseDto> {
     return this.profile.getOwn(user.id);
+  }
+
+  // 3.2.13 Viewing personal statistics
+  @Get('statistics')
+  @UseGuards(SessionAuthGuard)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'My personal statistics (SRS 3.2.13)' })
+  getStatistics(
+    @CurrentUser() user: AuthUser,
+    @Query() query: ProfileStatisticsRequestDto,
+  ): Promise<ProfileStatisticsResponseDto> {
+    return this.statistics.getPersonal(user.id, query.period ?? 'all');
   }
 
   @Patch()
