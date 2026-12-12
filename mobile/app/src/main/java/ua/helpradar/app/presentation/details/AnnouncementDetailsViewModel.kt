@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.AnnouncementDetailsDto
@@ -14,23 +15,24 @@ import ua.helpradar.app.data.network.dto.HelpOverviewResponse
 import ua.helpradar.app.data.repository.AnnouncementRepository
 import ua.helpradar.app.data.repository.HelpRepository
 import ua.helpradar.app.data.repository.ProfileRepository
+import ua.helpradar.app.util.UiText
 
 data class AnnouncementDetailsUiState(
     val isLoading: Boolean = true,
     val announcement: AnnouncementDetailsDto? = null,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val helpOverview: HelpOverviewResponse? = null,
     val isHelpLoading: Boolean = false,
     val selectedUserRequestId: Int? = null,
     val isSubmittingHelp: Boolean = false,
     val actionInProgressId: Int? = null,
-    val helpFeedbackMessage: String? = null,
-    val helpErrorMessage: String? = null,
+    val helpFeedbackMessage: UiText? = null,
+    val helpErrorMessage: UiText? = null,
     val reviewRating: Int = 5,
     val reviewText: String = "",
     val isSubmittingReview: Boolean = false,
-    val reviewError: String? = null,
-    val reviewSuccess: String? = null
+    val reviewError: UiText? = null,
+    val reviewSuccess: UiText? = null
 )
 
 class AnnouncementDetailsViewModel(
@@ -72,7 +74,7 @@ class AnnouncementDetailsViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = result.message
+                            errorMessage = result.uiText
                         )
                     }
                 }
@@ -100,7 +102,7 @@ class AnnouncementDetailsViewModel(
                 _uiState.update {
                     it.copy(
                         isHelpLoading = false,
-                        helpErrorMessage = helpRes.message
+                        helpErrorMessage = helpRes.uiText
                     )
                 }
             }
@@ -120,7 +122,7 @@ class AnnouncementDetailsViewModel(
     fun respondToRequest() {
         val announcementId = currentAnnouncementId ?: return
         submitHelpCall(
-            successText = "Пропозицію допомоги надіслано",
+            successText = UiText.StringResource(R.string.details_feedback_offer_sent),
             call = { helpRepository.respondToRequest(announcementId) }
         )
     }
@@ -129,7 +131,7 @@ class AnnouncementDetailsViewModel(
         val announcementId = currentAnnouncementId ?: return
         val selectedReqId = _uiState.value.selectedUserRequestId
         submitHelpCall(
-            successText = "Запит на допомогу надіслано волонтеру",
+            successText = UiText.StringResource(R.string.details_feedback_request_sent),
             call = {
                 if (selectedReqId != null) {
                     helpRepository.requestHelpWithAnnouncement(announcementId, selectedReqId)
@@ -141,7 +143,7 @@ class AnnouncementDetailsViewModel(
     }
 
     private fun submitHelpCall(
-        successText: String,
+        successText: UiText,
         call: suspend () -> Resource<*>
     ) {
         val announcementId = currentAnnouncementId ?: return
@@ -169,7 +171,7 @@ class AnnouncementDetailsViewModel(
                     _uiState.update {
                         it.copy(
                             isSubmittingHelp = false,
-                            helpErrorMessage = res.message
+                            helpErrorMessage = res.uiText
                         )
                     }
                 }
@@ -179,14 +181,15 @@ class AnnouncementDetailsViewModel(
 
     fun performConnectionAction(connectionId: Int, action: String) {
         val announcementId = currentAnnouncementId ?: return
-        val successText = when (action) {
-            "accept" -> "Заявку прийнято"
-            "decline" -> "Заявку відхилено"
-            "withdraw" -> "Заявку відкликано"
-            "cancel" -> "Взаємодію скасовано"
-            "complete" -> "Допомогу підтверджено! Тепер можна залишити відгук волонтеру"
-            else -> "Статус оновлено"
+        val successResId = when (action) {
+            "accept" -> R.string.details_feedback_accepted
+            "decline" -> R.string.details_feedback_declined
+            "withdraw" -> R.string.details_feedback_withdrawn
+            "cancel" -> R.string.details_feedback_cancelled
+            "complete" -> R.string.details_feedback_completed
+            else -> R.string.details_feedback_status_updated
         }
+        val successText = UiText.StringResource(successResId)
 
         viewModelScope.launch {
             _uiState.update {
@@ -215,7 +218,7 @@ class AnnouncementDetailsViewModel(
                     _uiState.update {
                         it.copy(
                             actionInProgressId = null,
-                            helpErrorMessage = res.message
+                            helpErrorMessage = res.uiText
                         )
                     }
                 }
@@ -248,7 +251,7 @@ class AnnouncementDetailsViewModel(
         val trimmed = currentState.reviewText.trim()
 
         if (trimmed.isEmpty()) {
-            _uiState.update { it.copy(reviewError = "Введіть текст відгуку") }
+            _uiState.update { it.copy(reviewError = UiText.StringResource(R.string.details_review_empty_error)) }
             return
         }
 
@@ -273,7 +276,7 @@ class AnnouncementDetailsViewModel(
                             isSubmittingReview = false,
                             reviewText = "",
                             reviewRating = 5,
-                            reviewSuccess = "Дякуємо! Ваш відгук опубліковано"
+                            reviewSuccess = UiText.StringResource(R.string.details_review_published)
                         )
                     }
                     loadHelpOverview(announcementId)
@@ -282,7 +285,7 @@ class AnnouncementDetailsViewModel(
                     _uiState.update {
                         it.copy(
                             isSubmittingReview = false,
-                            reviewError = res.message
+                            reviewError = res.uiText
                         )
                     }
                 }

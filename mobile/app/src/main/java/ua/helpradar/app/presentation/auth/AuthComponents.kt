@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import ua.helpradar.app.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,7 +62,7 @@ internal fun AuthHeader(
 ) {
     Image(
         painter = painterResource(id = logoResId),
-        contentDescription = "HelpRadar Logo",
+        contentDescription = stringResource(R.string.app_logo_cd),
         modifier = Modifier
             .size(56.dp)
             .clip(RoundedCornerShape(14.dp))

@@ -15,12 +15,12 @@
       </div>
     </div>
 
-    <div class="flex justify-end w-full items-end gap-2">
-      <span v-if="a.isUrgent" class="bg-radar text-charcoal font-bold font-montserratMedium px-4 py-1 rounded-full text-sm mr-2" data-test="urgent">{{
+    <div class="flex justify-end w-full items-end gap-2 px-4">
+      <span v-if="a.isUrgent" class="bg-radar text-charcoal font-bold font-montserratMedium px-4 py-1 rounded-full text-sm" data-test="urgent">{{
         t('urgent')
       }}</span>
       <span
-        class="text-almost-white text-sm px-4 pr-5 pl-10 py-1 font-montserratRegular tracking-wide rounded-l-full"
+        class="text-almost-white text-sm px-4 py-1 font-montserratRegular tracking-wide rounded-full text-center"
         :class="a.type === 'HelpRequest' ? 'bg-forest' : 'bg-sage'"
       >
         {{ t(a.type === 'HelpRequest' ? 'help_request' : 'help_offer') }}
@@ -40,8 +40,9 @@
       </p>
     </div>
 
-    <div class="px-8 pb-8 pt-4 w-full max-w-xs mx-auto">
+    <div class="px-8 pb-8 pt-4 w-full max-w-xs mx-auto flex flex-col gap-3">
       <AppButton :to="`/main/announcement/${a.id}`" block>{{ t('more_details') }}</AppButton>
+      <slot name="actions" />
     </div>
   </article>
 </template>

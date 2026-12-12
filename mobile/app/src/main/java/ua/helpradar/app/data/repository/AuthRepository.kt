@@ -1,12 +1,14 @@
 package ua.helpradar.app.data.repository
 
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.api.AuthApiService
+import ua.helpradar.app.data.network.dto.ForgotPasswordRequest
 import ua.helpradar.app.data.network.dto.LoginRequest
 import ua.helpradar.app.data.network.dto.RegisterRequest
-import ua.helpradar.app.data.network.dto.ForgotPasswordRequest
+import ua.helpradar.app.util.UiText
 
 class AuthRepository(
     private val api: AuthApiService = ApiClient.authService
@@ -25,16 +27,16 @@ class AuthRepository(
                 val token = body.token.orEmpty()
                 Resource.Success(token)
             } else {
-                val msg = when (response.code()) {
-                    401 -> "Невірний email або пароль"
-                    403 -> "Акаунт не активовано. Будь ласка, підтвердіть вашу пошту."
-                    429 -> "Забагато спроб. Спробуйте пізніше."
-                    else -> "Помилка сервера (${response.code()})"
+                val errorText = when (response.code()) {
+                    401 -> UiText.StringResource(R.string.auth_error_invalid_credentials)
+                    403 -> UiText.StringResource(R.string.auth_error_account_not_activated)
+                    429 -> UiText.StringResource(R.string.auth_error_too_many_attempts)
+                    else -> UiText.StringResource(R.string.auth_error_server_code, response.code())
                 }
-                Resource.Error(msg, response.code())
+                Resource.Error.fromUiText(errorText, response.code())
             }
         } catch (_: Exception) {
-            Resource.Error("Немає зв'язку з сервером")
+            Resource.Error.fromRes(R.string.auth_error_no_connection)
         }
     }
 
@@ -42,44 +44,42 @@ class AuthRepository(
         return try {
             val response = api.register(request)
             if (response.isSuccessful && response.body() != null) {
-                val message = response.body()?.message ?: "Реєстрація успішна!"
-                Resource.Success(message)
+                Resource.Success(response.body()?.message.orEmpty())
             } else {
-                val errorMsg = when (response.code()) {
-                    409 -> "Користувач з таким email вже існує"
-                    400 -> "Перевірте правильність заповнених даних"
-                    401 -> "Невірний email або пароль"
-                    403 -> "Акаунт не активовано. Будь ласка, підтвердіть вашу пошту."
-                    429 -> "Забагато спроб. Спробуйте пізніше."
-                    else -> "Помилка реєстрації (${response.code()})"
+                val errorText = when (response.code()) {
+                    409 -> UiText.StringResource(R.string.auth_error_email_exists)
+                    400 -> UiText.StringResource(R.string.auth_error_check_data)
+                    401 -> UiText.StringResource(R.string.auth_error_invalid_credentials)
+                    403 -> UiText.StringResource(R.string.auth_error_account_not_activated)
+                    429 -> UiText.StringResource(R.string.auth_error_too_many_attempts)
+                    else -> UiText.StringResource(R.string.auth_error_registration_code, response.code())
                 }
-                Resource.Error(errorMsg, response.code())
+                Resource.Error.fromUiText(errorText, response.code())
             }
         } catch (_: Exception) {
-            Resource.Error("Немає зв'язку з сервером")
+            Resource.Error.fromRes(R.string.auth_error_no_connection)
         }
     }
 
-    suspend fun forgotPassword(email: String): Resource<String> {
+    suspend fun forgotPassword(email: String): Resource<UiText> {
         return try {
             val response = api.forgotPassword(ForgotPasswordRequest(email = email))
             if (response.isSuccessful) {
-                Resource.Success(
-                    "Якщо ця пошта зареєстрована, ми надіслали інструкції для відновлення пароля."
-                )
+                Resource.Success(UiText.StringResource(R.string.auth_forgot_sent_message))
             } else {
-                val errorMsg = when (response.code()) {
-                    400 -> "Введіть дійсну адресу електронної пошти."
-                    429 -> "Забагато спроб відновлення. Спробуйте пізніше."
-                    503 -> "Поштовий сервіс тимчасово недоступний. Спробуйте через кілька хвилин."
-                    else -> "Помилка надсилання запиту (${response.code()}). Спробуйте пізніше."
+                val errorText = when (response.code()) {
+                    400 -> UiText.StringResource(R.string.auth_error_email_invalid)
+                    429 -> UiText.StringResource(R.string.auth_error_too_many_recovery)
+                    503 -> UiText.StringResource(R.string.auth_error_mail_unavailable)
+                    else -> UiText.StringResource(R.string.auth_error_request_failed_code, response.code())
                 }
-                Resource.Error(errorMsg, response.code())
+                Resource.Error.fromUiText(errorText, response.code())
             }
         } catch (_: Exception) {
-            Resource.Error("Немає зв'язку з сервером. Перевірте підключення до інтернету.")
+            Resource.Error.fromRes(R.string.auth_error_no_internet)
         }
     }
+
     fun logout() {
         ChatRepository.disconnect()
         SessionManager.clear()

@@ -1,15 +1,17 @@
 package ua.helpradar.app.presentation.auth
 
+import androidx.core.util.PatternsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.core.util.PatternsCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.repository.AuthRepository
+import ua.helpradar.app.util.UiText
 
 class ForgotPasswordViewModel(
     private val authRepository: AuthRepository = AuthRepository()
@@ -27,13 +29,13 @@ class ForgotPasswordViewModel(
         val emailTrimmed = state.email.trim()
 
         if (emailTrimmed.isEmpty()) {
-            _uiState.update { it.copy(emailError = "Введіть адресу електронної пошти") }
+            _uiState.update { it.copy(emailError = UiText.StringResource(R.string.auth_error_email_empty)) }
             return
         }
 
         val isEmailFormatValid = PatternsCompat.EMAIL_ADDRESS.matcher(emailTrimmed).matches()
         if (!isEmailFormatValid) {
-            _uiState.update { it.copy(emailError = "Введіть дійсну адресу електронної пошти") }
+            _uiState.update { it.copy(emailError = UiText.StringResource(R.string.auth_error_email_invalid)) }
             return
         }
 
@@ -54,7 +56,7 @@ class ForgotPasswordViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            generalError = result.message
+                            generalError = result.uiText
                         )
                     }
                 }

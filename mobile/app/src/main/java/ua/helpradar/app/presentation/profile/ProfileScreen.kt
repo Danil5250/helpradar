@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,10 +41,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import ua.helpradar.app.R
 import ua.helpradar.app.presentation.feed.AnnouncementItem
 import ua.helpradar.app.presentation.feed.AnnouncementType
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
+import ua.helpradar.app.util.StatusLocalization
 import java.util.Locale
 
 private val ProfileAvatarBg = Color(0xFFB7CA7E)
@@ -117,13 +121,15 @@ fun ProfileScreen(
                         IconButton(onClick = handleBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                                 tint = CharcoalDark
                             )
                         }
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (state.isEditing) "Редагування профілю" else "Особистий кабінет",
+                            text = stringResource(
+                                if (state.isEditing) R.string.profile_edit_title else R.string.profile_title
+                            ),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Medium,
                             fontSize = 15.sp,
@@ -176,7 +182,7 @@ fun ProfileScreen(
                                     .data(fullAvatarUrl)
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = "Аватар користувача",
+                                contentDescription = stringResource(R.string.profile_avatar_cd),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                                 error = {
@@ -242,7 +248,7 @@ fun ProfileScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.CameraAlt,
-                                    contentDescription = "Змінити аватар",
+                                    contentDescription = stringResource(R.string.profile_change_avatar_cd),
                                     tint = Color.White,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -265,7 +271,10 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (state.isUploadingAvatar) "Завантаження фото..." else "Змінити фото профілю",
+                            text = stringResource(
+                                if (state.isUploadingAvatar) R.string.profile_uploading_photo
+                                else R.string.profile_change_photo
+                            ),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
@@ -274,13 +283,13 @@ fun ProfileScreen(
                     }
                 }
 
-                // Ім'я користувача та плашка ролі
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "${profile?.firstName.orEmpty()} ${profile?.lastName.orEmpty()}".trim().ifEmpty { "Користувач" },
+                        text = "${profile?.firstName.orEmpty()} ${profile?.lastName.orEmpty()}".trim()
+                            .ifEmpty { stringResource(R.string.common_user) },
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
@@ -291,7 +300,7 @@ fun ProfileScreen(
                         color = if (isVolunteer) OliveGreen else RadarOrange.copy(alpha = 0.2f)
                     ) {
                         Text(
-                            text = if (isVolunteer) "Волонтер" else "Потребую допомоги",
+                            text = stringResource(if (isVolunteer) R.string.role_volunteer else R.string.role_person_in_need),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isVolunteer) Color.White else RadarOrange,
@@ -308,7 +317,7 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = state.successMessage!!,
+                            text = state.successMessage!!.asString(),
                             color = OliveGreen,
                             fontFamily = Montserrat,
                             fontSize = 13.sp,
@@ -324,7 +333,7 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = state.errorMessage!!,
+                            text = state.errorMessage!!.asString(),
                             color = MaterialTheme.colorScheme.error,
                             fontFamily = Montserrat,
                             fontSize = 13.sp,
@@ -334,7 +343,6 @@ fun ProfileScreen(
                 }
 
                 if (!state.isEditing) {
-                    // Картка особистих даних + секція "Про мене"
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = ProfileCardBg),
@@ -342,27 +350,37 @@ fun ProfileScreen(
                             .fillMaxWidth()
                             .border(1.dp, BorderSand, RoundedCornerShape(16.dp))
                     ) {
+                        val notSpecified = stringResource(R.string.common_not_specified)
                         Column(
                             modifier = Modifier.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            InfoRow(icon = Icons.Default.Email, label = "Email", value = profile?.email ?: "—")
+                            InfoRow(
+                                icon = Icons.Default.Email,
+                                label = stringResource(R.string.profile_email_label),
+                                value = profile?.email ?: "—"
+                            )
                             InfoRow(
                                 icon = Icons.Default.Phone,
-                                label = "Телефон",
-                                value = profile?.phoneNumber?.ifEmpty { "Не вказано" } ?: "Не вказано"
+                                label = stringResource(R.string.profile_phone_label),
+                                value = profile?.phoneNumber?.ifEmpty { notSpecified } ?: notSpecified
                             )
                             InfoRow(
                                 icon = Icons.Default.LocationOn,
-                                label = "Місто",
-                                value = profile?.city?.ifEmpty { "Не вказано" } ?: "Не вказано"
+                                label = stringResource(R.string.profile_city_label),
+                                value = profile?.city?.ifEmpty { notSpecified } ?: notSpecified
                             )
                             if (isVolunteer && profile?.rating != null) {
                                 val ratingFormatted = String.format(Locale.US, "%.1f", profile.rating)
+                                val reviewsText = pluralStringResource(
+                                    R.plurals.reviews_count_paren,
+                                    profile.reviewsCount,
+                                    profile.reviewsCount
+                                )
                                 InfoRow(
                                     icon = Icons.Default.Star,
-                                    label = "Рейтинг",
-                                    value = "$ratingFormatted (${profile.reviewsCount} відгуків)"
+                                    label = stringResource(R.string.profile_rating_label),
+                                    value = "$ratingFormatted $reviewsText"
                                 )
                             }
 
@@ -370,14 +388,15 @@ fun ProfileScreen(
 
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "Про мене",
+                                    text = stringResource(R.string.profile_about_me),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp,
                                     color = CharcoalDark
                                 )
                                 Text(
-                                    text = profile?.aboutMe?.takeIf { it.isNotBlank() } ?: "Інформацію ще не додано",
+                                    text = profile?.aboutMe?.takeIf { it.isNotBlank() }
+                                        ?: stringResource(R.string.profile_about_me_empty),
                                     fontFamily = Montserrat,
                                     fontSize = 14.sp,
                                     color = if (profile?.aboutMe.isNullOrBlank()) DeepSage else CharcoalDark
@@ -402,7 +421,7 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Редагувати профіль",
+                            text = stringResource(R.string.profile_edit_button),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
@@ -431,7 +450,7 @@ fun ProfileScreen(
                             OutlinedTextField(
                                 value = state.editFirstName,
                                 onValueChange = viewModel::onFirstNameChange,
-                                label = { Text("Ім'я", fontFamily = Montserrat) },
+                                label = { Text(stringResource(R.string.profile_first_name_label), fontFamily = Montserrat) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
@@ -439,7 +458,7 @@ fun ProfileScreen(
                             OutlinedTextField(
                                 value = state.editLastName,
                                 onValueChange = viewModel::onLastNameChange,
-                                label = { Text("Прізвище", fontFamily = Montserrat) },
+                                label = { Text(stringResource(R.string.profile_last_name_label), fontFamily = Montserrat) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
@@ -447,7 +466,7 @@ fun ProfileScreen(
                             OutlinedTextField(
                                 value = state.editPhone,
                                 onValueChange = viewModel::onPhoneChange,
-                                label = { Text("Номер телефону", fontFamily = Montserrat) },
+                                label = { Text(stringResource(R.string.profile_phone_number_label), fontFamily = Montserrat) },
                                 placeholder = { Text("+380...", fontFamily = Montserrat) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
@@ -456,7 +475,7 @@ fun ProfileScreen(
                             OutlinedTextField(
                                 value = state.editCity,
                                 onValueChange = viewModel::onCityChange,
-                                label = { Text("Населений пункт", fontFamily = Montserrat) },
+                                label = { Text(stringResource(R.string.profile_city_town_label), fontFamily = Montserrat) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
@@ -464,7 +483,7 @@ fun ProfileScreen(
                             OutlinedTextField(
                                 value = state.editAboutMe,
                                 onValueChange = viewModel::onAboutMeChange,
-                                label = { Text("Про себе", fontFamily = Montserrat) },
+                                label = { Text(stringResource(R.string.profile_about_me), fontFamily = Montserrat) },
                                 minLines = 3,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
@@ -484,7 +503,7 @@ fun ProfileScreen(
                                 .weight(1f)
                                 .height(46.dp)
                         ) {
-                            Text("Скасувати", fontFamily = Montserrat, color = CharcoalDark)
+                            Text(stringResource(R.string.common_cancel), fontFamily = Montserrat, color = CharcoalDark)
                         }
                         Button(
                             onClick = { viewModel.saveProfile() },
@@ -498,7 +517,7 @@ fun ProfileScreen(
                             if (state.isSaving) {
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
                             } else {
-                                Text("Зберегти", fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(stringResource(R.string.common_save), fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
                     }
@@ -534,14 +553,14 @@ private fun MyGatheringsProfileCard(onClick: () -> Unit) {
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Мої збори",
+                    text = stringResource(R.string.gatherings_my_gatherings),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     color = CharcoalDark
                 )
                 Text(
-                    text = "Керуй власними кампаніями",
+                    text = stringResource(R.string.profile_my_gatherings_subtitle),
                     fontFamily = Montserrat,
                     fontSize = 13.sp,
                     color = DeepSage
@@ -574,7 +593,7 @@ private fun MyAnnouncementsProfileCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Мої оголошення",
+                text = stringResource(R.string.feed_my_announcements),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -593,7 +612,7 @@ private fun MyAnnouncementsProfileCard(
                 }
                 announcements.isEmpty() -> {
                     Text(
-                        text = "У вас поки немає створених оголошень.",
+                        text = stringResource(R.string.profile_no_announcements),
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
                         color = DeepSage
@@ -619,12 +638,9 @@ private fun ProfileAnnouncementItemRow(
 ) {
     val isOffer = item.type == AnnouncementType.OFFER
     val isClosed = item.status.equals("Closed", ignoreCase = true) ||
-            item.status.equals("Resolved", ignoreCase = true)
-    val statusText = when {
-        item.status.equals("Closed", ignoreCase = true) -> "Закрито"
-        item.status.equals("Resolved", ignoreCase = true) -> "Вирішено"
-        else -> "Активне"
-    }
+            item.status.equals("Resolved", ignoreCase = true) ||
+            item.status.equals("Completed", ignoreCase = true)
+    val statusText = StatusLocalization.announcementStatus(item.status)
 
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -660,7 +676,7 @@ private fun ProfileAnnouncementItemRow(
                     color = if (isOffer) OliveGreen.copy(alpha = 0.16f) else RadarOrange.copy(alpha = 0.16f)
                 ) {
                     Text(
-                        text = if (isOffer) "Пропозиція" else "Потреба",
+                        text = stringResource(if (isOffer) R.string.type_offer_short else R.string.type_request_short),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,

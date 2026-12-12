@@ -101,6 +101,7 @@ import { loadMapPages, deviceMapPosition, resolveMapPosition } from '~/utils/map
 // Composables
 const { user, isAuthenticated, role, canPublish } = useAuth();
 const announcements = useAnnouncements();
+const searchCenter = useSearchCenter();
 
 // Utils
 const { t } = useI18n();
@@ -121,7 +122,7 @@ const sentinel = ref<HTMLElement | null>(null);
 const view = ref<'list' | 'map'>('list');
 const listRadius = ref<SearchRadiusKm | null>(null);
 const mapScale = ref<SearchRadiusKm>(10);
-const mapPosition = ref<{ lat: number; lng: number } | null>(null);
+const mapPosition = useState<{ lat: number; lng: number } | null>('map.center', () => null);
 const mapData = ref<MapAnnouncements | null>(null);
 const mapError = ref<ApiError | null>(null);
 
@@ -166,7 +167,10 @@ const radiusCounter = computed(() => (view.value === 'map' && mapData.value ? t(
 // Methods
 function useProfileCity(): boolean {
   const coordinates = cityCoordinates(user.value?.city);
-  if (coordinates) position.value = coordinates;
+  if (coordinates) {
+    position.value = coordinates;
+    if (!mapPosition.value) searchCenter.value = coordinates;
+  }
   return coordinates !== null;
 }
 
@@ -175,6 +179,7 @@ function askPosition(options: PositionOptions): Promise<'ok' | 'denied' | 'unava
     navigator.geolocation.getCurrentPosition(
       (result) => {
         position.value = { lat: result.coords.latitude, lng: result.coords.longitude };
+        if (!mapPosition.value) searchCenter.value = position.value;
         resolve('ok');
       },
       (error) => resolve(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable'),
@@ -242,6 +247,7 @@ function locate(): Promise<{ lat: number; lng: number }> {
   located ??= (async () => {
     const city = cityCoordinates(user.value?.city);
     const result = await resolveMapPosition(() => deviceMapPosition(navigator.geolocation), city ?? KYIV);
+    if (!mapPosition.value && (result.source === 'device' || city)) searchCenter.value = result.position;
     if (result.source !== 'device') {
       locationNote.value = result.denied ? t('map_location_denied') : t('map_location_unknown', { place: city ? user.value?.city : t('kyiv') });
     }
@@ -316,6 +322,7 @@ async function chooseRadius(next: SearchRadiusKm | null) {
 /** A click on the map moves the center of the map search there; the list keeps its own. */
 async function changeCenter(point: { lat: number; lng: number }) {
   mapPosition.value = point;
+  searchCenter.value = point;
   locationNote.value = '';
   await loadMap();
 }

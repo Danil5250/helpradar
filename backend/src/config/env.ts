@@ -11,7 +11,7 @@ let loaded = false;
 export function loadEnv(): void {
   if (loaded) return;
   loaded = true;
-  for (const file of ['.env']) {
+  for (const file of ['.env.local', '.env']) {
     dotenv.config({ path: path.resolve(process.cwd(), file) });
   }
 }

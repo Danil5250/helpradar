@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Response
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.api.AnnouncementApiService
@@ -28,6 +29,7 @@ import ua.helpradar.app.data.repository.AuthRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.presentation.feed.AnnouncementType
 import ua.helpradar.app.presentation.feed.formatIsoDate
+import ua.helpradar.app.util.UiText
 
 class RepositoryTest {
     @Before
@@ -75,7 +77,10 @@ class RepositoryTest {
 
         val result = AuthRepository(api).login("user@example.com", "wrong")
 
-        assertEquals(Resource.Error("Невірний email або пароль", 401), result)
+        assertEquals(
+            Resource.Error.fromRes(R.string.auth_error_invalid_credentials, 401),
+            result
+        )
     }
 
     @Test
@@ -119,7 +124,7 @@ class RepositoryTest {
         )
 
         assertEquals(
-            Resource.Error("Не вдалося завантажити категорії", 503),
+            Resource.Error.fromRes(R.string.error_load_categories, 503),
             AnnouncementRepository(api).getCategories()
         )
     }
@@ -146,7 +151,10 @@ class RepositoryTest {
             500,
             """{"message":"Failure"}""".toResponseBody("application/json".toMediaType())
         )
-        assertEquals(Resource.Error("Не вдалося завантажити профіль", 500), repository.getProfile())
+        assertEquals(
+            Resource.Error.fromRes(R.string.error_load_profile, 500),
+            repository.getProfile()
+        )
     }
 
     @Test

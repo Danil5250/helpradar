@@ -14,6 +14,7 @@ import ua.helpradar.app.data.repository.AnnouncementRepository
 import ua.helpradar.app.data.repository.ProfileRepository
 import ua.helpradar.app.presentation.feed.AnnouncementItem
 import ua.helpradar.app.presentation.feed.AnnouncementType
+import ua.helpradar.app.util.UiText
 
 data class PublicProfileUiState(
     val isLoading: Boolean = true,
@@ -22,7 +23,7 @@ data class PublicProfileUiState(
     val isLoadingComments: Boolean = false,
     val userRequests: List<AnnouncementItem> = emptyList(),
     val isLoadingUserRequests: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: UiText? = null
 )
 
 class PublicProfileViewModel(
@@ -63,7 +64,7 @@ class PublicProfileViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = profileRes.message
+                            errorMessage = profileRes.uiText
                         )
                     }
                 }

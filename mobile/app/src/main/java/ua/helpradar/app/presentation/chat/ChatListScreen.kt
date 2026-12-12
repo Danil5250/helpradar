@@ -23,6 +23,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,11 +40,13 @@ import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.utils.observable.Disposable
 import io.getstream.chat.android.models.Channel
 import kotlinx.coroutines.launch
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.ui.theme.*
+import ua.helpradar.app.util.UiText
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -58,13 +62,14 @@ fun ChatListScreen(
     onChannelClick: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     val repository = remember { ChatRepository() }
 
     var channels by remember { mutableStateOf<List<Channel>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<UiText?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var unreadOnly by remember { mutableStateOf(false) }
     var channelToDelete by remember { mutableStateOf<Channel?>(null) }
@@ -84,7 +89,7 @@ fun ChatListScreen(
                 }
                 is Resource.Error -> {
                     if (channels.isEmpty()) {
-                        errorMessage = res.message
+                        errorMessage = res.uiText
                     }
                     isLoading = false
                 }
@@ -127,11 +132,11 @@ fun ChatListScreen(
         AlertDialog(
             onDismissRequest = { channelToDelete = null },
             title = {
-                Text("Видалити чат?", fontFamily = Montserrat, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.chat_delete_dialog_title), fontFamily = Montserrat, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
-                    "Діалог та історію повідомлень буде видалено лише у вас. У співрозмовника чат залишиться.",
+                    stringResource(R.string.chat_delete_dialog_text),
                     fontFamily = Montserrat,
                     fontSize = 13.sp
                 )
@@ -145,10 +150,10 @@ fun ChatListScreen(
                             when (val res = repository.hideChannelForMe(idToRemove)) {
                                 is Resource.Success -> {
                                     channels = channels.filterNot { it.id == idToRemove }
-                                    Toast.makeText(context, "Чат видалено у вас", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, resources.getString(R.string.chat_deleted_toast), Toast.LENGTH_SHORT).show()
                                 }
                                 is Resource.Error -> {
-                                    Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
@@ -156,12 +161,12 @@ fun ChatListScreen(
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Видалити", color = Color.White)
+                    Text(stringResource(R.string.common_delete), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { channelToDelete = null }) {
-                    Text("Скасувати", color = CharcoalDark)
+                    Text(stringResource(R.string.common_cancel), color = CharcoalDark)
                 }
             },
             containerColor = DesertSand,
@@ -184,13 +189,13 @@ fun ChatListScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                                 tint = CharcoalDark
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Чат",
+                            text = stringResource(R.string.chat_title),
                             fontFamily = KharkivTone,
                             fontSize = 18.sp,
                             color = CharcoalDark
@@ -209,7 +214,7 @@ fun ChatListScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Спілкуйся з людьми, яким довіряєш",
+                text = stringResource(R.string.chat_subtitle),
                 fontFamily = Montserrat,
                 fontSize = 14.sp,
                 color = DeepSage
@@ -221,7 +226,7 @@ fun ChatListScreen(
                 textStyle = TextStyle(fontFamily = Montserrat, fontSize = 14.sp, color = CharcoalDark),
                 placeholder = {
                     Text(
-                        text = "Знайти розмову",
+                        text = stringResource(R.string.chat_search_placeholder),
                         fontFamily = Montserrat,
                         fontSize = 14.sp,
                         color = PlaceholderSage
@@ -233,7 +238,7 @@ fun ChatListScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Очистити", tint = CharcoalDark)
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_clear), tint = CharcoalDark)
                         }
                     }
                 },
@@ -248,22 +253,21 @@ fun ChatListScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Pill-перемикачі "Усі чати" та "Непрочитані"
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChatFilterPill(
-                    text = "Усі чати",
+                    text = stringResource(R.string.chat_filter_all),
                     selected = !unreadOnly,
                     onClick = { unreadOnly = false }
                 )
                 ChatFilterPill(
-                    text = "Непрочитані",
+                    text = stringResource(R.string.chat_filter_unread),
                     selected = unreadOnly,
                     onClick = { unreadOnly = true }
                 )
             }
 
             Text(
-                text = "Останні розмови",
+                text = stringResource(R.string.chat_recent_conversations),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
@@ -286,7 +290,7 @@ fun ChatListScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = errorMessage ?: "Помилка завантаження",
+                                text = errorMessage?.asString() ?: stringResource(R.string.details_load_error),
                                 fontFamily = Montserrat,
                                 fontSize = 14.sp,
                                 color = CharcoalDark
@@ -297,7 +301,7 @@ fun ChatListScreen(
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = OliveGreen)
                             ) {
-                                Text("Повторити", color = Color.White)
+                                Text(stringResource(R.string.common_repeat), color = Color.White)
                             }
                         }
                     }
@@ -316,14 +320,16 @@ fun ChatListScreen(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = if (unreadOnly) "Немає непрочитаних повідомлень" else "У Вас ще немає початих розмов",
+                                text = stringResource(
+                                    if (unreadOnly) R.string.chat_empty_unread else R.string.chat_empty_all
+                                ),
                                 fontFamily = KharkivTone,
                                 fontSize = 16.sp,
                                 color = CharcoalDark
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Відгукніться на оголошення або відкрийте чат із картки допомоги.",
+                                text = stringResource(R.string.chat_empty_hint),
                                 fontFamily = Montserrat,
                                 fontSize = 13.sp,
                                 color = DeepSage
@@ -396,14 +402,10 @@ private fun ChatChannelCard(
         ?: channel.name.takeIf { it.isNotBlank() }
     val initialStreamAvatar = otherMember?.image?.takeIf { it.isNotBlank() }
         ?: otherMsgUser?.image?.takeIf { it.isNotBlank() }
-    val initialSubjectLabel = remember(channel.id, channel.extraData) {
+    val initialSubjectInfo = remember(channel.id, channel.extraData) {
         val rawTitle = channel.extraData["subject_title"]?.toString()?.trim().orEmpty()
         val rawType = channel.extraData["subject_type"]?.toString()?.trim().orEmpty()
-        if (rawTitle.isNotEmpty()) {
-            if (rawType == "gathering") "Збір: $rawTitle" else "Оголошення: $rawTitle"
-        } else {
-            null
-        }
+        if (rawTitle.isNotEmpty()) rawType to rawTitle else null
     }
 
     var partnerName by remember(channel.id, initialResolvedName) {
@@ -412,8 +414,8 @@ private fun ChatChannelCard(
     var partnerAvatarUrl by remember(channel.id, initialStreamAvatar) {
         mutableStateOf(initialStreamAvatar)
     }
-    var subjectLabel by remember(channel.id, initialSubjectLabel) {
-        mutableStateOf(initialSubjectLabel)
+    var subjectInfo by remember(channel.id, initialSubjectInfo) {
+        mutableStateOf(initialSubjectInfo)
     }
 
     @Suppress("DEPRECATION")
@@ -451,29 +453,31 @@ private fun ChatChannelCard(
             } catch (_: Exception) {
             }
         }
-        if (subjectLabel == null) {
+        if (subjectInfo == null) {
             val ctxRes = repository.getChannelContext(cleanId)
             if (ctxRes is Resource.Success) {
                 val ctx = ctxRes.data
                 if (ctx.title.isNotBlank()) {
-                    subjectLabel = if (ctx.type == "gathering") {
-                        "Збір: ${ctx.title}"
-                    } else {
-                        "Оголошення: ${ctx.title}"
-                    }
+                    subjectInfo = ctx.type to ctx.title
                 }
             }
         }
     }
 
-    val displayName = partnerName ?: "Співрозмовник"
+    val subjectLabel = subjectInfo?.let { (type, title) ->
+        stringResource(
+            if (type == "gathering") R.string.chat_subject_gathering else R.string.chat_subject_announcement,
+            title
+        )
+    }
+    val displayName = partnerName ?: stringResource(R.string.chat_partner_fallback)
     val initial = displayName.trim().take(1).uppercase().ifEmpty { "U" }
     val lastMsg = channel.messages.lastOrNull()
     val lastText = when {
-        lastMsg == null -> "Діалог створено"
+        lastMsg == null -> stringResource(R.string.chat_dialogue_created)
         lastMsg.text.isNotBlank() -> lastMsg.text
-        lastMsg.attachments.isNotEmpty() -> "📎 Вкладення (${lastMsg.attachments.size})"
-        else -> "Повідомлення"
+        lastMsg.attachments.isNotEmpty() -> stringResource(R.string.chat_attachment_count, lastMsg.attachments.size)
+        else -> stringResource(R.string.chat_message_fallback)
     }
     val timeLabel = remember(lastMsg?.createdAt, channel.lastMessageAt) {
         val date: Date? = lastMsg?.createdAt ?: channel.lastMessageAt
@@ -501,7 +505,7 @@ private fun ChatChannelCard(
             if (!partnerAvatarUrl.isNullOrBlank()) {
                 SubcomposeAsyncImage(
                     model = partnerAvatarUrl,
-                    contentDescription = "Аватар $displayName",
+                    contentDescription = stringResource(R.string.common_avatar_named, displayName),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(48.dp)
@@ -629,7 +633,7 @@ private fun ChatChannelCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Видалити чат у себе",
+                            contentDescription = stringResource(R.string.chat_delete_cd),
                             tint = DeepSage,
                             modifier = Modifier.size(18.dp)
                         )

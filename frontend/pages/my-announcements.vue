@@ -23,25 +23,25 @@
     </div>
 
     <div v-else class="grid sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mt-8" data-test="mine-list">
-      <div v-for="item in items" :key="item.id" class="flex flex-col gap-3">
-        <AnnouncementCard :announcement="item" show-status />
-        <p v-if="item.status === 'Active' && hoursLeft(item.expiresAt) <= 24" class="px-2">
-          <span class="bg-radar text-charcoal font-bold rounded-full px-3 py-1 text-sm" data-test="expires-soon">{{ t('expires_soon') }}</span>
-        </p>
-        <p v-if="['Closed', 'Resolved'].includes(item.status) && item.republishUntil" class="px-2 text-sm text-sage text-center">
-          {{ t('republish_until', { date: formatDate(item.republishUntil, locale) }) }}
-        </p>
-        <!-- the same centred column as the "More details" button of the card -->
-        <div class="px-8 w-full max-w-xs mx-auto">
-          <AnnouncementOwnerActions
-            :id="item.id"
-            :actions="item.allowedActions"
-            :delete-blocked-by-ongoing-help="item.deleteBlockedByOngoingHelp"
-            @updated="updated"
-            @deleted="load"
-            @refresh="load"
-          />
-        </div>
+      <div v-for="item in items" :key="item.id">
+        <AnnouncementCard :announcement="item" show-status>
+          <template #actions>
+            <p v-if="item.status === 'Active' && hoursLeft(item.expiresAt) <= 24" class="text-center">
+              <span class="bg-radar text-charcoal font-bold rounded-full px-3 py-1 text-sm" data-test="expires-soon">{{ t('expires_soon') }}</span>
+            </p>
+            <p v-if="['Closed', 'Resolved'].includes(item.status) && item.republishUntil" class="text-sm text-sage text-center">
+              {{ t('republish_until', { date: formatDate(item.republishUntil, locale) }) }}
+            </p>
+            <AnnouncementOwnerActions
+              :id="item.id"
+              :actions="item.allowedActions"
+              :delete-blocked-by-ongoing-help="item.deleteBlockedByOngoingHelp"
+              @updated="updated"
+              @deleted="load"
+              @refresh="load"
+            />
+          </template>
+        </AnnouncementCard>
       </div>
     </div>
   </div>

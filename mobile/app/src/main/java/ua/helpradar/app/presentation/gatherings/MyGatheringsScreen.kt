@@ -21,10 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ua.helpradar.app.R
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.ui.theme.*
@@ -46,7 +49,8 @@ fun MyGatheringsScreen(
     }
 
     OnResumeEffect { viewModel.onToggleOnlyMine(true) }
-    val avatarLetters = remember(state.userName) { userInitials(state.userName) }
+    val fallbackMeInitial = stringResource(R.string.common_me_initial)
+    val avatarLetters = remember(state.userName, fallbackMeInitial) { userInitials(state.userName, fallbackMeInitial) }
 
     Scaffold(
         containerColor = DesertSand,
@@ -70,13 +74,13 @@ fun MyGatheringsScreen(
                         ) {
                             IconButton(onClick = onNavigateBack) {
                                 Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Назад",
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.common_back),
                                     tint = OliveGreen
                                 )
                             }
                             Text(
-                                text = "Мої збори",
+                                text = stringResource(R.string.gatherings_my_gatherings),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
@@ -105,7 +109,7 @@ fun MyGatheringsScreen(
                     ) {
                         Column {
                             Text(
-                                text = "ТВОЯ ВОЛОНТЕРСЬКА СИЛА",
+                                text = stringResource(R.string.my_gatherings_kicker),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
@@ -114,7 +118,7 @@ fun MyGatheringsScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Мої збори",
+                                text = stringResource(R.string.gatherings_my_gatherings),
                                 fontFamily = KharkivTone,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 28.sp,
@@ -122,7 +126,7 @@ fun MyGatheringsScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Керуй кампаніями в одному місці",
+                                text = stringResource(R.string.my_gatherings_subtitle),
                                 fontFamily = Montserrat,
                                 fontSize = 13.sp,
                                 color = CharcoalDark.copy(alpha = 0.7f)
@@ -160,7 +164,7 @@ fun MyGatheringsScreen(
                             modifier = Modifier.padding(20.dp)
                         ) {
                             Text(
-                                text = "Зібрано разом",
+                                text = stringResource(R.string.gatherings_total_collected),
                                 fontFamily = Montserrat,
                                 fontSize = 13.sp,
                                 color = Color(0xFFC7DDB5)
@@ -187,8 +191,13 @@ fun MyGatheringsScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
+                            val activeCampaignsPhrase = pluralStringResource(
+                                R.plurals.active_campaigns_count,
+                                state.activeCampaignsCount,
+                                state.activeCampaignsCount
+                            )
                             Text(
-                                text = "за ${state.activeCampaignsCount} ${activeCampaignsWord(state.activeCampaignsCount)}",
+                                text = stringResource(R.string.my_gatherings_across_active, activeCampaignsPhrase),
                                 fontFamily = Montserrat,
                                 fontSize = 12.sp,
                                 color = Color(0xFFC7DDB5)
@@ -198,7 +207,6 @@ fun MyGatheringsScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Button + Створити новий збір
                     Button(
                         onClick = onCreateGatheringClick,
                         shape = RoundedCornerShape(14.dp),
@@ -215,7 +223,7 @@ fun MyGatheringsScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Створити новий збір",
+                            text = stringResource(R.string.my_gatherings_create_new),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
@@ -225,21 +233,24 @@ fun MyGatheringsScreen(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Section Title "Твої кампанії"
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Твої кампанії",
+                            text = stringResource(R.string.my_gatherings_your_campaigns),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             color = CharcoalDark
                         )
                         Text(
-                            text = "${state.myGatherings.size} ${gatheringsWord(state.myGatherings.size)}",
+                            text = pluralStringResource(
+                                R.plurals.gatherings_count,
+                                state.myGatherings.size,
+                                state.myGatherings.size
+                            ),
                             fontFamily = Montserrat,
                             fontSize = 13.sp,
                             color = DeepSage
@@ -248,7 +259,6 @@ fun MyGatheringsScreen(
                 }
             }
 
-            // My Gatherings items
             when {
                 state.isLoading -> item(key = "my_gatherings_loading") {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -257,16 +267,19 @@ fun MyGatheringsScreen(
                 }
                 state.errorMessage != null -> item(key = "my_gatherings_error") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(state.errorMessage ?: "Помилка завантаження", color = MaterialTheme.colorScheme.error)
+                        Text(
+                            state.errorMessage?.asString() ?: stringResource(R.string.details_load_error),
+                            color = MaterialTheme.colorScheme.error
+                        )
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = { viewModel.loadGatherings(reset = true) }) {
-                            Text("Спробувати знову")
+                            Text(stringResource(R.string.common_retry))
                         }
                     }
                 }
                 state.myGatherings.isEmpty() -> item(key = "my_gatherings_empty") {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text("У вас ще немає зборів", color = DeepSage)
+                        Text(stringResource(R.string.gatherings_empty_mine), color = DeepSage)
                     }
                 }
                 else -> items(state.myGatherings, key = { it.id }) { item ->
@@ -326,10 +339,13 @@ fun MyCampaignCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = when (item.category) {
-                                "ЗСУ" -> Icons.Default.Shield
-                                "Медицина" -> Icons.Default.Radio
-                                else -> Icons.Default.VolunteerActivism
+                            imageVector = when (CategoryLocalization.resIdFor(item.category)) {
+                                R.string.category_medicine_healthcare -> Icons.Default.Radio
+                                else -> when (item.category.lowercase()) {
+                                    "зсу" -> Icons.Default.Shield
+                                    "медицина" -> Icons.Default.Radio
+                                    else -> Icons.Default.VolunteerActivism
+                                }
                             },
                             contentDescription = null,
                             tint = iconTint,
@@ -380,7 +396,7 @@ fun MyCampaignCard(
                     modifier = Modifier.clickable { onClick() }
                 ) {
                     Text(
-                        text = "Відкрити",
+                        text = stringResource(R.string.common_open),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
@@ -397,13 +413,3 @@ fun MyCampaignCard(
         }
     }
 }
-
-private fun activeCampaignsWord(count: Int): String =
-    if (count == 1) "активна кампанія"
-    else if (count in 2..4) "активні кампанії"
-    else "активних кампаній"
-
-private fun gatheringsWord(count: Int): String =
-    if (count == 1) "збір"
-    else if (count in 2..4) "збори"
-    else "зборів"

@@ -1,5 +1,7 @@
 package ua.helpradar.app.presentation.auth
 
+import ua.helpradar.app.util.UiText
+
 enum class UserRole {
     VOLUNTEER,
     PERSON_IN_NEED
@@ -19,17 +21,17 @@ data class RegisterFormState(
     val agreedToTerms: Boolean = false,
     val isAgeConfirmed: Boolean = false,
 
-    val firstNameError: String? = null,
-    val lastNameError: String? = null,
-    val emailError: String? = null,
-    val passwordError: String? = null,
-    val confirmPasswordError: String? = null,
-    val regionError: String? = null,
-    val cityError: String? = null,
-    val roleError: String? = null,
-    val termsError: String? = null,
+    val firstNameError: UiText? = null,
+    val lastNameError: UiText? = null,
+    val emailError: UiText? = null,
+    val passwordError: UiText? = null,
+    val confirmPasswordError: UiText? = null,
+    val regionError: UiText? = null,
+    val cityError: UiText? = null,
+    val roleError: UiText? = null,
+    val termsError: UiText? = null,
 
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
-    val generalError: String? = null
+    val generalError: UiText? = null
 )

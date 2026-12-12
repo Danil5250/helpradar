@@ -19,10 +19,10 @@ export async function loadMapPages(
   return { ...result, items: [...markers.values()], hasMore: false };
 }
 
-export function groupMapMarkers(markers: MapMarker[], project: (point: MapMarker['location']) => { x: number; y: number }, cellSize = 60): MapMarker[][] {
+export function groupMapMarkers(markers: MapMarker[], project: (point: MapMarker['approxLocation']) => { x: number; y: number }, cellSize = 60): MapMarker[][] {
   const cells = new Map<string, MapMarker[]>();
   for (const marker of markers) {
-    const point = project(marker.location);
+    const point = project(marker.approxLocation);
     const key = `${Math.floor(point.x / cellSize)}:${Math.floor(point.y / cellSize)}`;
     const group = cells.get(key) ?? [];
     group.push(marker);

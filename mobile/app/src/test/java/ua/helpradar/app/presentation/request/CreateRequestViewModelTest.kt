@@ -21,6 +21,7 @@ import ua.helpradar.app.data.network.dto.AnnouncementIdDto
 import ua.helpradar.app.data.network.dto.CategoryDto
 import ua.helpradar.app.data.network.dto.CreateAnnouncementResponse
 import ua.helpradar.app.data.repository.AnnouncementRepository
+import ua.helpradar.app.util.UiText
 
 class CreateRequestViewModelTest {
     @get:Rule
@@ -110,7 +111,7 @@ class CreateRequestViewModelTest {
         viewModel.submitRequest(mockk<Context>(relaxed = true))
         advanceUntilIdle()
 
-        assertEquals("Немає доступу", viewModel.uiState.value.generalError)
+        assertEquals(UiText.DynamicString("Немає доступу"), viewModel.uiState.value.generalError)
         assertFalse(viewModel.uiState.value.isLoading)
         coVerify(exactly = 1) { repository.updateAnnouncement(12, any()) }
         coVerify(exactly = 0) { repository.createAnnouncement(any()) }

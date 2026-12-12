@@ -1,16 +1,18 @@
 package ua.helpradar.app.presentation.auth
 
+import androidx.core.util.PatternsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.core.util.PatternsCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.RegisterRequest
 import ua.helpradar.app.data.repository.AuthRepository
+import ua.helpradar.app.util.UiText
 
 class RegisterViewModel(
     private val authRepository: AuthRepository = AuthRepository()
@@ -72,20 +74,24 @@ class RegisterViewModel(
             _uiState.update {
                 it.copy(
                     firstNameError = if (!firstNameValid) {
-                        if (trimmedFirstName.length !in 2..50) "Ім'я повинно містити від 2 до 50 символів"
-                        else "Ім'я не повинно містити цифр або заборонених символів"
+                        UiText.StringResource(
+                            if (trimmedFirstName.length !in 2..50) R.string.auth_error_first_name_length
+                            else R.string.auth_error_first_name_chars
+                        )
                     } else null,
                     lastNameError = if (!lastNameValid) {
-                        if (trimmedLastName.length !in 2..50) "Прізвище повинно містити від 2 до 50 символів"
-                        else "Прізвище не повинно містити цифр або заборонених символів"
+                        UiText.StringResource(
+                            if (trimmedLastName.length !in 2..50) R.string.auth_error_last_name_length
+                            else R.string.auth_error_last_name_chars
+                        )
                     } else null,
-                    emailError = if (!emailValid) "Введіть дійсну адресу електронної пошти" else null,
-                    passwordError = if (!passwordValid) "Пароль має містити 8–64 символи, літеру та цифру" else null,
-                    confirmPasswordError = if (!passwordsMatch) "Паролі не збігаються" else null,
-                    regionError = if (!regionValid) "Оберіть область" else null,
-                    cityError = if (!cityValid) "Оберіть місто або населений пункт" else null,
-                    roleError = if (!roleSelected) "Будь ласка, оберіть вашу роль" else null,
-                    termsError = if (!legalConsent) "Необхідно погодитися з умовами та підтвердити вік 18+" else null
+                    emailError = if (!emailValid) UiText.StringResource(R.string.auth_error_email_invalid) else null,
+                    passwordError = if (!passwordValid) UiText.StringResource(R.string.auth_error_password_weak) else null,
+                    confirmPasswordError = if (!passwordsMatch) UiText.StringResource(R.string.auth_error_passwords_mismatch) else null,
+                    regionError = if (!regionValid) UiText.StringResource(R.string.auth_error_region_required) else null,
+                    cityError = if (!cityValid) UiText.StringResource(R.string.auth_error_city_required) else null,
+                    roleError = if (!roleSelected) UiText.StringResource(R.string.auth_error_role_required) else null,
+                    termsError = if (!legalConsent) UiText.StringResource(R.string.auth_error_terms_required) else null
                 )
             }
             return
@@ -123,12 +129,12 @@ class RegisterViewModel(
                         if (result.code == 409) {
                             it.copy(
                                 isLoading = false,
-                                emailError = "Користувач з таким email вже існує"
+                                emailError = UiText.StringResource(R.string.auth_error_email_exists)
                             )
                         } else {
                             it.copy(
                                 isLoading = false,
-                                generalError = result.message
+                                generalError = result.uiText
                             )
                         }
                     }

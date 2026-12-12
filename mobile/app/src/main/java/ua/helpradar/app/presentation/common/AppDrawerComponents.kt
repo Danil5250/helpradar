@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -119,13 +120,13 @@ fun AppNavigationDrawer(
                     IconButton(onClick = onClose) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Закрити меню",
+                            contentDescription = stringResource(R.string.nav_close_menu),
                             tint = CharcoalDark
                         )
                     }
                     Image(
                         painter = painterResource(id = R.drawable.logo_radar),
-                        contentDescription = "HelpRadar Logo",
+                        contentDescription = stringResource(R.string.app_logo_cd),
                         modifier = Modifier
                             .size(38.dp)
                             .clip(RoundedCornerShape(10.dp))
@@ -149,7 +150,7 @@ fun AppNavigationDrawer(
                 ) {
                     DrawerItem(
                         icon = Icons.Default.LocationOn,
-                        title = "Мапа",
+                        title = stringResource(R.string.nav_map),
                         isSelected = currentSelection == "Map",
                         onClick = {
                             currentSelection = "Map"
@@ -159,7 +160,7 @@ fun AppNavigationDrawer(
                     )
                     DrawerItem(
                         icon = Icons.Default.Search,
-                        title = "Оголошення",
+                        title = stringResource(R.string.nav_announcements),
                         isSelected = currentSelection == "Announcements",
                         onClick = {
                             currentSelection = "Announcements"
@@ -169,7 +170,7 @@ fun AppNavigationDrawer(
                     )
                     DrawerItem(
                         icon = Icons.Default.Event,
-                        title = "Збори",
+                        title = stringResource(R.string.nav_gatherings),
                         isSelected = currentSelection == "Gatherings",
                         onClick = {
                             currentSelection = "Gatherings"
@@ -179,7 +180,7 @@ fun AppNavigationDrawer(
                     )
                     DrawerItem(
                         icon = Icons.AutoMirrored.Filled.Chat,
-                        title = "Чат",
+                        title = stringResource(R.string.nav_chat),
                         isSelected = currentSelection == "Chat",
                         badgeCount = unreadChatCount,
                         onClick = {
@@ -190,7 +191,7 @@ fun AppNavigationDrawer(
                     )
                     DrawerItem(
                         icon = Icons.Default.Person,
-                        title = "Профіль",
+                        title = stringResource(R.string.nav_profile),
                         isSelected = currentSelection == "Profile",
                         onClick = {
                             currentSelection = "Profile"
@@ -198,7 +199,11 @@ fun AppNavigationDrawer(
                             onProfileClick()
                         }
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = BorderSand.copy(alpha = 0.5f), thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    DrawerLanguageSwitcher()
+                    Spacer(modifier = Modifier.height(6.dp))
                     NavigationDrawerItem(
                         icon = {
                             Icon(
@@ -209,7 +214,7 @@ fun AppNavigationDrawer(
                         },
                         label = {
                             Text(
-                                text = "Вийти з акаунта",
+                                text = stringResource(R.string.nav_sign_out),
                                 fontFamily = Montserrat,
                                 color = MaterialTheme.colorScheme.error,
                                 fontWeight = FontWeight.SemiBold
@@ -259,7 +264,7 @@ fun UserAvatarBadge(
         if (avatarUrl != null) {
             AsyncImage(
                 model = avatarUrl,
-                contentDescription = "Аватар",
+                contentDescription = stringResource(R.string.common_avatar),
                 contentScale = ContentScale.Crop,
                 onSuccess = { isLoaded = true },
                 onError = { isLoaded = false },

@@ -4,15 +4,18 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.annotation.StringRes
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.api.ProfileApiService
 import ua.helpradar.app.data.network.dto.*
+import ua.helpradar.app.util.UiText
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
@@ -30,10 +33,10 @@ class ProfileRepository(
                 SessionManager.currentUserAvatarUrl = body.avatarUrl
                 Resource.Success(body)
             } else {
-                Resource.Error("Не вдалося завантажити профіль", response.code())
+                Resource.Error.fromRes(R.string.error_load_profile, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка мережі")
+            exceptionError(e, R.string.error_network)
         }
     }
 
@@ -47,20 +50,20 @@ class ProfileRepository(
                 SessionManager.currentUserAvatarUrl = updated.avatarUrl
                 Resource.Success(updated)
             } else {
-                Resource.Error("Помилка збереження профілю", response.code())
+                Resource.Error.fromRes(R.string.error_save_profile, response.code())
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка мережі")
+            exceptionError(e, R.string.error_network)
         }
     }
 
     suspend fun uploadAvatar(context: Context, imageUri: Uri): Resource<String> {
         return try {
             val inputStream = context.contentResolver.openInputStream(imageUri)
-                ?: return Resource.Error("Не вдалося прочитати вибране зображення")
+                ?: return Resource.Error.fromRes(R.string.error_read_image)
 
             val originalBitmap = inputStream.use { BitmapFactory.decodeStream(it) }
-                ?: return Resource.Error("Непідтримуваний формат зображення")
+                ?: return Resource.Error.fromRes(R.string.error_unsupported_image)
 
             val outputStream = ByteArrayOutputStream()
             originalBitmap.compress(Bitmap.CompressFormat.JPEG, 85, outputStream)
@@ -79,13 +82,16 @@ class ProfileRepository(
                 SessionManager.currentUserAvatarUrl = body.avatarUrl
                 Resource.Success(body.avatarUrl)
             } else {
-                Resource.Error(
-                    parseErrorMessage(response.errorBody()?.string(), "Не вдалося оновити аватар (${response.code()})"),
+                Resource.Error.fromUiText(
+                    parseErrorUiText(
+                        response.errorBody()?.string(),
+                        UiText.StringResource(R.string.error_update_avatar_code, response.code())
+                    ),
                     response.code()
                 )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Помилка завантаження аватара")
+            exceptionError(e, R.string.error_upload_avatar)
         }
     }
 
@@ -100,7 +106,7 @@ class ProfileRepository(
             }
         }
 
-        fun parseErrorMessage(errorJson: String?, fallback: String): String {
+        fun parseErrorUiText(errorJson: String?, fallback: UiText): UiText {
             if (errorJson.isNullOrBlank()) return fallback
             return try {
                 val obj = JSONObject(errorJson)
@@ -111,17 +117,26 @@ class ProfileRepository(
             }
         }
 
-        fun localizeBackendMessage(rawMessage: String, fallback: String): String = when {
+        fun localizeBackendMessage(rawMessage: String, fallback: UiText): UiText = when {
             rawMessage.isEmpty() -> fallback
             rawMessage.equals("The requested resource was not found.", ignoreCase = true) ->
-                "Запитуваний ресурс не знайдено"
+                UiText.StringResource(R.string.error_not_found)
             rawMessage.equals("Please correct the highlighted fields.", ignoreCase = true) ->
-                "Перевірте правильність заповнення полів"
+                UiText.StringResource(R.string.error_validation_fields)
             rawMessage.equals("Unauthorized", ignoreCase = true) ->
-                "Необхідна авторизація"
+                UiText.StringResource(R.string.error_unauthorized)
             rawMessage.equals("Forbidden", ignoreCase = true) ->
-                "Доступ заборонено"
-            else -> rawMessage
+                UiText.StringResource(R.string.error_forbidden)
+            else -> UiText.DynamicString(rawMessage)
+        }
+
+        fun exceptionError(e: Exception, @StringRes fallbackResId: Int): Resource.Error {
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() }
+            return if (detail != null) {
+                Resource.Error(detail)
+            } else {
+                Resource.Error.fromRes(fallbackResId)
+            }
         }
     }
 
@@ -133,13 +148,20 @@ class ProfileRepository(
                 cacheRating(userId, body.rating)
                 Resource.Success(body)
             } else {
-                Resource.Error(
-                    parseErrorMessage(response.errorBody()?.string(), "Не вдалося завантажити профіль користувача"),
+                Resource.Error.fromUiText(
+                    parseErrorUiText(
+                        response.errorBody()?.string(),
+                        UiText.StringResource(R.string.error_load_user_profile)
+                    ),
                     response.code()
                 )
             }
         } catch (e: Exception) {
-            Resource.Error("Помилка з'єднання: ${e.localizedMessage ?: "невідома помилка"}")
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() }
+            Resource.Error.fromRes(
+                R.string.error_server_connection_detail,
+                args = arrayOf(detail ?: UiText.StringResource(R.string.error_unknown))
+            )
         }
     }
 
@@ -150,13 +172,16 @@ class ProfileRepository(
             if (response.isSuccessful && body != null) {
                 Resource.Success(body)
             } else {
-                Resource.Error(
-                    parseErrorMessage(response.errorBody()?.string(), "Не вдалося завантажити відгуки"),
+                Resource.Error.fromUiText(
+                    parseErrorUiText(
+                        response.errorBody()?.string(),
+                        UiText.StringResource(R.string.error_load_reviews)
+                    ),
                     response.code()
                 )
             }
         } catch (_: Exception) {
-            Resource.Error("Помилка з'єднання з сервером")
+            Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
 
@@ -186,16 +211,22 @@ class ProfileRepository(
                 Resource.Success(body)
             } else {
                 val localizedError = when (response.code()) {
-                    403 -> "Ви можете залишити відгук лише після підтвердженої допомоги за цим оголошенням"
-                    409 -> "Ви вже залишали відгук за цим оголошенням"
-                    400 -> parseErrorMessage(response.errorBody()?.string(), "Перевірте оцінку та текст відгуку")
-                    404 -> "Оголошення не знайдено або недоступне"
-                    else -> parseErrorMessage(response.errorBody()?.string(), "Не вдалося опублікувати відгук")
+                    403 -> UiText.StringResource(R.string.error_review_forbidden)
+                    409 -> UiText.StringResource(R.string.error_review_duplicate)
+                    400 -> parseErrorUiText(
+                        response.errorBody()?.string(),
+                        UiText.StringResource(R.string.error_review_invalid)
+                    )
+                    404 -> UiText.StringResource(R.string.error_announcement_unavailable)
+                    else -> parseErrorUiText(
+                        response.errorBody()?.string(),
+                        UiText.StringResource(R.string.error_publish_review)
+                    )
                 }
-                Resource.Error(localizedError, response.code())
+                Resource.Error.fromUiText(localizedError, response.code())
             }
         } catch (_: Exception) {
-            Resource.Error("Помилка з'єднання з сервером")
+            Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
 }

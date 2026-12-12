@@ -1,0 +1,655 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Common -->
+    <string name="app_name">HelpRadar</string>
+    <string name="app_logo_cd">Логотип HelpRadar</string>
+    <string name="app_mascot_cd">Маскот HelpRadar</string>
+    <string name="app_illustration_cd">Ілюстрація HelpRadar</string>
+    <string name="common_back">Назад</string>
+    <string name="common_close">Закрити</string>
+    <string name="common_cancel">Скасувати</string>
+    <string name="common_delete">Видалити</string>
+    <string name="common_save">Зберегти</string>
+    <string name="common_save_changes">Зберегти зміни</string>
+    <string name="common_edit">Редагувати</string>
+    <string name="common_add">Додати</string>
+    <string name="common_open">Відкрити</string>
+    <string name="common_retry">Спробувати знову</string>
+    <string name="common_repeat">Повторити</string>
+    <string name="common_load_more">Завантажити ще</string>
+    <string name="common_clear">Очистити</string>
+    <string name="common_find">Знайти</string>
+    <string name="common_share">Поділитися</string>
+    <string name="common_route">Маршрут</string>
+    <string name="common_details">Деталі</string>
+    <string name="common_menu">Меню</string>
+    <string name="common_user">Користувач</string>
+    <string name="common_user_numbered">Користувач #%1$d</string>
+    <string name="common_me">Я</string>
+    <string name="common_me_initial">Я</string>
+    <string name="common_ukraine">Україна</string>
+    <string name="common_not_specified">Не вказано</string>
+    <string name="common_avatar">Аватар</string>
+    <string name="common_avatar_named">Аватар %1$s</string>
+    <string name="common_photo">Фото</string>
+    <string name="common_photos_counter">Фотографії (%1$d/5)</string>
+    <string name="common_add_photo">Додати фото</string>
+    <string name="common_remove_photo">Видалити фото</string>
+    <string name="common_existing_photo">Наявне фото</string>
+    <string name="common_selected_photo">Вибране фото</string>
+    <string name="common_urgent">Терміново</string>
+    <string name="common_something_went_wrong">Щось пішло не так…</string>
+    <string name="common_rating_value">Рейтинг %1$s</string>
+    <string name="common_created_date">Створено: %1$s</string>
+    <string name="common_expires_date">Діє до: %1$s</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Разом до взаємодопомоги</string>
+
+    <!-- Navigation Drawer & Language Switcher -->
+    <string name="nav_close_menu">Закрити меню</string>
+    <string name="nav_map">Мапа</string>
+    <string name="nav_announcements">Оголошення</string>
+    <string name="nav_gatherings">Збори</string>
+    <string name="nav_chat">Чат</string>
+    <string name="nav_profile">Профіль</string>
+    <string name="nav_sign_out">Вийти з акаунта</string>
+    <string name="nav_language">Мова</string>
+    <string name="lang_uk_short">UA</string>
+    <string name="lang_en_short">EN</string>
+
+    <!-- Categories -->
+    <string name="category_food_water">Їжа та вода</string>
+    <string name="category_medicine_healthcare">Ліки та медична допомога</string>
+    <string name="category_transportation_evacuation">Транспорт та евакуація</string>
+    <string name="category_temporary_shelter_housing">Тимчасове житло та прихисток</string>
+    <string name="category_clothing_basic_needs">Одяг та речі першої потреби</string>
+    <string name="category_psychological_support">Психологічна підтримка</string>
+    <string name="category_animal_pet_care">Догляд за тваринами</string>
+    <string name="category_household_repair_help">Побутова та ремонтна допомога</string>
+    <string name="category_legal_bureaucratic_aid">Юридична та бюрократична допомога</string>
+    <string name="category_child_care_education">Догляд за дітьми та освіта</string>
+    <string name="category_other_mutual_aid">Інша взаємодопомога</string>
+
+    <!-- Announcement Statuses -->
+    <string name="status_active">Активне</string>
+    <string name="status_in_progress">У процесі</string>
+    <string name="status_completed">Виконано</string>
+    <string name="status_hidden">Приховано</string>
+    <string name="status_closed">Закрите</string>
+    <string name="status_resolved">Вирішене</string>
+    <string name="status_deleted">Видалене</string>
+
+    <!-- Announcement Types -->
+    <string name="type_request_short">Потреба</string>
+    <string name="type_offer_short">Пропозиція</string>
+    <string name="type_help_request">Потреба в допомозі</string>
+    <string name="type_help_offer">Пропозиція допомоги</string>
+
+    <!-- Roles -->
+    <string name="role_volunteer">Волонтер</string>
+    <string name="role_person_in_need">Потребую допомоги</string>
+    <string name="role_recipient">Отримувач</string>
+
+    <!-- Support Types -->
+    <string name="support_psychological">Психологічна допомога</string>
+    <string name="support_humanitarian">Гуманітарна допомога</string>
+    <string name="support_informational">Інформаційна допомога</string>
+    <string name="support_material">Матеріальна допомога</string>
+
+    <!-- Working Days -->
+    <string name="day_monday">Понеділок</string>
+    <string name="day_tuesday">Вівторок</string>
+    <string name="day_wednesday">Середа</string>
+    <string name="day_thursday">Четвер</string>
+    <string name="day_friday">П\'ятниця</string>
+    <string name="day_saturday">Субота</string>
+    <string name="day_sunday">Неділя</string>
+
+    <!-- Gathering Statuses -->
+    <string name="gathering_status_urgent">Терміновий</string>
+    <string name="gathering_status_active">Активний</string>
+    <string name="gathering_status_nearly_done">Майже готово</string>
+    <string name="gathering_status_completed">Завершено</string>
+
+    <!-- Help Connection Statuses & Actions -->
+    <string name="help_status_pending">Очікує підтвердження</string>
+    <string name="help_status_in_progress">Прийнято в роботу</string>
+    <string name="help_status_completed">Допомогу завершено</string>
+    <string name="help_status_declined">Відхилено</string>
+    <string name="help_status_withdrawn">Відкликано</string>
+    <string name="help_status_cancelled">Скасовано</string>
+    <string name="help_action_accept">Прийняти</string>
+    <string name="help_action_complete">Підтвердити</string>
+    <string name="help_action_decline">Відхилити</string>
+    <string name="help_action_withdraw">Відкликати</string>
+    <string name="help_action_cancel">Скасувати</string>
+
+    <!-- Sort & Filter -->
+    <string name="sort_label">Сортування</string>
+    <string name="sort_newest">Спочатку нові</string>
+    <string name="sort_urgent">Спочатку термінові</string>
+    <string name="sort_nearest">Спочатку найближчі</string>
+    <string name="filter_title">Фільтри</string>
+    <string name="filter_close_cd">Закрити фільтри</string>
+    <string name="filter_authorship">Авторство</string>
+    <string name="filter_category">Категорія</string>
+    <string name="filter_all_categories">Усі категорії</string>
+    <string name="filter_reset">Скинути</string>
+    <string name="filter_apply">Застосувати</string>
+    <string name="filter_search_radius">Радіус пошуку</string>
+    <string name="filter_any_distance">Будь-яка відстань</string>
+    <string name="filter_radius_km">%1$d км</string>
+
+    <!-- Auth: Login, Register, Forgot Password -->
+    <string name="auth_login_title">Вхід у HelpRadar</string>
+    <string name="auth_login_subtitle">Увійдіть для взаємодопомоги та перегляду потреб</string>
+    <string name="auth_email_label">Електронна пошта</string>
+    <string name="auth_email_required_label">Електронна пошта *</string>
+    <string name="auth_email_placeholder">you@example.com</string>
+    <string name="auth_password_label">Пароль</string>
+    <string name="auth_password_required_label">Пароль *</string>
+    <string name="auth_password_placeholder">Введіть ваш пароль</string>
+    <string name="auth_forgot_password">Забули пароль?</string>
+    <string name="auth_login_button">Увійти</string>
+    <string name="auth_no_account_prompt">Не маєте акаунта? </string>
+    <string name="auth_register_action">Зареєструватися</string>
+
+    <string name="auth_register_title">Приєднуйтесь до HelpRadar</string>
+    <string name="auth_register_subtitle">Створіть обліковий запис для надання або отримання допомоги</string>
+    <string name="auth_first_name_required">Ім\'я *</string>
+    <string name="auth_first_name_placeholder">Ваше ім\'я</string>
+    <string name="auth_last_name_required">Прізвище *</string>
+    <string name="auth_last_name_placeholder">Ваше прізвище</string>
+    <string name="auth_password_rules_placeholder">Від 8 символів (літера та цифра)</string>
+    <string name="auth_confirm_password_required">Підтвердження пароля *</string>
+    <string name="auth_confirm_password_placeholder">Повторіть пароль</string>
+    <string name="auth_region_required">Область *</string>
+    <string name="auth_region_placeholder">Оберіть область</string>
+    <string name="auth_city_required">Місто або населений пункт *</string>
+    <string name="auth_city_select_region_first">Спочатку оберіть область</string>
+    <string name="auth_city_placeholder">Оберіть місто</string>
+    <string name="auth_phone_optional_label">Номер телефону (необов\'язково)</string>
+    <string name="auth_phone_placeholder">+380XXXXXXXXX</string>
+    <string name="auth_role_prompt">Я хочу… *</string>
+    <string name="auth_role_volunteer_subtitle">Допомагати іншим</string>
+    <string name="auth_role_person_in_need_subtitle">Отримати підтримку</string>
+    <string name="auth_accept_terms">Я приймаю Умови використання та Політику конфіденційності</string>
+    <string name="auth_confirm_age">Підтверджую, що мені 18 років або більше</string>
+    <string name="auth_create_account_button">Створити акаунт</string>
+    <string name="auth_have_account_prompt">Вже маєте акаунт? </string>
+
+    <string name="auth_forgot_title">Відновлення пароля</string>
+    <string name="auth_forgot_subtitle_sent">Інструкції надіслано на вказану пошту</string>
+    <string name="auth_forgot_subtitle">Введіть адресу електронної пошти, пов\'язану з вашим акаунтом, щоб отримати посилання для скидання пароля</string>
+    <string name="auth_forgot_check_inbox">Перевірте поштову скриньку.</string>
+    <string name="auth_forgot_back_to_login">Повернутися до входу</string>
+    <string name="auth_forgot_send_link">Надіслати посилання</string>
+    <string name="auth_forgot_remembered_prompt">Згадали пароль? </string>
+
+    <!-- Auth Validation & Errors -->
+    <string name="auth_error_email_empty">Введіть адресу електронної пошти</string>
+    <string name="auth_error_password_empty">Введіть пароль</string>
+    <string name="auth_error_email_invalid">Введіть дійсну адресу електронної пошти</string>
+    <string name="auth_error_first_name_length">Ім\'я повинно містити від 2 до 50 символів</string>
+    <string name="auth_error_first_name_chars">Ім\'я не повинно містити цифр або заборонених символів</string>
+    <string name="auth_error_last_name_length">Прізвище повинно містити від 2 до 50 символів</string>
+    <string name="auth_error_last_name_chars">Прізвище не повинно містити цифр або заборонених символів</string>
+    <string name="auth_error_password_weak">Пароль має містити 8–64 символи, літеру та цифру</string>
+    <string name="auth_error_passwords_mismatch">Паролі не збігаються</string>
+    <string name="auth_error_region_required">Оберіть область</string>
+    <string name="auth_error_city_required">Оберіть місто або населений пункт</string>
+    <string name="auth_error_role_required">Будь ласка, оберіть вашу роль</string>
+    <string name="auth_error_terms_required">Необхідно погодитися з умовами та підтвердити вік 18+</string>
+    <string name="auth_error_email_exists">Користувач з таким email вже існує</string>
+    <string name="auth_error_invalid_credentials">Невірний email або пароль</string>
+    <string name="auth_error_account_not_activated">Акаунт не активовано. Будь ласка, підтвердіть вашу пошту.</string>
+    <string name="auth_error_too_many_attempts">Забагато спроб. Спробуйте пізніше.</string>
+    <string name="auth_error_server_code">Помилка сервера (%1$d)</string>
+    <string name="auth_error_no_connection">Немає зв\'язку з сервером</string>
+    <string name="auth_error_check_data">Перевірте правильність заповнених даних</string>
+    <string name="auth_error_registration_code">Помилка реєстрації (%1$d)</string>
+    <string name="auth_forgot_sent_message">Якщо ця пошта зареєстрована, ми надіслали інструкції для відновлення пароля.</string>
+    <string name="auth_error_too_many_recovery">Забагато спроб відновлення. Спробуйте пізніше.</string>
+    <string name="auth_error_mail_unavailable">Поштовий сервіс тимчасово недоступний. Спробуйте через кілька хвилин.</string>
+    <string name="auth_error_request_failed_code">Помилка надсилання запиту (%1$d). Спробуйте пізніше.</string>
+    <string name="auth_error_no_internet">Немає зв\'язку з сервером. Перевірте підключення до інтернету.</string>
+
+    <!-- Feed -->
+    <string name="feed_title">Запити про допомогу</string>
+    <string name="feed_create_cd">Створити запит</string>
+    <string name="feed_search_placeholder">Пошук потреб або допомоги…</string>
+    <string name="feed_tab_all">Усі</string>
+    <string name="feed_tab_requests">Потреби</string>
+    <string name="feed_tab_offers">Пропозиції</string>
+    <string name="feed_my_announcements">Мої оголошення</string>
+    <string name="feed_load_error">Не вдалося завантажити оголошення</string>
+    <string name="feed_empty_mine_title">У вас немає власних оголошень</string>
+    <string name="feed_empty_mine_subtitle">Ви ще не публікували оголошень. Натисніть кнопку «+» нижче, щоб створити перше.</string>
+    <string name="feed_empty_title">Оголошень не знайдено</string>
+    <string name="feed_empty_subtitle">За вибраними критеріями немає оголошень. Спробуйте змінити фільтри або створіть власне</string>
+    <string name="feed_empty_default_title">Оголошень поки немає</string>
+    <string name="feed_empty_default_subtitle">Спробуйте змінити фільтри або створіть власне оголошення</string>
+    <plurals name="feed_pagination_summary">
+        <item quantity="one">Показано %1$d оголошення (сторінка %2$d)</item>
+        <item quantity="few">Показано %1$d оголошення (сторінка %2$d)</item>
+        <item quantity="many">Показано %1$d оголошень (сторінка %2$d)</item>
+        <item quantity="other">Показано %1$d оголошень (сторінка %2$d)</item>
+    </plurals>
+    <string name="feed_close_dialog_title">Закрити оголошення?</string>
+    <string name="feed_close_dialog_text">Оголошення отримає статус «Закрито» та зникне з активного пошуку.</string>
+    <string name="feed_close_dialog_confirm">Так, закрити</string>
+    <string name="feed_your_request">Ваш запит</string>
+    <string name="feed_announcement_closed">Оголошення завершено</string>
+    <string name="feed_mark_completed">Позначити як виконане</string>
+    <string name="feed_contact_volunteer">Зв\'язатися з волонтером</string>
+    <string name="feed_help_action">Допомогти</string>
+    <string name="feed_distance_dot"> • %1$.1f км</string>
+    <string name="feed_note_nearest_location">Для сортування за відстанню увімкніть GPS або вкажіть місто в профілі.</string>
+    <string name="feed_note_radius_location">Не вдалося визначити координати для фільтра радіуса — увімкніть GPS або вкажіть місто в профілі.</string>
+
+    <!-- Announcement Details -->
+    <string name="details_title">Деталі оголошення</string>
+    <string name="details_full_photo_cd">Повне фото</string>
+    <string name="details_announcement_photo_cd">Фото оголошення</string>
+    <string name="details_load_error">Помилка завантаження</string>
+    <string name="details_photos_header">Фотографії (натисніть для збільшення)</string>
+    <string name="details_author_avatar_cd">Аватар автора</string>
+    <string name="details_view_profile">Переглянути профіль</string>
+    <string name="details_open_profile_cd">Відкрити профіль</string>
+    <string name="details_location_exact">Місцезнаходження</string>
+    <string name="details_location_approx">Місцезнаходження (приблизна зона)</string>
+    <string name="details_location_privacy_note">З міркувань безпеки точну адресу автор повідомляє в чаті</string>
+    <string name="details_share_text">HelpRadar: %1$s\nКатегорія: %2$s\nМісце: %3$s\nДолучайтеся до взаємодопомоги!</string>
+    <string name="details_share_chooser">Поділитися оголошенням</string>
+    <string name="details_help_section_author">Відгуки на оголошення</string>
+    <string name="details_help_section_receive">Отримати допомогу</string>
+    <string name="details_help_section_offer">Запропонувати допомогу</string>
+    <string name="details_no_responses">Поки що немає відгуків на це оголошення.</string>
+    <string name="details_attach_request_label">Прикріпити ваш активний запит (необов\'язково):</string>
+    <string name="details_no_request_attached">Без прив\'язки</string>
+    <string name="details_only_person_in_need_hint">Звернення за пропозиціями волонтерів доступне для користувачів із роллю «Потребую допомоги».</string>
+    <string name="details_only_volunteer_hint">Відгукнутися на запит про допомогу можуть користувачі з роллю «Волонтер».</string>
+    <string name="details_open_chat_cd">Відкрити чат</string>
+    <string name="details_request_prefix">Запит: %1$s</string>
+    <string name="details_contact_phone">Телефон для зв\'язку: %1$s</string>
+    <string name="details_rate_volunteer">Оцініть роботу волонтера</string>
+    <string name="details_rating_star_cd">Оцінка %1$d</string>
+    <string name="details_rating_of_five">%1$d / 5</string>
+    <string name="details_review_placeholder">Поділіться враженням про допомогу волонтера…</string>
+    <string name="details_publish_review">Опублікувати відгук</string>
+    <string name="details_already_reviewed">Ви вже залишили відгук за цією допомогою</string>
+    <string name="details_feedback_offer_sent">Пропозицію допомоги надіслано</string>
+    <string name="details_feedback_request_sent">Запит на допомогу надіслано волонтеру</string>
+    <string name="details_feedback_accepted">Заявку прийнято</string>
+    <string name="details_feedback_declined">Заявку відхилено</string>
+    <string name="details_feedback_withdrawn">Заявку відкликано</string>
+    <string name="details_feedback_cancelled">Взаємодію скасовано</string>
+    <string name="details_feedback_completed">Допомогу підтверджено! Тепер можна залишити відгук волонтеру</string>
+    <string name="details_feedback_status_updated">Статус оновлено</string>
+    <string name="details_review_empty_error">Введіть текст відгуку</string>
+    <string name="details_review_published">Дякуємо! Ваш відгук опубліковано</string>
+
+    <!-- Create / Edit Request -->
+    <string name="request_edit_title">Редагувати оголошення</string>
+    <string name="request_create_offer_title">Створити пропозицію допомоги</string>
+    <string name="request_create_request_title">Створити запит про допомогу</string>
+    <string name="request_subtitle_offer">Зробіть пропозицію зрозумілою і конкретною — так людина, якій потрібна допомога, швидше вас знайде.</string>
+    <string name="request_subtitle_request">Зробіть запит зрозумілим і конкретним — так потрібна людина швидше вас знайде.</string>
+    <string name="request_emergency_banner">У разі загрози життю або здоров\'ю негайно телефонуйте 112!</string>
+    <string name="request_volunteer_banner">Опишіть ресурси, транспорт чи послуги, якими ви готові поділитися безоплатно.</string>
+    <string name="request_title_label_offer">Заголовок пропозиції</string>
+    <string name="request_title_label_request">Заголовок запиту</string>
+    <string name="request_title_placeholder_offer">Ваш заголовок</string>
+    <string name="request_title_placeholder_request">Наприклад, потрібні ліки для дитини</string>
+    <string name="request_category_label">Категорія</string>
+    <string name="request_category_loading">Завантаження категорій…</string>
+    <string name="request_category_placeholder">Оберіть категорію</string>
+    <string name="request_description_label">Детальний опис</string>
+    <string name="request_description_placeholder_offer">Опишіть, чим саме можете допомогти та коли…</string>
+    <string name="request_description_placeholder_request">Опишіть, що саме потрібно, у якій кількості та коли…</string>
+    <string name="request_extend_expiry_label">Подовжити термін актуальності</string>
+    <string name="request_expiry_label">Термін актуальності оголошення</string>
+    <string name="request_current_expiry">Поточний термін дії до: %1$s</string>
+    <string name="request_extend_selected_hint">Обрано подовження на +%1$s (натисніть ще раз, щоб скасувати)</string>
+    <string name="request_extend_unselected_hint">Оберіть кількість днів, щоб подовжити оголошення, або залиште без змін</string>
+    <string name="request_expiry_create_hint">Після завершення терміну Ви зможете продовжити оголошення ще на 14 днів</string>
+    <string name="request_location_label">Населений пункт</string>
+    <string name="request_location_placeholder">Населений пункт / адреса</string>
+    <string name="request_search_address_cd">Знайти введену адресу на мапі</string>
+    <string name="request_my_location_cd">Визначити поточне місцезнаходження</string>
+    <string name="request_location_hint">Торкніться точки на мапі нижче, щоб точно вказати місце, або скористайтесь GPS</string>
+    <string name="request_urgent_title">Терміновий запит</string>
+    <string name="request_urgent_subtitle">Виділити оголошення червоним маячком для швидкого реагування</string>
+    <string name="request_publish_offer">Опублікувати пропозицію</string>
+    <string name="request_publish_request">Опублікувати запит</string>
+    <string name="request_map_selected_place">Обране місце</string>
+    <string name="request_map_selected_location">Обрана локація</string>
+    <string name="request_map_tap_hint">Натисніть на мапу, щоб поставити точку</string>
+    <string name="request_map_expand_cd">Розгорнути мапу</string>
+    <string name="request_map_picker_title">Оберіть точку на мапі</string>
+    <string name="request_map_detecting_address">Визначаємо адресу…</string>
+    <string name="request_map_tap_anywhere">Торкніться будь-якого місця на мапі</string>
+    <string name="request_map_confirm_location">Підтвердити локацію</string>
+    <string name="request_error_search_empty">Введіть назву міста або вулицю для пошуку</string>
+    <string name="request_error_address_not_found">Не вдалося знайти «%1$s» на мапі. Позначте точку вручну</string>
+    <string name="request_error_location_unavailable">Служба геолокації недоступна. Позначте точку на мапі</string>
+    <string name="request_error_gps_disabled">GPS вимкнено. Увімкніть його або позначте точку на мапі</string>
+    <string name="request_error_gps_failed">Не вдалося визначити GPS. Позначте точку на мапі нижче</string>
+    <string name="request_error_photo_format">Дозволені лише формати JPEG, PNG або WebP</string>
+    <string name="request_error_photo_size">Розмір фото не повинен перевищувати 10 МБ</string>
+    <string name="request_error_title_length">Назва має містити від 5 до 100 символів</string>
+    <string name="request_error_description_length">Опис має містити від 10 до 2000 символів</string>
+    <string name="request_error_category_required">Оберіть категорію допомоги</string>
+    <string name="request_error_location_required">Оберіть точку на мапі або вкажіть адресу</string>
+    <string name="request_error_partial_photos">Зміни збережено, але не всі операції з фото виконано</string>
+
+    <!-- Gatherings -->
+    <string name="gatherings_title">Збори</string>
+    <string name="gatherings_create_cd">Створити збір</string>
+    <string name="gatherings_search_placeholder">Пошук зборів або категорій…</string>
+    <string name="gatherings_tab_all">Усі</string>
+    <string name="gatherings_tab_urgent">Термінові</string>
+    <string name="gatherings_tab_completed">Завершені</string>
+    <string name="gatherings_total_collected">Зібрано разом</string>
+    <plurals name="gatherings_active_count_short">
+        <item quantity="one">%1$d активний</item>
+        <item quantity="few">%1$d активні</item>
+        <item quantity="many">%1$d активних</item>
+        <item quantity="other">%1$d активних</item>
+    </plurals>
+    <string name="gatherings_load_error">Помилка завантаження зборів</string>
+    <string name="gatherings_empty_mine">У вас немає власних зборів</string>
+    <string name="gatherings_empty_filtered">Зборів за вибраними критеріями не знайдено</string>
+    <string name="gatherings_my_gatherings">Мої збори</string>
+    <string name="gatherings_open_jar">Відкрити банку Monobank</string>
+    <string name="gatherings_support">Підтримати збір</string>
+    <string name="gatherings_close">Закрити збір</string>
+    <string name="gatherings_progress_of">з %1$s ₴</string>
+    <string name="gatherings_photo_cd">Фото збору</string>
+
+    <!-- My Gatherings -->
+    <string name="my_gatherings_kicker">ТВОЯ ВОЛОНТЕРСЬКА СИЛА</string>
+    <string name="my_gatherings_subtitle">Керуй кампаніями в одному місці</string>
+    <string name="my_gatherings_across_active">за %1$s</string>
+    <string name="my_gatherings_create_new">Створити новий збір</string>
+    <string name="my_gatherings_your_campaigns">Твої кампанії</string>
+
+    <!-- Create / Edit Gathering -->
+    <string name="gathering_edit_title">Редагувати збір</string>
+    <string name="gathering_create_title">Створити збір</string>
+    <string name="gathering_field_title">Назва збору</string>
+    <string name="gathering_field_title_placeholder">Наприклад, рації для підрозділу</string>
+    <string name="gathering_field_description">Опис</string>
+    <string name="gathering_field_description_placeholder">Коротко опиши мету збору</string>
+    <string name="gathering_field_who">Кому потрібна допомога</string>
+    <string name="gathering_field_who_placeholder">Наприклад, підрозділ 92 бригади</string>
+    <string name="gathering_field_where">На що підуть кошти</string>
+    <string name="gathering_field_where_placeholder">Наприклад, рації та навушники</string>
+    <string name="gathering_field_goal">Цільова сума, ₴</string>
+    <string name="gathering_field_collected">Вже зібрано, ₴</string>
+    <string name="gathering_field_jar">Посилання на банку Monobank</string>
+    <string name="gathering_field_jar_placeholder">send.monobank.ua/jar/…</string>
+    <string name="gathering_field_category_required">Категорія *</string>
+    <string name="gathering_urgent_title">Терміновий збір</string>
+    <string name="gathering_urgent_subtitle">Виділити збір червоним маячком для швидкого реагування</string>
+    <string name="gathering_publish_button">Опублікувати збір</string>
+    <string name="gathering_error_max_photos">Можна додати не більше 5 фотографій</string>
+    <string name="gathering_error_title_empty">Введіть назву збору</string>
+    <string name="gathering_error_title_length">Назва має містити 5–100 символів</string>
+    <string name="gathering_error_goal_invalid">Вкажіть коректну суму</string>
+    <string name="gathering_error_jar_empty">Вкажіть посилання на банку</string>
+    <string name="gathering_error_jar_invalid">Вкажіть посилання send.monobank.ua/jar/…</string>
+    <string name="gathering_error_category_required">Оберіть категорію</string>
+    <string name="gathering_error_collected_invalid">Зібрана сума має бути невід\'ємним числом</string>
+    <string name="gathering_error_collected_exceeds_goal">Зібрана сума не може перевищувати цільову</string>
+    <string name="gathering_error_description_length">Опис має містити щонайменше 10 символів</string>
+    <string name="gathering_error_who_length">Вкажіть, кому потрібна допомога (2–225 символів)</string>
+    <string name="gathering_error_where_length">Вкажіть, на що підуть кошти (2–225 символів)</string>
+    <string name="gathering_error_saved_photo_delete_failed">Збір збережено, але не вдалося видалити фото: %1$s</string>
+    <string name="gathering_error_saved_photos_not_uploaded">Збір збережено, але фотографії не завантажені. Спробуйте зберегти зміни ще раз.</string>
+    <string name="gathering_error_saved_photo_upload_failed">Збір збережено, але не вдалося завантажити фото: %1$s</string>
+
+    <!-- Gathering Details & Payments -->
+    <string name="gathering_details_title">Деталі збору</string>
+    <string name="gathering_payment_launch_error">Не вдалося відкрити сторінку оплати</string>
+    <string name="gathering_payment_checking">Перевіряємо платіж…</string>
+    <string name="gathering_payment_pending">Очікуємо підтвердження платежу.</string>
+    <string name="gathering_payment_paid">Дякуємо! Ваш внесок зараховано до збору.</string>
+    <string name="gathering_payment_failed">Оплату не завершено. Ви можете зробити новий внесок.</string>
+    <string name="gathering_payment_reversed">Платіж повернено, тому він більше не враховується у зборі.</string>
+    <string name="gathering_payment_unknown">Не вдалося перевірити платіж. Перевірте його статус ще раз перед наступним внеском.</string>
+    <string name="gathering_payment_check_status">Перевірити статус платежу</string>
+    <string name="gathering_donation_amount_label">Сума внеску карткою (грн)</string>
+    <string name="gathering_donation_amount_error">Введіть цілу суму від 1 до 999 999 грн.</string>
+    <string name="gathering_opening_checkout">Відкриваємо monobank…</string>
+    <string name="gathering_donate_card">Підтримати карткою (monobank)</string>
+    <string name="gathering_donate_jar">Підтримати через банку</string>
+    <string name="gathering_jar_link">Посилання на банку</string>
+    <string name="gathering_edit_button">Редагувати збір</string>
+    <string name="gathering_delete_button">Видалити збір</string>
+    <string name="gathering_report_title">Звіт</string>
+    <string name="gathering_save_report">Зберегти звіт</string>
+    <string name="gathering_add_report_photo">Додати фото до звіту</string>
+    <string name="gathering_delete_dialog_title">Видалити збір?</string>
+    <string name="gathering_delete_dialog_text">Цю дію неможливо скасувати</string>
+
+    <!-- Map -->
+    <string name="map_title">Мапа взаємодопомоги</string>
+    <string name="map_search_placeholder">Пошук міста (напр. Київ, Львів, Миколаїв)</string>
+    <string name="map_all_map">Вся мапа</string>
+    <string name="map_error_permission_denied">Не вдалося визначити місцезнаходження: доступ до геолокації заборонено.</string>
+    <string name="map_error_gps_off">Не вдалося завантажити поточну геолокацію: GPS вимкнено на пристрої.</string>
+    <string name="map_enable_action">Увімкнути</string>
+    <string name="map_found_in_radius">Знайдено: %1$d в радіусі %2$d км • приблизні зони</string>
+    <string name="map_total_announcements">Всього оголошень: %1$d • приблизні зони</string>
+    <string name="map_enable_gps_toast">Увімкніть геолокацію (GPS) у налаштуваннях пристрою</string>
+    <string name="map_locating_gps_toast">Визначаємо GPS координати…</string>
+    <string name="map_my_location_cd">Моє місцезнаходження</string>
+    <string name="map_coords_unavailable_toast">Координати цього оголошення недоступні</string>
+    <string name="map_enable_gps_or_search_toast">Увімкніть GPS або знайдіть стартове місто в пошуку</string>
+    <string name="map_city_not_found_toast">Місто чи адресу «%1$s» не знайдено</string>
+    <string name="map_cluster_title">Оголошень у зоні: %1$d</string>
+    <string name="map_prev_announcement_cd">Попереднє оголошення</string>
+    <string name="map_next_announcement_cd">Наступне оголошення</string>
+    <string name="map_cluster_counter">Оголошення %1$d з %2$d у цій зоні</string>
+    <string name="map_route_road">Маршрут по дорогах </string>
+    <string name="map_route_straight_built">Пряма лінія </string>
+    <string name="map_route_straight_distance">Відстань по прямій </string>
+    <string name="map_route_from_gps">від вашого GPS</string>
+    <string name="map_route_from_search">від обраної точки пошуку</string>
+    <string name="map_route_enable_hint">Увімкніть GPS або знайдіть місто в пошуку, щоб прокласти маршрут</string>
+    <string name="map_author_approx_area">%1$s • приблизна зона</string>
+    <string name="map_route_reset">Скинути</string>
+    <string name="map_route_build">Прокласти шлях</string>
+    <string name="map_navigator">Навігатор</string>
+    <string name="distance_meters">%1$d м</string>
+    <string name="distance_km_decimal">%1$.1f км</string>
+    <string name="distance_km_int">%1$d км</string>
+    <string name="duration_minutes_approx">~%1$d хв</string>
+    <string name="duration_hours_approx">~%1$d год</string>
+    <string name="duration_hours_minutes_approx">~%1$d год %2$d хв</string>
+    <string name="error_no_navigation_app">Не знайдено встановлений додаток навігації</string>
+
+    <!-- Profile & Public Profile -->
+    <string name="profile_title">Особистий кабінет</string>
+    <string name="profile_edit_title">Редагування профілю</string>
+    <string name="profile_avatar_cd">Аватар користувача</string>
+    <string name="profile_change_avatar_cd">Змінити аватар</string>
+    <string name="profile_uploading_photo">Завантаження фото…</string>
+    <string name="profile_change_photo">Змінити фото профілю</string>
+    <string name="profile_email_label">Email</string>
+    <string name="profile_phone_label">Телефон</string>
+    <string name="profile_city_label">Місто</string>
+    <string name="profile_rating_label">Рейтинг</string>
+    <string name="profile_about_me">Про мене</string>
+    <string name="profile_about_me_empty">Інформацію ще не додано</string>
+    <string name="profile_edit_button">Редагувати профіль</string>
+    <string name="profile_first_name_label">Ім\'я</string>
+    <string name="profile_last_name_label">Прізвище</string>
+    <string name="profile_phone_number_label">Номер телефону</string>
+    <string name="profile_city_town_label">Населений пункт</string>
+    <string name="profile_my_gatherings_subtitle">Керуй власними кампаніями</string>
+    <string name="profile_no_announcements">У вас поки немає створених оголошень.</string>
+    <string name="profile_avatar_updated">Аватар успішно оновлено!</string>
+    <string name="profile_updated">Профіль успішно оновлено!</string>
+
+    <string name="public_profile_title">Профіль користувача</string>
+    <string name="public_profile_load_error">Не вдалося завантажити профіль</string>
+    <string name="public_profile_reviews_header">Відгуки (%1$d)</string>
+    <string name="public_profile_no_reviews">Поки що немає відгуків про цього волонтера.</string>
+    <string name="public_profile_requests_header">Створені запити (%1$d)</string>
+    <string name="public_profile_no_requests">У цього користувача зараз немає активних запитів про допомогу.</string>
+    <string name="public_profile_working_days">Дні допомоги: %1$s</string>
+    <string name="public_profile_working_hours">Години: %1$s</string>
+    <string name="public_profile_support_types">Напрями допомоги:</string>
+
+    <!-- Chat -->
+    <string name="chat_title">Чат</string>
+    <string name="chat_subtitle">Спілкуйся з людьми, яким довіряєш</string>
+    <string name="chat_search_placeholder">Знайти розмову</string>
+    <string name="chat_filter_all">Усі чати</string>
+    <string name="chat_filter_unread">Непрочитані</string>
+    <string name="chat_recent_conversations">Останні розмови</string>
+    <string name="chat_empty_unread">Немає непрочитаних повідомлень</string>
+    <string name="chat_empty_all">У Вас ще немає початих розмов</string>
+    <string name="chat_empty_hint">Відгукніться на оголошення або відкрийте чат із картки допомоги.</string>
+    <string name="chat_delete_dialog_title">Видалити чат?</string>
+    <string name="chat_delete_dialog_text">Діалог та історію повідомлень буде видалено лише у вас. У співрозмовника чат залишиться.</string>
+    <string name="chat_deleted_toast">Чат видалено у вас</string>
+    <string name="chat_delete_cd">Видалити чат у себе</string>
+    <string name="chat_subject_gathering">Збір: %1$s</string>
+    <string name="chat_subject_announcement">Оголошення: %1$s</string>
+    <string name="chat_partner_fallback">Співрозмовник</string>
+    <string name="chat_dialogue_created">Діалог створено</string>
+    <string name="chat_attachment_count">📎 Вкладення (%1$d)</string>
+    <string name="chat_message_fallback">Повідомлення</string>
+    <string name="chat_photo_cd">Фото з чату</string>
+    <string name="chat_video_call_cd">Відеодзвінок</string>
+    <string name="chat_block_cd">Заблокувати</string>
+    <string name="chat_unblock_cd">Розблокувати</string>
+    <string name="chat_user_blocked_toast">Користувача заблоковано</string>
+    <string name="chat_user_unblocked_toast">Користувача розблоковано</string>
+    <string name="chat_exact_address">Точна адреса</string>
+    <string name="chat_blocked_by_me_hint">Ви заблокували цього користувача. Натисніть іконку блокування зверху, щоб розблокувати.</string>
+    <string name="chat_blocked_by_partner_hint">Ви не можете надсилати повідомлення цьому користувачу.</string>
+    <string name="chat_attach_cd">Прикріпити файл або фото</string>
+    <string name="chat_input_placeholder">Напишіть повідомлення…</string>
+    <string name="chat_send_cd">Надіслати</string>
+    <string name="chat_load_error">Помилка завантаження чату</string>
+    <string name="chat_empty_messages">Повідомлень поки немає. Напишіть першим, щоб узгодити деталі допомоги!</string>
+    <string name="chat_open_file_error">Не вдалося відкрити файл</string>
+    <string name="chat_image_fallback">Зображення</string>
+    <string name="chat_document_fallback">Документ</string>
+    <string name="chat_download_cd">Завантажити</string>
+
+    <!-- Share -->
+    <string name="share_urgent_tag">ТЕРМІНОВО!</string>
+    <string name="share_announcement_template">%1$s%2$s: %3$s\n\nКатегорія: %4$s\nАвтор: %5$s\n\n%6$s\n\nЗнайдено через платформу взаємодопомоги HelpRadar</string>
+
+    <!-- Repository & Network Errors -->
+    <string name="error_network">Помилка мережі</string>
+    <string name="error_server_connection">Помилка з\'єднання з сервером</string>
+    <string name="error_server_connection_detail">Помилка з\'єднання: %1$s</string>
+    <string name="error_unknown">невідома помилка</string>
+    <string name="error_not_found">Запитуваний ресурс не знайдено</string>
+    <string name="error_validation_fields">Перевірте правильність заповнення полів</string>
+    <string name="error_unauthorized">Необхідна авторизація</string>
+    <string name="error_forbidden">Доступ заборонено</string>
+    <string name="error_load_categories">Не вдалося завантажити категорії</string>
+    <string name="error_load_categories_network">Помилка мережі при завантаженні категорій</string>
+    <string name="error_load_announcements_code">Помилка завантаження оголошень: %1$d</string>
+    <string name="error_load_announcements_server">Не вдалося отримати оголошення з сервера</string>
+    <string name="error_load_my_announcements">Не вдалося завантажити власні оголошення</string>
+    <string name="error_create_announcement_code">Помилка створення оголошення: %1$d</string>
+    <string name="error_load_announcement">Не вдалося завантажити оголошення</string>
+    <string name="error_update_announcement_code">Помилка редагування оголошення: %1$d</string>
+    <string name="error_close_announcement_code">Не вдалося закрити оголошення (%1$d)</string>
+    <string name="error_close_announcement_network">Помилка зв\'язку із сервером при закритті оголошення</string>
+    <string name="error_read_file">Неможливо прочитати файл</string>
+    <string name="error_upload_photo_code">Не вдалося завантажити фото: %1$d</string>
+    <string name="error_upload_photo">Помилка при завантаженні фото</string>
+    <string name="error_extend_announcement_code">Не вдалося подовжити термін дії (%1$d)</string>
+    <string name="error_extend_announcement_network">Помилка мережі при подовженні оголошення</string>
+    <string name="error_delete_photo_code">Не вдалося видалити фото: %1$d</string>
+    <string name="error_delete_photo_network">Помилка мережі при видаленні фото</string>
+    <string name="error_load_profile">Не вдалося завантажити профіль</string>
+    <string name="error_save_profile">Помилка збереження профілю</string>
+    <string name="error_read_image">Не вдалося прочитати вибране зображення</string>
+    <string name="error_unsupported_image">Непідтримуваний формат зображення</string>
+    <string name="error_update_avatar_code">Не вдалося оновити аватар (%1$d)</string>
+    <string name="error_upload_avatar">Помилка завантаження аватара</string>
+    <string name="error_load_user_profile">Не вдалося завантажити профіль користувача</string>
+    <string name="error_load_reviews">Не вдалося завантажити відгуки</string>
+    <string name="error_review_forbidden">Ви можете залишити відгук лише після підтвердженої допомоги за цим оголошенням</string>
+    <string name="error_review_duplicate">Ви вже залишали відгук за цим оголошенням</string>
+    <string name="error_review_invalid">Перевірте оцінку та текст відгуку</string>
+    <string name="error_announcement_unavailable">Оголошення не знайдено або недоступне</string>
+    <string name="error_publish_review">Не вдалося опублікувати відгук</string>
+    <string name="error_load_help_status">Не вдалося завантажити статус допомоги</string>
+    <string name="error_help_forbidden">Ця дія недоступна для вашої ролі або акаунта</string>
+    <string name="error_help_not_found">Оголошення або заявку не знайдено</string>
+    <string name="error_help_conflict">Заявка вже існує або дія неможлива для поточного статусу</string>
+    <string name="error_bad_request">Некоректні дані запиту</string>
+    <string name="error_action_failed">Не вдалося виконати дію</string>
+    <string name="error_create_payment">Не вдалося створити платіж</string>
+    <string name="error_check_payment">Не вдалося перевірити платіж</string>
+    <string name="error_load_gatherings">Не вдалося завантажити збори</string>
+    <string name="error_load_my_gatherings">Не вдалося завантажити мої збори</string>
+    <string name="error_load_gathering">Не вдалося завантажити збір</string>
+    <string name="error_create_gathering">Не вдалося створити збір</string>
+    <string name="error_update_gathering">Не вдалося оновити збір</string>
+    <string name="error_close_gathering">Не вдалося закрити збір</string>
+    <string name="error_save_report">Не вдалося зберегти звіт</string>
+    <string name="error_delete_gathering">Не вдалося видалити збір</string>
+    <string name="error_read_photo">Неможливо прочитати фото</string>
+    <string name="error_unsupported_photo">Непідтримуваний формат фото</string>
+    <string name="error_delete_photo">Не вдалося видалити фото</string>
+    <string name="error_chat_init">Не вдалося ініціалізувати сесію чату</string>
+    <string name="error_chat_connect">Помилка підключення до чату</string>
+    <string name="error_chat_connect_detail">Помилка з\'єднання з сервером чату: %1$s</string>
+    <string name="error_chat_open">Не вдалося відкрити чат</string>
+    <string name="error_chat_load_list">Не вдалося завантажити список чатів</string>
+    <string name="error_chat_load_dialogues">Помилка завантаження діалогів</string>
+    <string name="error_chat_not_connected">Чат не підключено</string>
+    <string name="error_chat_delete">Не вдалося видалити чат</string>
+    <string name="error_chat_delete_detail">Помилка видалення чату: %1$s</string>
+    <string name="error_chat_load_context">Не вдалося завантажити інформацію про діалог</string>
+    <string name="error_chat_block">Не вдалося змінити статус блокування</string>
+    <string name="error_chat_load_messages">Не вдалося завантажити повідомлення</string>
+    <string name="error_chat_open_detail">Помилка відкриття чату: %1$s</string>
+    <string name="error_chat_empty_message">Повідомлення не може бути порожнім</string>
+    <string name="error_chat_send">Не вдалося надіслати повідомлення</string>
+    <string name="error_chat_send_exception">Помилка надсилання повідомлення</string>
+    <string name="error_chat_file_too_large">Максимальний розмір файлу — 10 МБ</string>
+    <string name="error_chat_read_file">Не вдалося прочитати вибраний файл</string>
+    <string name="error_chat_upload_file">Не вдалося завантажити файл</string>
+    <string name="error_chat_send_attachment">Не вдалося надіслати вкладення</string>
+    <string name="error_chat_upload_detail">Помилка завантаження файлу: %1$s</string>
+
+    <!-- Plurals -->
+    <plurals name="days_count">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d днів</item>
+    </plurals>
+    <plurals name="active_campaigns_count">
+        <item quantity="one">%1$d активна кампанія</item>
+        <item quantity="few">%1$d активні кампанії</item>
+        <item quantity="many">%1$d активних кампаній</item>
+        <item quantity="other">%1$d активних кампаній</item>
+    </plurals>
+    <plurals name="gatherings_count">
+        <item quantity="one">%1$d збір</item>
+        <item quantity="few">%1$d збори</item>
+        <item quantity="many">%1$d зборів</item>
+        <item quantity="other">%1$d зборів</item>
+    </plurals>
+    <plurals name="reviews_count_paren">
+        <item quantity="one">(%1$d відгук)</item>
+        <item quantity="few">(%1$d відгуки)</item>
+        <item quantity="many">(%1$d відгуків)</item>
+        <item quantity="other">(%1$d відгуків)</item>
+    </plurals>
+</resources>

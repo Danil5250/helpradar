@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -19,8 +20,8 @@ import ua.helpradar.app.ui.theme.*
 
 @Composable
 fun FeedEmptyView(
-    message: String = "Оголошень поки немає",
-    subMessage: String = "Спробуйте змінити фільтри або створіть власне оголошення"
+    message: String = stringResource(R.string.feed_empty_default_title),
+    subMessage: String = stringResource(R.string.feed_empty_default_subtitle)
 ) {
     Column(
         modifier = Modifier
@@ -55,7 +56,7 @@ fun FeedEmptyView(
 
 @Composable
 fun FeedErrorView(
-    errorMessage: String = "Не вдалося завантажити оголошення",
+    errorMessage: String = stringResource(R.string.feed_load_error),
     onRetry: () -> Unit
 ) {
     Column(
@@ -72,7 +73,7 @@ fun FeedErrorView(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Щось пішло не так...",
+            text = stringResource(R.string.common_something_went_wrong),
             fontFamily = KharkivTone,
             fontSize = 20.sp,
             color = CharcoalDark,
@@ -93,7 +94,7 @@ fun FeedErrorView(
             shape = RoundedCornerShape(10.dp)
         ) {
             Text(
-                text = "Спробувати знову",
+                text = stringResource(R.string.common_retry),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp

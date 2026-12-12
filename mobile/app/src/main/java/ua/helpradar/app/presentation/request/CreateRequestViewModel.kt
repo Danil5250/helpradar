@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
@@ -24,6 +25,8 @@ import ua.helpradar.app.data.network.dto.CategoryDto
 import ua.helpradar.app.data.network.dto.CreateAnnouncementRequest
 import ua.helpradar.app.data.repository.AnnouncementRepository
 import ua.helpradar.app.presentation.feed.formatIsoDate
+import ua.helpradar.app.util.LocaleManager
+import ua.helpradar.app.util.UiText
 import java.util.Locale
 
 class CreateRequestViewModel(
@@ -185,7 +188,7 @@ class CreateRequestViewModel(
     fun searchAddressOnMap(context: Context) {
         val query = _uiState.value.location.trim()
         if (query.isEmpty()) {
-            _uiState.update { it.copy(locationError = "Введіть назву міста або вулицю для пошуку") }
+            _uiState.update { it.copy(locationError = UiText.StringResource(R.string.request_error_search_empty)) }
             return
         }
 
@@ -203,7 +206,7 @@ class CreateRequestViewModel(
                 } catch (_: Exception) {
                     null
                 } ?: try {
-                    val geocoder = Geocoder(context, Locale.Builder().setLanguage("uk").setRegion("UA").build())
+                    val geocoder = Geocoder(context, LocaleManager.currentLocale())
                     @Suppress("DEPRECATION")
                     val results = geocoder.getFromLocationName(query, 1)
                     if (!results.isNullOrEmpty()) {
@@ -227,7 +230,7 @@ class CreateRequestViewModel(
                 _uiState.update {
                     it.copy(
                         isLocating = false,
-                        locationError = "Не вдалося знайти «$query» на мапі. Позначте точку вручну"
+                        locationError = UiText.StringResource(R.string.request_error_address_not_found, query)
                     )
                 }
             }
@@ -241,7 +244,7 @@ class CreateRequestViewModel(
             _uiState.update {
                 it.copy(
                     isLocating = false,
-                    locationError = "Служба геолокації недоступна. Позначте точку на мапі"
+                    locationError = UiText.StringResource(R.string.request_error_location_unavailable)
                 )
             }
             return
@@ -252,7 +255,7 @@ class CreateRequestViewModel(
             _uiState.update {
                 it.copy(
                     isLocating = false,
-                    locationError = "GPS вимкнено. Увімкніть його або позначте точку на мапі"
+                    locationError = UiText.StringResource(R.string.request_error_gps_disabled)
                 )
             }
             return
@@ -296,7 +299,7 @@ class CreateRequestViewModel(
             _uiState.update {
                 it.copy(
                     isLocating = false,
-                    locationError = "Не вдалося визначити GPS. Позначте точку на мапі нижче"
+                    locationError = UiText.StringResource(R.string.request_error_gps_failed)
                 )
             }
         }
@@ -339,7 +342,7 @@ class CreateRequestViewModel(
                 if (!backendAddr.isNullOrBlank()) return@withContext backendAddr
 
                 try {
-                    val geocoder = Geocoder(context, Locale.Builder().setLanguage("uk").setRegion("UA").build())
+                    val geocoder = Geocoder(context, LocaleManager.currentLocale())
                     @Suppress("DEPRECATION")
                     val list = geocoder.getFromLocation(lat, lon, 1)
                     if (!list.isNullOrEmpty()) {
@@ -384,13 +387,13 @@ class CreateRequestViewModel(
             val mimeType = contentResolver.getType(uri)
             if (mimeType != null && mimeType !in allowedMimeTypes) {
                 _uiState.update {
-                    it.copy(photoError = "Дозволені лише формати JPEG, PNG або WebP (SRS 3.2.4.5)")
+                    it.copy(photoError = UiText.StringResource(R.string.request_error_photo_format))
                 }
                 return
             }
             if (getFileSize(context, uri) > maxPhotoSizeBytes) {
                 _uiState.update {
-                    it.copy(photoError = "Розмір фото не повинен перевищувати 10 МБ (SRS 3.2.4.5)")
+                    it.copy(photoError = UiText.StringResource(R.string.request_error_photo_size))
                 }
                 return
             }
@@ -450,11 +453,11 @@ class CreateRequestViewModel(
         if (!isTitleValid || !isDescValid || !isCategoryValid || !isLocationValid || hasOversizedPhotos) {
             _uiState.update {
                 it.copy(
-                    titleError = if (!isTitleValid) "Назва має містити від 5 до 100 символів" else null,
-                    descriptionError = if (!isDescValid) "Опис має містити від 10 до 2000 символів" else null,
-                    categoryError = if (!isCategoryValid) "Оберіть категорію допомоги" else null,
-                    locationError = if (!isLocationValid) "Оберіть точку на мапі або вкажіть адресу" else null,
-                    photoError = if (hasOversizedPhotos) "Розмір фото перевищує 10 МБ" else null
+                    titleError = if (!isTitleValid) UiText.StringResource(R.string.request_error_title_length) else null,
+                    descriptionError = if (!isDescValid) UiText.StringResource(R.string.request_error_description_length) else null,
+                    categoryError = if (!isCategoryValid) UiText.StringResource(R.string.request_error_category_required) else null,
+                    locationError = if (!isLocationValid) UiText.StringResource(R.string.request_error_location_required) else null,
+                    photoError = if (hasOversizedPhotos) UiText.StringResource(R.string.request_error_photo_size) else null
                 )
             }
             return
@@ -485,14 +488,13 @@ class CreateRequestViewModel(
                 is Resource.Success -> {
                     val targetAnnouncementId = editId ?: result.data.announcement.id
 
-                    // 1. Подовження строку актуальності (якщо обрано при редагуванні)
                     if (editId != null && state.extendDays != null && state.extendDays > 0) {
                         val extendResult = repository.extendAnnouncement(editId, state.extendDays)
                         if (extendResult is Resource.Error) {
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    generalError = extendResult.message
+                                    generalError = extendResult.uiText
                                 )
                             }
                             return@launch
@@ -521,7 +523,7 @@ class CreateRequestViewModel(
                             it.copy(
                                 isLoading = false,
                                 isSuccess = false,
-                                generalError = "Зміни збережено, але не всі операції з фото виконано"
+                                generalError = UiText.StringResource(R.string.request_error_partial_photos)
                             )
                         }
                     } else {
@@ -529,7 +531,7 @@ class CreateRequestViewModel(
                     }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, generalError = result.message) }
+                    _uiState.update { it.copy(isLoading = false, generalError = result.uiText) }
                 }
             }
         }

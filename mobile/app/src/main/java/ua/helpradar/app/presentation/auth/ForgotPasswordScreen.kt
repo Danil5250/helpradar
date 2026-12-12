@@ -9,7 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,11 +40,11 @@ fun ForgotPasswordScreen(
 
             AuthHeader(
                 logoResId = R.drawable.logo_radar,
-                title = "Відновлення пароля",
+                title = stringResource(R.string.auth_forgot_title),
                 subtitle = if (state.isSubmitted) {
-                    "Інструкції надіслано на вказану пошту"
+                    stringResource(R.string.auth_forgot_subtitle_sent)
                 } else {
-                    "Введіть адресу електронної пошти, пов'язану з вашим акаунтом, щоб отримати посилання для скидання пароля"
+                    stringResource(R.string.auth_forgot_subtitle)
                 },
                 subtitleHorizontalPadding = 8.dp
             )
@@ -58,7 +58,8 @@ fun ForgotPasswordScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = state.successMessage ?: "Перевірте поштову скриньку.",
+                        text = state.successMessage?.asString()
+                            ?: stringResource(R.string.auth_forgot_check_inbox),
                         fontFamily = Montserrat,
                         color = CharcoalDark,
                         fontSize = 14.sp,
@@ -70,24 +71,24 @@ fun ForgotPasswordScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 AuthPrimaryButton(
-                    text = "Повернутися до входу",
+                    text = stringResource(R.string.auth_forgot_back_to_login),
                     isLoading = false,
                     onClick = onNavigateBackToLogin
                 )
             } else {
-                AuthLabel("Електронна пошта")
+                AuthLabel(stringResource(R.string.auth_email_label))
                 AuthInputField(
                     value = state.email,
                     onValueChange = viewModel::onEmailChange,
-                    placeholder = "you@example.com",
+                    placeholder = stringResource(R.string.auth_email_placeholder),
                     keyboardType = KeyboardType.Email,
-                    errorMessage = state.emailError
+                    errorMessage = state.emailError?.asString()
                 )
 
                 state.generalError?.let {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = it,
+                        text = it.asString(),
                         fontFamily = Montserrat,
                         color = MaterialTheme.colorScheme.error,
                         fontSize = 13.sp,
@@ -98,7 +99,7 @@ fun ForgotPasswordScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 AuthPrimaryButton(
-                    text = "Надіслати посилання",
+                    text = stringResource(R.string.auth_forgot_send_link),
                     isLoading = state.isLoading,
                     onClick = viewModel::submitForgotPassword
                 )
@@ -106,8 +107,8 @@ fun ForgotPasswordScreen(
                 Spacer(modifier = Modifier.height(22.dp))
 
                 AuthSwitchPrompt(
-                    promptText = "Згадали пароль? ",
-                    actionText = "Увійти",
+                    promptText = stringResource(R.string.auth_forgot_remembered_prompt),
+                    actionText = stringResource(R.string.auth_login_button),
                     bottomPadding = 32.dp,
                     onActionClick = onNavigateBackToLogin
                 )

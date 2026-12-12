@@ -1,13 +1,15 @@
 package ua.helpradar.app.data.repository
 
-import org.json.JSONObject
+import androidx.annotation.StringRes
 import retrofit2.Response
+import ua.helpradar.app.R
 import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.api.HelpApiService
 import ua.helpradar.app.data.network.dto.HelpConnectionDto
 import ua.helpradar.app.data.network.dto.HelpOverviewResponse
 import ua.helpradar.app.data.network.dto.RequestHelpBody
+import ua.helpradar.app.util.UiText
 
 class HelpRepository(
     private val api: HelpApiService = ApiClient.helpService
@@ -19,13 +21,13 @@ class HelpRepository(
             if (response.isSuccessful && body != null) {
                 Resource.Success(body)
             } else {
-                Resource.Error(
-                    parseError(response.errorBody()?.string(), "Не вдалося завантажити статус допомоги"),
+                Resource.Error.fromUiText(
+                    parseError(response.errorBody()?.string(), R.string.error_load_help_status),
                     response.code()
                 )
             }
-        } catch (e: Exception) {
-            Resource.Error("Помилка з'єднання з сервером")
+        } catch (_: Exception) {
+            Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
 
@@ -51,26 +53,19 @@ class HelpRepository(
                 Resource.Success(body)
             } else {
                 val localized = when (response.code()) {
-                    403 -> "Ця дія недоступна для вашої ролі або акаунта"
-                    404 -> "Оголошення або заявку не знайдено"
-                    409 -> "Заявка вже існує або дія неможлива для поточного статусу"
-                    400 -> parseError(response.errorBody()?.string(), "Некоректні дані запиту")
-                    else -> parseError(response.errorBody()?.string(), "Не вдалося виконати дію")
+                    403 -> UiText.StringResource(R.string.error_help_forbidden)
+                    404 -> UiText.StringResource(R.string.error_help_not_found)
+                    409 -> UiText.StringResource(R.string.error_help_conflict)
+                    400 -> parseError(response.errorBody()?.string(), R.string.error_bad_request)
+                    else -> parseError(response.errorBody()?.string(), R.string.error_action_failed)
                 }
-                Resource.Error(localized, response.code())
+                Resource.Error.fromUiText(localized, response.code())
             }
-        } catch (e: Exception) {
-            Resource.Error("Помилка з'єднання з сервером")
+        } catch (_: Exception) {
+            Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
 
-    private fun parseError(errorJson: String?, fallback: String): String {
-        if (errorJson.isNullOrBlank()) return fallback
-        return try {
-            val msg = JSONObject(errorJson).optString("message").trim()
-            ProfileRepository.localizeBackendMessage(msg, fallback)
-        } catch (_: Exception) {
-            fallback
-        }
-    }
+    private fun parseError(errorJson: String?, @StringRes fallbackResId: Int): UiText =
+        ProfileRepository.parseErrorUiText(errorJson, UiText.StringResource(fallbackResId))
 }

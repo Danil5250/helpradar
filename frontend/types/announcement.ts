@@ -124,7 +124,6 @@ export interface MapMarker {
   datePosted: string;
   distanceKm: number;
   approxLocation: GeoPoint;
-  location: GeoPoint;
 }
 
 export interface MapBounds {

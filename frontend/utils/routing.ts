@@ -26,6 +26,13 @@ export function travelTime(seconds: number): { h: number; m: number } {
 
 export const osrmServiceUrl = (template: string, mode: TravelMode): string => template.replace('{mode}', mode);
 
+/** Public transport is delegated to Google Maps because the configured OSRM servers have no transit network. */
+export function transitDirectionsUrl(to: RoutePoint, from?: RoutePoint | null): string {
+  const query = new URLSearchParams({ api: '1', destination: `${to.lat},${to.lng}`, travelmode: 'transit' });
+  if (from) query.set('origin', `${from.lat},${from.lng}`);
+  return `https://www.google.com/maps/dir/?${query}`;
+}
+
 /** Leaflet Routing Machine is a browser script: it extends the global Leaflet object. */
 async function loadRoutingMachine(): Promise<any> {
   const imported: any = await import('leaflet');

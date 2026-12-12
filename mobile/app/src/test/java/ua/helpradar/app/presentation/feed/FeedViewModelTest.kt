@@ -18,6 +18,7 @@ import ua.helpradar.app.data.network.dto.CategoryDto
 import ua.helpradar.app.data.repository.AnnouncementRepository
 import ua.helpradar.app.data.repository.PagedAnnouncementsResult
 import ua.helpradar.app.data.repository.ProfileRepository
+import ua.helpradar.app.util.UiText
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FeedViewModelTest {
@@ -71,7 +72,7 @@ class FeedViewModelTest {
         val viewModel = FeedViewModel(announcementRepository, profileRepository)
         advanceUntilIdle()
 
-        assertEquals("Сервер недоступний", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText.DynamicString("Сервер недоступний"), viewModel.uiState.value.errorMessage)
         assertTrue(viewModel.uiState.value.announcements.isEmpty())
         assertFalse(viewModel.uiState.value.isLoading)
 
