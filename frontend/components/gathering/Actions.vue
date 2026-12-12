@@ -3,9 +3,11 @@
   <div class="flex flex-col gap-3">
     <template v-if="gathering.isOwner && manage">
       <template v-if="gathering.status === 'Active'">
-        <AppButton v-if="detailed" :to="`/gatherings/${gathering.id}/edit`" variant="secondary" block data-test="gathering-edit">{{ t('edit') }}</AppButton>
+        <AppButton v-if="detailed" :to="`/gatherings/${gathering.id}/edit`" variant="secondary" block data-test="gathering-edit">
+          <AppIcon name="pencil" class="h-4 w-4" />{{ t('edit') }}
+        </AppButton>
         <AppButton variant="secondary" block :disabled="busy" data-test="gathering-urgent" @click="toggleUrgent">
-          {{ t(gathering.isUrgent ? 'gathering.remove_urgent' : 'gathering.make_urgent') }}
+          <AppIcon name="alert" class="h-4 w-4" />{{ t(gathering.isUrgent ? 'gathering.remove_urgent' : 'gathering.make_urgent') }}
         </AppButton>
         <AppButton v-if="!ended" variant="secondary" block :disabled="busy" data-test="gathering-extend" @click="extending = true">
           <AppIcon name="calendar" class="h-4 w-4" />{{ t('gathering.extend') }}
