@@ -47,6 +47,7 @@ const pending = useAdminBadge();
 const tabs = [
   { to: '/admin', label: 'admin.tabs.dashboard' },
   { to: '/admin/moderation', label: 'admin.tabs.moderation' },
+  { to: '/admin/gatherings', label: 'admin.tabs.gatherings' },
   { to: '/admin/users', label: 'admin.tabs.users' },
   { to: '/admin/categories', label: 'admin.tabs.categories' },
   { to: '/admin/audit', label: 'admin.tabs.audit' },

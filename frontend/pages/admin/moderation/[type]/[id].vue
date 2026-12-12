@@ -1,7 +1,7 @@
 <template>
   <AdminShell :title="item?.target.label || t('admin.moderation.title')">
     <template #actions>
-      <AppButton to="/admin/moderation" variant="secondary">{{ t('admin.moderation.back') }}</AppButton>
+      <AppButton :to="backTo" variant="secondary">{{ backLabel }}</AppButton>
     </template>
 
     <LoadingSpinner v-if="loading" />
@@ -178,6 +178,16 @@ useHead({ title: computed(() => `${item.value?.target.label ?? t('admin.moderati
 // Computed
 const lockedByOther = computed(() => !!item.value?.lock && !item.value.lock.mine);
 const visibleFacts = computed(() => (item.value?.target.facts ?? []).filter((fact) => fact.value !== ''));
+const backTo = computed(() => {
+  if (route.query.from === 'gatherings') return '/admin/gatherings';
+  if (route.query.from === 'user' && item.value?.target.ownerId) return `/admin/users/${item.value.target.ownerId}`;
+  return '/admin/moderation';
+});
+const backLabel = computed(() => {
+  if (route.query.from === 'gatherings') return t('admin.gatherings.back');
+  if (route.query.from === 'user' && item.value?.target.ownerId) return t('admin.users.back_to_card');
+  return t('admin.moderation.back');
+});
 
 // Methods
 /** a default category name is shown in the interface language (see useCategoryLabel) */
@@ -224,7 +234,7 @@ async function decide(reason: string) {
     await admin.decide(type, id, decision, reason || undefined);
     show(t('admin.moderation.saved'));
     pending.value = null;
-    await navigateTo('/admin/moderation');
+    await navigateTo(backTo.value);
   } catch (failure) {
     const apiError = toApiError(failure);
     show(
@@ -244,7 +254,7 @@ async function release() {
   try {
     await admin.releaseItem(type, id);
   } finally {
-    await navigateTo('/admin/moderation');
+    await navigateTo(backTo.value);
   }
 }
 

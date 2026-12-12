@@ -82,7 +82,24 @@ export interface ModerationItem {
 
 export type UserStatus = 'Active' | 'Unverified' | 'Blocked' | 'Deleted';
 export type UserStatusFilter = 'active' | 'unverified' | 'blocked' | 'deleted';
+export type GatheringStatusFilter = 'Active' | 'Closed' | 'Hidden' | 'Deleted';
 export type BlockDuration = '1' | '7' | '30' | 'permanent';
+
+export interface AdminGathering {
+  id: number;
+  title: string;
+  status: string;
+  goal: number;
+  collected: number;
+  isUrgent: boolean;
+  flagged: boolean;
+  moderationNote: string | null;
+  createdAt: string;
+  expiresAt: string;
+  authorId: number;
+  authorName: string;
+  complaints: number;
+}
 
 export interface AdminUser {
   id: number;

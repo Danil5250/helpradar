@@ -1,11 +1,13 @@
 import type {
   AdminCategory,
+  AdminGathering,
   AdminUser,
   AdminUserCard,
   AuditEntry,
   BlockDuration,
   ComplaintReason,
   Dashboard,
+  GatheringStatusFilter,
   ModeratedType,
   ModerationDecision,
   ModerationItem,
@@ -39,6 +41,9 @@ export const useAdmin = () => ({
   releaseItem: (type: ModeratedType, id: number | string): Promise<void> => apiFetch(`/admin/moderation/${type}/${id}/lock`, { method: 'DELETE' }),
   decide: (type: ModeratedType, id: number | string, decision: ModerationDecision, reason?: string): Promise<ModerationItem> =>
     apiFetch(`/admin/moderation/${type}/${id}/decision`, { method: 'POST', body: { decision, ...(reason ? { reason } : {}) } }),
+
+  gatherings: (query: { q?: string; status?: GatheringStatusFilter; sort?: 'date' | 'complaints'; page?: number }): Promise<Page<AdminGathering>> =>
+    apiFetch('/admin/gatherings', { query }),
 
   users: (query: { q?: string; role?: UserRole; status?: UserStatusFilter; page?: number }): Promise<Page<AdminUser>> => apiFetch('/admin/users', { query }),
   user: (id: number | string): Promise<AdminUserCard> => apiFetch(`/admin/users/${id}`),
