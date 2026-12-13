@@ -26,9 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.model.GatheringItem
@@ -45,10 +45,6 @@ import ua.helpradar.app.presentation.common.resolveFullAvatarUrl
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import java.util.Locale
-import android.widget.Toast
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -332,7 +328,6 @@ fun GatheringCardItem(
     onCloseClick: () -> Unit = {},
     onCardClick: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val showSupportBtn = item.status != GatheringStatus.COMPLETED && !item.isMine
     val showCloseBtn = item.isMine && item.status != GatheringStatus.COMPLETED
 
@@ -444,59 +439,9 @@ fun GatheringCardItem(
 
             GatheringProgressSection(item = item)
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            val clipboardManager = LocalClipboardManager.current
-            val fullJarUrl = remember(item.jarUrl) {
-                if (item.jarUrl.startsWith("http://") || item.jarUrl.startsWith("https://")) item.jarUrl
-                else "https://${item.jarUrl}"
-            }
-            val displayJarUrl = remember(item.jarUrl) {
-                item.jarUrl.removePrefix("https://").removePrefix("http://")
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val jarCopiedMessage = stringResource(R.string.gatherings_jar_copied)
-
-                IconButton(
-                    onClick = {
-                        clipboardManager.setText(AnnotatedString(fullJarUrl))
-                        Toast.makeText(
-                            context,
-                            jarCopiedMessage,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = stringResource(R.string.gatherings_copy_jar_cd),
-                        tint = DeepSage,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                Text(
-                    text = displayJarUrl,
-                    fontFamily = Montserrat,
-                    fontSize = 12.sp,
-                    color = DeepSage,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fullJarUrl)))
-                        }
-                        .padding(vertical = 4.dp)
-                )
+            if (item.jarUrl.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                GatheringJarLinkRow(jarUrl = item.jarUrl)
             }
 
             if (showSupportBtn || showCloseBtn) {
