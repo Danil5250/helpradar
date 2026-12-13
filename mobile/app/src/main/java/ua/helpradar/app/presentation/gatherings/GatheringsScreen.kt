@@ -26,9 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.model.GatheringItem
@@ -328,7 +328,6 @@ fun GatheringCardItem(
     onCloseClick: () -> Unit = {},
     onCardClick: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val showSupportBtn = item.status != GatheringStatus.COMPLETED && !item.isMine
     val showCloseBtn = item.isMine && item.status != GatheringStatus.COMPLETED
 
@@ -440,22 +439,9 @@ fun GatheringCardItem(
 
             GatheringProgressSection(item = item)
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.clickable {
-                    val url = if (item.jarUrl.startsWith("http")) item.jarUrl else "https://${item.jarUrl}"
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.gatherings_open_jar),
-                    fontFamily = Montserrat,
-                    fontSize = 11.sp,
-                    color = DeepSage,
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (item.jarUrl.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                GatheringJarLinkRow(jarUrl = item.jarUrl)
             }
 
             if (showSupportBtn || showCloseBtn) {

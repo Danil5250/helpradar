@@ -436,7 +436,7 @@ fun AnnouncementCard(
     val isOffer = item.type == AnnouncementType.OFFER
     val context = LocalContext.current
 
-    val cardBgColor = if (isOffer) SelectedRoleBg.copy(alpha = 0.92f) else Color(0xFFFDFDF9)
+    val cardBgColor = Color(0xFFFDFDF9)
     val cardBorderColor = if (isOffer) OliveGreen.copy(alpha = 0.45f) else RequestCardBorder
     val isClosed = item.status?.equals("Closed", ignoreCase = true) == true
     var showConfirmDialog by remember { mutableStateOf(false) }
@@ -554,7 +554,7 @@ fun AnnouncementCard(
             .border(width = 1.dp, color = cardBorderColor, shape = RoundedCornerShape(18.dp))
             .clip(RoundedCornerShape(18.dp))
             .then(
-                if (isMyAnnouncement) {
+                if (isOffer) {
                     Modifier.drawWithContent {
                         drawContent()
                         drawRect(

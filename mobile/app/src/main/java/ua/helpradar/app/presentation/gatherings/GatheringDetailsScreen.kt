@@ -22,8 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -124,7 +124,6 @@ fun GatheringDetailsScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Pill-теги статусу, категорії та терміновості у стилі AnnouncementDetailsScreen
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -182,7 +181,6 @@ fun GatheringDetailsScreen(
                             }
                         }
 
-                        // Заголовок збору
                         Text(
                             text = gathering.title,
                             fontFamily = KharkivTone,
@@ -190,7 +188,6 @@ fun GatheringDetailsScreen(
                             color = CharcoalDark
                         )
 
-                        // Картка опису та цільового призначення
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = Color.White,
@@ -213,7 +210,6 @@ fun GatheringDetailsScreen(
                             }
                         }
 
-                        // Прогрес збору
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = Color.White,
@@ -241,7 +237,7 @@ fun GatheringDetailsScreen(
                         }
 
                         if ((gathering.cardPaymentsEnabled && !gathering.isMine &&
-                                gathering.status != GatheringStatus.COMPLETED) ||
+                                    gathering.status != GatheringStatus.COMPLETED) ||
                             state.paymentStatus != null
                         ) {
                             Surface(
@@ -257,7 +253,7 @@ fun GatheringDetailsScreen(
                                     state.paymentStatus?.let { status ->
                                         val message = stringResource(StatusLocalization.paymentStatusMessageResId(status))
                                         val canRetry = status in setOf("created", "processing", "hold") ||
-                                            status !in setOf("checking", "success", "failure", "expired", "reversed")
+                                                status !in setOf("checking", "success", "failure", "expired", "reversed")
                                         Text(
                                             text = message,
                                             fontFamily = Montserrat,
@@ -335,7 +331,7 @@ fun GatheringDetailsScreen(
                                         Button(
                                             onClick = { viewModel.submitCardDonation(gatheringId) },
                                             enabled = !state.isStartingPayment &&
-                                                (state.pendingInvoiceId == null || state.paymentStatus == "unknown"),
+                                                    (state.pendingInvoiceId == null || state.paymentStatus == "unknown"),
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
                                             modifier = Modifier.fillMaxWidth().height(48.dp)
@@ -378,15 +374,13 @@ fun GatheringDetailsScreen(
                             }
                         }
 
-                        if (gathering.isMine) {
-                            TextButton(
-                                onClick = {
-                                    val url = if (gathering.jarUrl.startsWith("http")) gathering.jarUrl
-                                    else "https://${gathering.jarUrl}"
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                },
-                                modifier = Modifier.align(Alignment.Start)
-                            ) { Text(stringResource(R.string.gathering_jar_link), color = DeepSage) }
+                        if (gathering.isMine && gathering.jarUrl.isNotBlank()) {
+                            GatheringJarLinkRow(
+                                jarUrl = gathering.jarUrl,
+                                fontSize = 13.sp,
+                                iconButtonSize = 36.dp,
+                                iconSize = 18.dp
+                            )
                         }
 
                         if (gathering.isMine && gathering.status != GatheringStatus.COMPLETED) {

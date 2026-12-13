@@ -1,7 +1,10 @@
 package ua.helpradar.app.presentation.gatherings
 
+import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,8 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,8 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -286,3 +296,65 @@ private fun GatheringPhotoTile(
 
 private fun String.toGatheringPhotoUrl(): String =
     if (startsWith("http")) this else "http://10.0.2.2:3000$this"
+
+@Composable
+fun GatheringJarLinkRow(
+    jarUrl: String,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 12.sp,
+    iconButtonSize: Dp = 36.dp,
+    iconSize: Dp = 16.dp
+) {
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val jarCopiedMessage = stringResource(R.string.gatherings_jar_copied)
+
+    val fullJarUrl = remember(jarUrl) {
+        if (jarUrl.startsWith("http://") || jarUrl.startsWith("https://")) {
+            jarUrl
+        } else {
+            "https://$jarUrl"
+        }
+    }
+    val displayJarUrl = remember(jarUrl) {
+        jarUrl.removePrefix("https://").removePrefix("http://")
+    }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        IconButton(
+            onClick = {
+                clipboardManager.setText(AnnotatedString(fullJarUrl))
+                Toast.makeText(context, jarCopiedMessage, Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier.size(iconButtonSize)
+        ) {
+            Icon(
+                imageVector = Icons.Default.ContentCopy,
+                contentDescription = stringResource(R.string.gatherings_copy_jar_cd),
+                tint = DeepSage,
+                modifier = Modifier.size(iconSize)
+            )
+        }
+
+        Text(
+            text = displayJarUrl,
+            fontFamily = Montserrat,
+            fontSize = fontSize,
+            color = DeepSage,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(6.dp))
+                .clickable {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fullJarUrl)))
+                }
+                .padding(vertical = 4.dp)
+        )
+    }
+}
