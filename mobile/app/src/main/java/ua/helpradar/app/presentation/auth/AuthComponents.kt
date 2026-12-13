@@ -204,7 +204,9 @@ internal fun AuthSwitchPrompt(
     onActionClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier.padding(bottom = bottomPadding),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = bottomPadding),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -212,16 +214,21 @@ internal fun AuthSwitchPrompt(
             text = promptText,
             fontFamily = Montserrat,
             color = DeepSage,
-            fontSize = 14.sp
+            fontSize = 15.sp
         )
-        Text(
-            text = actionText,
-            fontFamily = Montserrat,
-            color = OliveGreen,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            textDecoration = TextDecoration.Underline,
-            modifier = Modifier.clickable { onActionClick() }
-        )
+        TextButton(
+            onClick = onActionClick,
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp),
+            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+        ) {
+            Text(
+                text = actionText,
+                fontFamily = Montserrat,
+                color = OliveGreen,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                textDecoration = TextDecoration.Underline
+            )
+        }
     }
 }

@@ -45,6 +45,10 @@ import ua.helpradar.app.presentation.common.resolveFullAvatarUrl
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import java.util.Locale
+import android.widget.Toast
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -442,19 +446,54 @@ fun GatheringCardItem(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            val clipboardManager = LocalClipboardManager.current
+            val fullJarUrl = remember(item.jarUrl) {
+                if (item.jarUrl.startsWith("http://") || item.jarUrl.startsWith("https://")) item.jarUrl
+                else "https://${item.jarUrl}"
+            }
+            val displayJarUrl = remember(item.jarUrl) {
+                item.jarUrl.removePrefix("https://").removePrefix("http://")
+            }
+
             Row(
-                modifier = Modifier.clickable {
-                    val url = if (item.jarUrl.startsWith("http")) item.jarUrl else "https://${item.jarUrl}"
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                },
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                IconButton(
+                    onClick = {
+                        clipboardManager.setText(AnnotatedString(fullJarUrl))
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.gatherings_jar_copied),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = stringResource(R.string.gatherings_copy_jar_cd),
+                        tint = DeepSage,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
                 Text(
-                    text = stringResource(R.string.gatherings_open_jar),
+                    text = displayJarUrl,
                     fontFamily = Montserrat,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = DeepSage,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fullJarUrl)))
+                        }
+                        .padding(vertical = 4.dp)
                 )
             }
 

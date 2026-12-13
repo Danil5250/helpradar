@@ -2,9 +2,11 @@ package ua.helpradar.app.presentation.gatherings
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,16 +16,21 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +53,7 @@ fun GatheringDetailsScreen(
     viewModel: GatheringDetailsViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val state by viewModel.uiState.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -241,7 +249,7 @@ fun GatheringDetailsScreen(
                         }
 
                         if ((gathering.cardPaymentsEnabled && !gathering.isMine &&
-                                gathering.status != GatheringStatus.COMPLETED) ||
+                                    gathering.status != GatheringStatus.COMPLETED) ||
                             state.paymentStatus != null
                         ) {
                             Surface(
@@ -257,7 +265,7 @@ fun GatheringDetailsScreen(
                                     state.paymentStatus?.let { status ->
                                         val message = stringResource(StatusLocalization.paymentStatusMessageResId(status))
                                         val canRetry = status in setOf("created", "processing", "hold") ||
-                                            status !in setOf("checking", "success", "failure", "expired", "reversed")
+                                                status !in setOf("checking", "success", "failure", "expired", "reversed")
                                         Text(
                                             text = message,
                                             fontFamily = Montserrat,
@@ -335,7 +343,7 @@ fun GatheringDetailsScreen(
                                         Button(
                                             onClick = { viewModel.submitCardDonation(gatheringId) },
                                             enabled = !state.isStartingPayment &&
-                                                (state.pendingInvoiceId == null || state.paymentStatus == "unknown"),
+                                                    (state.pendingInvoiceId == null || state.paymentStatus == "unknown"),
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
                                             modifier = Modifier.fillMaxWidth().height(48.dp)
@@ -378,15 +386,59 @@ fun GatheringDetailsScreen(
                             }
                         }
 
-                        if (gathering.isMine) {
-                            TextButton(
-                                onClick = {
-                                    val url = if (gathering.jarUrl.startsWith("http")) gathering.jarUrl
-                                    else "https://${gathering.jarUrl}"
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                },
-                                modifier = Modifier.align(Alignment.Start)
-                            ) { Text(stringResource(R.string.gathering_jar_link), color = DeepSage) }
+                        if (gathering.isMine && gathering.jarUrl.isNotBlank()) {
+                            val fullJarUrl = remember(gathering.jarUrl) {
+                                if (gathering.jarUrl.startsWith("http://") || gathering.jarUrl.startsWith("https://")) {
+                                    gathering.jarUrl
+                                } else {
+                                    "https://${gathering.jarUrl}"
+                                }
+                            }
+                            val displayJarUrl = remember(gathering.jarUrl) {
+                                gathering.jarUrl.removePrefix("https://").removePrefix("http://")
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        clipboardManager.setText(AnnotatedString(fullJarUrl))
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.gatherings_jar_copied),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.ContentCopy,
+                                        contentDescription = stringResource(R.string.gatherings_copy_jar_cd),
+                                        tint = DeepSage,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+
+                                Text(
+                                    text = displayJarUrl,
+                                    fontFamily = Montserrat,
+                                    fontSize = 13.sp,
+                                    color = DeepSage,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fullJarUrl)))
+                                        }
+                                        .padding(vertical = 6.dp)
+                                )
+                            }
                         }
 
                         if (gathering.isMine && gathering.status != GatheringStatus.COMPLETED) {

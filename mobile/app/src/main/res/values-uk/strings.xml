@@ -363,6 +363,8 @@
     <string name="gatherings_empty_filtered">Зборів за вибраними критеріями не знайдено</string>
     <string name="gatherings_my_gatherings">Мої збори</string>
     <string name="gatherings_open_jar">Відкрити банку Monobank</string>
+    <string name="gatherings_copy_jar_cd">Скопіювати посилання на банку</string>
+    <string name="gatherings_jar_copied">Посилання на банку скопійовано</string>
     <string name="gatherings_support">Підтримати збір</string>
     <string name="gatherings_close">Закрити збір</string>
     <string name="gatherings_progress_of">з %1$s ₴</string>

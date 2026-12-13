@@ -359,6 +359,8 @@
     <string name="gatherings_empty_filtered">No gatherings match your criteria</string>
     <string name="gatherings_my_gatherings">My gatherings</string>
     <string name="gatherings_open_jar">Open Monobank jar</string>
+    <string name="gatherings_copy_jar_cd">Copy Monobank jar link</string>
+    <string name="gatherings_jar_copied">Jar link copied to clipboard</string>
     <string name="gatherings_support">Support gathering</string>
     <string name="gatherings_close">Close gathering</string>
     <string name="gatherings_progress_of">of %1$s ₴</string>

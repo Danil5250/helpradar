@@ -134,18 +134,23 @@ fun LoginScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 22.dp),
+                    .padding(top = 6.dp, bottom = 18.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                Text(
-                    text = stringResource(R.string.auth_forgot_password),
-                    fontFamily = Montserrat,
-                    color = OliveGreen,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.clickable { onNavigateToForgotPassword() }
-                )
+                TextButton(
+                    onClick = onNavigateToForgotPassword,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.auth_forgot_password),
+                        fontFamily = Montserrat,
+                        color = OliveGreen,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textDecoration = TextDecoration.Underline
+                    )
+                }
             }
 
             AuthPrimaryButton(
