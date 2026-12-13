@@ -460,16 +460,18 @@ fun GatheringCardItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                val jarCopiedMessage = stringResource(R.string.gatherings_jar_copied)
+
                 IconButton(
                     onClick = {
                         clipboardManager.setText(AnnotatedString(fullJarUrl))
                         Toast.makeText(
                             context,
-                            context.getString(R.string.gatherings_jar_copied),
+                            jarCopiedMessage,
                             Toast.LENGTH_SHORT
                         ).show()
                     },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.ContentCopy,
