@@ -554,6 +554,28 @@
     <string name="chat_call_leave_cd">Завершити дзвінок</string>
     <string name="chat_call_permissions_required">Для відеодзвінка потрібен доступ до камери та мікрофона</string>
     <string name="chat_call_failed">Не вдалося підключитися до дзвінка</string>
+    <string name="chat_online">Онлайн</string>
+    <string name="chat_offline">Офлайн</string>
+    <string name="chat_status_sent">Надіслано</string>
+    <string name="chat_status_read">Прочитано</string>
+    <string name="chat_edited">Змінено</string>
+    <string name="chat_deleted_message">Повідомлення видалено</string>
+    <string name="chat_reply">Відповісти</string>
+    <string name="chat_edit">Редагувати</string>
+    <string name="chat_replying_to">Відповідь для %1$s</string>
+    <string name="chat_editing_message">Редагування повідомлення</string>
+    <string name="chat_action_failed">Не вдалося виконати дію</string>
+    <string name="chat_call_ended">Дзвінок завершено</string>
+    <string name="chat_block_dialog_title">Заблокувати користувача?</string>
+    <string name="chat_block_dialog_hint">Заблокований співрозмовник більше не зможе надсилати вам повідомлення у цьому чаті.</string>
+    <string name="chat_block_reason_label">Причина скарги</string>
+    <string name="chat_block_reason_optional">(необов\'язково)</string>
+    <string name="chat_reason_fraud">Шахрайство</string>
+    <string name="chat_reason_spam">Спам</string>
+    <string name="chat_reason_offensive">Образи</string>
+    <string name="chat_reason_other">Інше</string>
+    <string name="chat_reason_comment_placeholder">Опишіть причину</string>
+    <string name="chat_block_confirm_btn">Заблокувати</string>
 
     <!-- Share -->
     <string name="share_urgent_tag">ТЕРМІНОВО!</string>

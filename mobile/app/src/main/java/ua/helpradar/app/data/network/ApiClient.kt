@@ -73,6 +73,10 @@ object ApiClient {
         retrofit.create(ChatApiService::class.java)
     }
 
+    val complaintService: ComplaintApiService by lazy {
+        retrofit.create(ComplaintApiService::class.java)
+    }
+
     val gatheringService: GatheringApiService by lazy {
         retrofit.create(GatheringApiService::class.java)
     }

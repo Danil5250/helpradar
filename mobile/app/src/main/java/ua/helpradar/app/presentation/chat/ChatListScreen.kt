@@ -3,6 +3,7 @@ package ua.helpradar.app.presentation.chat
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,8 +37,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.SubcomposeAsyncImage
 import io.getstream.chat.android.client.ChatClient
+import io.getstream.chat.android.client.events.MessageDeletedEvent
+import io.getstream.chat.android.client.events.MessageUpdatedEvent
 import io.getstream.chat.android.client.events.NewMessageEvent
 import io.getstream.chat.android.client.events.NotificationMessageNewEvent
+import io.getstream.chat.android.client.events.UserPresenceChangedEvent
 import io.getstream.chat.android.client.utils.observable.Disposable
 import io.getstream.chat.android.models.Channel
 import kotlinx.coroutines.launch
@@ -54,6 +59,8 @@ import java.util.Locale
 private val ChatCardBg = Color(0xFFFFFEFA)
 private val ChatCardBorder = Color(0xFFEBE8DD)
 private val ChatAvatarBg = Color(0xFFDCE5D8)
+private val ListOnlineGreen = Color(0xFF2E7D32)
+private val ListOfflineGray = Color(0xFFA89F8B)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,6 +75,7 @@ fun ChatListScreen(
     val repository = remember { ChatRepository() }
 
     var channels by remember { mutableStateOf<List<Channel>>(emptyList()) }
+    var onlineOverrides by remember { mutableStateOf(emptyMap<String, Boolean>()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<UiText?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -117,8 +125,17 @@ fun ChatListScreen(
         var eventSubscription: Disposable? = null
         if (ChatClient.isInitialized) {
             eventSubscription = ChatClient.instance().subscribe { event ->
-                if (event is NewMessageEvent || event is NotificationMessageNewEvent) {
-                    reloadChannels(showSpinner = false)
+                when (event) {
+                    is UserPresenceChangedEvent -> {
+                        onlineOverrides = onlineOverrides + (event.user.id to event.user.online)
+                    }
+                    is NewMessageEvent,
+                    is NotificationMessageNewEvent,
+                    is MessageUpdatedEvent,
+                    is MessageDeletedEvent -> {
+                        reloadChannels(showSpinner = false)
+                    }
+                    else -> {}
                 }
             }
         }
@@ -344,6 +361,7 @@ fun ChatListScreen(
                             items(channels, key = { it.id }) { channel ->
                                 ChatChannelCard(
                                     channel = channel,
+                                    onlineOverrides = onlineOverrides,
                                     repository = repository,
                                     onClick = { onChannelClick(channel.id) },
                                     onDeleteClick = { channelToDelete = channel }
@@ -390,6 +408,7 @@ private fun ChatFilterPill(
 @Composable
 private fun ChatChannelCard(
     channel: Channel,
+    onlineOverrides: Map<String, Boolean>,
     repository: ChatRepository,
     onClick: () -> Unit,
     onDeleteClick: () -> Unit
@@ -417,6 +436,9 @@ private fun ChatChannelCard(
     var subjectInfo by remember(channel.id, initialSubjectInfo) {
         mutableStateOf(initialSubjectInfo)
     }
+
+    val partnerId = otherMember?.id ?: otherMsgUser?.id
+    val isPartnerOnline = (partnerId?.let { onlineOverrides[it] }) ?: (otherMember?.online == true)
 
     @Suppress("DEPRECATION")
     val unreadCount = remember(channel.read, channel.unreadCount, currentStreamUserId) {
@@ -472,10 +494,15 @@ private fun ChatChannelCard(
     }
     val displayName = partnerName ?: stringResource(R.string.chat_partner_fallback)
     val initial = displayName.trim().take(1).uppercase().ifEmpty { "U" }
+
     val lastMsg = channel.messages.lastOrNull()
+    val isLastDeleted = lastMsg != null && (lastMsg.deletedAt != null || lastMsg.type == "deleted")
+    val hasCallAttachment = lastMsg?.attachments?.any { it.type == "call" } == true
     val lastText = when {
         lastMsg == null -> stringResource(R.string.chat_dialogue_created)
+        isLastDeleted -> stringResource(R.string.chat_deleted_message)
         lastMsg.text.isNotBlank() -> lastMsg.text
+        hasCallAttachment -> stringResource(R.string.chat_call_title)
         lastMsg.attachments.isNotEmpty() -> stringResource(R.string.chat_attachment_count, lastMsg.attachments.size)
         else -> stringResource(R.string.chat_message_fallback)
     }
@@ -502,47 +529,58 @@ private fun ChatChannelCard(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (!partnerAvatarUrl.isNullOrBlank()) {
-                SubcomposeAsyncImage(
-                    model = partnerAvatarUrl,
-                    contentDescription = stringResource(R.string.common_avatar_named, displayName),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape),
-                    error = {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(ChatAvatarBg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = initial,
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                                color = OliveGreen
-                            )
+            Box(modifier = Modifier.size(50.dp)) {
+                if (!partnerAvatarUrl.isNullOrBlank()) {
+                    SubcomposeAsyncImage(
+                        model = partnerAvatarUrl,
+                        contentDescription = stringResource(R.string.common_avatar_named, displayName),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape),
+                        error = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(ChatAvatarBg),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = initial,
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 17.sp,
+                                    color = OliveGreen
+                                )
+                            }
                         }
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(ChatAvatarBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = initial,
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            color = OliveGreen
+                        )
                     }
-                )
-            } else {
+                }
+
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .align(Alignment.BottomEnd)
+                        .size(13.dp)
                         .clip(CircleShape)
-                        .background(ChatAvatarBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = initial,
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        color = OliveGreen
-                    )
-                }
+                        .background(if (isPartnerOnline) ListOnlineGreen else ListOfflineGray)
+                        .border(2.dp, ChatCardBg, CircleShape)
+                )
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -553,16 +591,32 @@ private fun ChatChannelCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = displayName,
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = CharcoalDark,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.weight(1f)
-                    )
+                    ) {
+                        Text(
+                            text = displayName,
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = CharcoalDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isPartnerOnline) R.string.chat_online else R.string.chat_offline
+                            ),
+                            fontFamily = Montserrat,
+                            fontSize = 11.sp,
+                            fontWeight = if (isPartnerOnline) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (isPartnerOnline) ListOnlineGreen else DeepSage,
+                            maxLines = 1
+                        )
+                    }
                     if (timeLabel.isNotEmpty()) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -604,8 +658,9 @@ private fun ChatChannelCard(
                         text = lastText,
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
-                        fontWeight = if (unreadCount > 0) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (unreadCount > 0) CharcoalDark else CharcoalDark.copy(alpha = 0.72f),
+                        fontStyle = if (isLastDeleted) FontStyle.Italic else FontStyle.Normal,
+                        fontWeight = if (unreadCount > 0 && !isLastDeleted) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (unreadCount > 0 && !isLastDeleted) CharcoalDark else CharcoalDark.copy(alpha = 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)

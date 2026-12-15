@@ -550,6 +550,28 @@
     <string name="chat_call_leave_cd">Leave call</string>
     <string name="chat_call_permissions_required">Camera and microphone permissions are required for video calls</string>
     <string name="chat_call_failed">Unable to connect to the call</string>
+    <string name="chat_online">Online</string>
+    <string name="chat_offline">Offline</string>
+    <string name="chat_status_sent">Sent</string>
+    <string name="chat_status_read">Read</string>
+    <string name="chat_edited">Edited</string>
+    <string name="chat_deleted_message">Message deleted</string>
+    <string name="chat_reply">Reply</string>
+    <string name="chat_edit">Edit</string>
+    <string name="chat_replying_to">Replying to %1$s</string>
+    <string name="chat_editing_message">Editing message</string>
+    <string name="chat_action_failed">Action failed</string>
+    <string name="chat_call_ended">Call ended</string>
+    <string name="chat_block_dialog_title">Block user?</string>
+    <string name="chat_block_dialog_hint">A blocked user will no longer be able to send you messages in this chat.</string>
+    <string name="chat_block_reason_label">Report reason</string>
+    <string name="chat_block_reason_optional">(optional)</string>
+    <string name="chat_reason_fraud">Fraud</string>
+    <string name="chat_reason_spam">Spam</string>
+    <string name="chat_reason_offensive">Abuse</string>
+    <string name="chat_reason_other">Other</string>
+    <string name="chat_reason_comment_placeholder">Describe the reason</string>
+    <string name="chat_block_confirm_btn">Block</string>
 
     <!-- Share -->
     <string name="share_urgent_tag">URGENT!</string>
