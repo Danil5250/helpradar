@@ -29,8 +29,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import ua.helpradar.app.R
+import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
+import ua.helpradar.app.data.repository.ChatRepository
+import ua.helpradar.app.presentation.common.ReportActionSection
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.StatusLocalization
@@ -43,11 +46,14 @@ fun GatheringDetailsScreen(
     onNavigateBack: () -> Unit,
     onDeleted: () -> Unit = {},
     onEdit: (GatheringItem) -> Unit = {},
+    onOpenChat: (String) -> Unit = {},
     viewModel: GatheringDetailsViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val chatRepository = remember { ChatRepository() }
     val state by viewModel.uiState.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
+
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { viewModel.addPhoto(context, gatheringId, it, report = true) }
     }
@@ -108,14 +114,24 @@ fun GatheringDetailsScreen(
             }
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
             when {
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = OliveGreen)
-                state.errorMessage != null -> Text(state.errorMessage?.asString().orEmpty(), modifier = Modifier.align(Alignment.Center).padding(24.dp))
+                state.errorMessage != null -> Text(
+                    state.errorMessage?.asString().orEmpty(),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp)
+                )
                 state.gathering != null -> {
                     val gathering = state.gathering!!
                     val isCompleted = gathering.status == GatheringStatus.COMPLETED
                     val isUrgent = gathering.status == GatheringStatus.URGENT
+                    val authorId = gathering.authorId
 
                     Column(
                         Modifier
@@ -149,7 +165,6 @@ fun GatheringDetailsScreen(
                                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
                                 )
                             }
-
                             Surface(
                                 shape = CircleShape,
                                 color = DeepSage
@@ -163,7 +178,6 @@ fun GatheringDetailsScreen(
                                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
                                 )
                             }
-
                             if (isUrgent) {
                                 Surface(
                                     shape = CircleShape,
@@ -231,7 +245,9 @@ fun GatheringDetailsScreen(
                                 AsyncImage(
                                     model = photo.url,
                                     contentDescription = null,
-                                    modifier = Modifier.fillMaxWidth().height(220.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(220.dp)
                                 )
                             }
                         }
@@ -270,13 +286,14 @@ fun GatheringDetailsScreen(
                                                 enabled = state.pendingInvoiceId != null,
                                                 shape = RoundedCornerShape(12.dp),
                                                 border = BorderStroke(1.dp, BorderSand),
-                                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(48.dp)
                                             ) {
                                                 Text(stringResource(R.string.gathering_payment_check_status))
                                             }
                                         }
                                     }
-
                                     if (gathering.cardPaymentsEnabled && !gathering.isMine &&
                                         gathering.status != GatheringStatus.COMPLETED
                                     ) {
@@ -334,7 +351,9 @@ fun GatheringDetailsScreen(
                                                     (state.pendingInvoiceId == null || state.paymentStatus == "unknown"),
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
-                                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(48.dp)
                                         ) {
                                             if (state.isStartingPayment) {
                                                 CircularProgressIndicator(
@@ -366,12 +385,27 @@ fun GatheringDetailsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, BorderSand),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) {
                                 Icon(Icons.Default.Favorite, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.gathering_donate_jar))
                             }
+                        }
+
+                        if (!gathering.isMine && SessionManager.isLoggedIn && authorId != null && authorId > 0) {
+                            GatheringAskButton(
+                                gatheringId = gatheringId,
+                                authorId = authorId,
+                                chatRepository = chatRepository,
+                                onOpenChat = onOpenChat,
+                                showIcon = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                            )
                         }
 
                         if (gathering.isMine && gathering.jarUrl.isNotBlank()) {
@@ -390,7 +424,9 @@ fun GatheringDetailsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, OliveGreen),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) { Text(stringResource(R.string.gatherings_close)) }
                         }
 
@@ -400,7 +436,9 @@ fun GatheringDetailsScreen(
                                 enabled = !state.isSaving,
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) { Text(stringResource(R.string.gathering_edit_button)) }
                             OutlinedButton(
                                 onClick = { showDeleteDialog = true },
@@ -408,7 +446,9 @@ fun GatheringDetailsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) { Text(stringResource(R.string.gathering_delete_button)) }
                         }
 
@@ -426,16 +466,18 @@ fun GatheringDetailsScreen(
                                 enabled = !state.isSaving,
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) { Text(stringResource(R.string.gathering_save_report)) }
                             OutlinedButton(
-                                onClick = {
-                                    photoLauncher.launch("image/*")
-                                },
+                                onClick = { photoLauncher.launch("image/*") },
                                 enabled = !state.isSaving,
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, BorderSand),
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) { Text(stringResource(R.string.gathering_add_report_photo)) }
                         }
 
@@ -449,16 +491,39 @@ fun GatheringDetailsScreen(
                                 AsyncImage(
                                     model = photo.url,
                                     contentDescription = null,
-                                    modifier = Modifier.fillMaxWidth().height(220.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(220.dp)
                                 )
                             }
+                        }
+
+                        if (!gathering.isMine && SessionManager.isLoggedIn) {
+                            ReportActionSection(
+                                targetType = "Gathering",
+                                targetId = gatheringId,
+                                dialogTitle = stringResource(R.string.report_gathering_title),
+                                chatRepository = chatRepository,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
                         }
 
                         if (showDeleteDialog) {
                             AlertDialog(
                                 onDismissRequest = { showDeleteDialog = false },
-                                title = { Text(stringResource(R.string.gathering_delete_dialog_title), fontFamily = Montserrat, fontWeight = FontWeight.Bold) },
-                                text = { Text(stringResource(R.string.gathering_delete_dialog_text), fontFamily = Montserrat) },
+                                title = {
+                                    Text(
+                                        stringResource(R.string.gathering_delete_dialog_title),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        stringResource(R.string.gathering_delete_dialog_text),
+                                        fontFamily = Montserrat
+                                    )
+                                },
                                 confirmButton = {
                                     TextButton(
                                         onClick = {
@@ -466,7 +531,13 @@ fun GatheringDetailsScreen(
                                             viewModel.delete(gatheringId, onDeleted)
                                         },
                                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                                    ) { Text(stringResource(R.string.common_delete), fontFamily = Montserrat, fontWeight = FontWeight.Bold) }
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.common_delete),
+                                            fontFamily = Montserrat,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 },
                                 dismissButton = {
                                     TextButton(onClick = { showDeleteDialog = false }) {

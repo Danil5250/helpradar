@@ -58,6 +58,14 @@ import ua.helpradar.app.ui.theme.OliveGreen
 import ua.helpradar.app.ui.theme.RadarOrange
 import ua.helpradar.app.util.StatusLocalization
 import java.util.Locale
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import ua.helpradar.app.data.network.Resource
+import ua.helpradar.app.data.repository.ChatRepository
 
 @Composable
 fun OnResumeEffect(onResume: () -> Unit) {
@@ -356,5 +364,74 @@ fun GatheringJarLinkRow(
                 }
                 .padding(vertical = 4.dp)
         )
+    }
+}
+
+@Composable
+fun GatheringAskButton(
+    gatheringId: Int,
+    authorId: Int,
+    chatRepository: ChatRepository,
+    onOpenChat: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    showIcon: Boolean = false
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    var isOpeningChat by remember { mutableStateOf(false) }
+
+    OutlinedButton(
+        onClick = {
+            if (isOpeningChat || authorId <= 0) return@OutlinedButton
+            coroutineScope.launch {
+                isOpeningChat = true
+                when (
+                    val res = chatRepository.openDialogue(
+                        gatheringId = gatheringId,
+                        otherUserId = authorId
+                    )
+                ) {
+                    is Resource.Success -> onOpenChat(res.data)
+                    is Resource.Error -> Toast.makeText(
+                        context,
+                        res.uiText.asString(context),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                isOpeningChat = false
+            }
+        },
+        enabled = !isOpeningChat,
+        shape = CircleShape,
+        border = BorderStroke(1.2.dp, OliveGreen),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
+        contentPadding = PaddingValues(horizontal = 10.dp),
+        modifier = modifier
+    ) {
+        if (isOpeningChat) {
+            CircularProgressIndicator(
+                color = OliveGreen,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(16.dp)
+            )
+        } else {
+            if (showIcon) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Chat,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = stringResource(R.string.gatherings_ask),
+                fontFamily = Montserrat,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = OliveGreen,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
     }
 }

@@ -369,6 +369,17 @@
     <string name="gatherings_close">Закрити збір</string>
     <string name="gatherings_progress_of">з %1$s ₴</string>
     <string name="gatherings_photo_cd">Фото збору</string>
+    <string name="gatherings_ask">Запитати</string>
+    <string name="report_button">Поскаржитись</string>
+    <string name="report_gathering_title">Поскаржитись на збір</string>
+    <string name="report_announcement_title">Поскаржитись на оголошення</string>
+    <string name="report_dialog_hint">Оберіть причину скарги. Модератори розглянуть ваше звернення.</string>
+    <string name="report_reason_label">Причина скарги *</string>
+    <string name="report_reason_personal_data">Порушення персональних даних</string>
+    <string name="report_comment_label">Коментар</string>
+    <string name="report_send_btn">Надіслати</string>
+    <string name="report_sent_toast">Скаргу надіслано</string>
+    <string name="report_duplicate_toast">Ви вже надсилали скаргу на цей об\'єкт</string>
 
     <!-- My Gatherings -->
     <string name="my_gatherings_kicker">ТВОЯ ВОЛОНТЕРСЬКА СИЛА</string>

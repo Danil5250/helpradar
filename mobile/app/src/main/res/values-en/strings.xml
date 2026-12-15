@@ -365,6 +365,17 @@
     <string name="gatherings_close">Close gathering</string>
     <string name="gatherings_progress_of">of %1$s ₴</string>
     <string name="gatherings_photo_cd">Gathering photo</string>
+    <string name="gatherings_ask">Ask</string>
+    <string name="report_button">Report</string>
+    <string name="report_gathering_title">Report gathering</string>
+    <string name="report_announcement_title">Report announcement</string>
+    <string name="report_dialog_hint">Choose a reason for your report. Moderators will review your submission.</string>
+    <string name="report_reason_label">Report reason *</string>
+    <string name="report_reason_personal_data">Personal data violation</string>
+    <string name="report_comment_label">Comment</string>
+    <string name="report_send_btn">Send</string>
+    <string name="report_sent_toast">Report submitted</string>
+    <string name="report_duplicate_toast">You have already reported this item</string>
 
     <!-- My Gatherings -->
     <string name="my_gatherings_kicker">YOUR VOLUNTEER POWER</string>

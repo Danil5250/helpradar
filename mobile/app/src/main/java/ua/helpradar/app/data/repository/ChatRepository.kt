@@ -745,4 +745,29 @@ class ChatRepository(
             Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
+
+    suspend fun submitComplaint(
+        targetType: String,
+        targetId: Int,
+        reason: String,
+        comment: String?
+    ): Resource<Int> {
+        return try {
+            val resp = ApiClient.complaintService.createComplaint(
+                CreateComplaintRequest(
+                    targetType = targetType,
+                    targetId = targetId,
+                    reason = reason,
+                    comment = comment?.trim()?.takeIf { it.isNotEmpty() }
+                )
+            )
+            when {
+                resp.isSuccessful -> Resource.Success(201)
+                resp.code() == 409 -> Resource.Success(409)
+                else -> Resource.Error.fromRes(R.string.chat_action_failed)
+            }
+        } catch (_: Exception) {
+            Resource.Error.fromRes(R.string.error_server_connection)
+        }
+    }
 }
