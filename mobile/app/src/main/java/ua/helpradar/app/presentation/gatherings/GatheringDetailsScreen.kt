@@ -15,16 +15,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,7 +36,7 @@ import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.repository.ChatRepository
-import ua.helpradar.app.presentation.common.ReportTargetDialog
+import ua.helpradar.app.presentation.common.ReportActionSection
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.StatusLocalization
@@ -56,14 +53,11 @@ fun GatheringDetailsScreen(
     viewModel: GatheringDetailsViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     val chatRepository = remember { ChatRepository() }
     val state by viewModel.uiState.collectAsState()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var showReportDialog by remember { mutableStateOf(false) }
-    var isSubmittingReport by remember { mutableStateOf(false) }
     var isOpeningChat by remember { mutableStateOf(false) }
 
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -408,9 +402,14 @@ fun GatheringDetailsScreen(
                         }
 
                         if (!gathering.isMine && SessionManager.isLoggedIn && authorId != null && authorId > 0) {
-                            OutlinedButton(
+                            GatheringAskButton(
+                                isLoading = isOpeningChat,
+                                showIcon = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
                                 onClick = {
-                                    if (isOpeningChat) return@OutlinedButton
+                                    if (isOpeningChat) return@GatheringAskButton
                                     coroutineScope.launch {
                                         isOpeningChat = true
                                         when (
@@ -428,35 +427,8 @@ fun GatheringDetailsScreen(
                                         }
                                         isOpeningChat = false
                                     }
-                                },
-                                enabled = !isOpeningChat,
-                                shape = CircleShape,
-                                border = BorderStroke(1.2.dp, OliveGreen),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                            ) {
-                                if (isOpeningChat) {
-                                    CircularProgressIndicator(
-                                        color = OliveGreen,
-                                        strokeWidth = 2.dp,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                } else {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.Chat,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.gatherings_ask),
-                                        fontFamily = Montserrat,
-                                        fontWeight = FontWeight.Bold
-                                    )
                                 }
-                            }
+                            )
                         }
 
                         if (gathering.isMine && gathering.jarUrl.isNotBlank()) {
@@ -550,59 +522,12 @@ fun GatheringDetailsScreen(
                         }
 
                         if (!gathering.isMine && SessionManager.isLoggedIn) {
-                            TextButton(
-                                onClick = { showReportDialog = true },
+                            ReportActionSection(
+                                targetType = "Gathering",
+                                targetId = gatheringId,
+                                dialogTitle = stringResource(R.string.report_gathering_title),
+                                chatRepository = chatRepository,
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Flag,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(R.string.report_button),
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-
-                        if (showReportDialog) {
-                            ReportTargetDialog(
-                                title = stringResource(R.string.report_gathering_title),
-                                isSubmitting = isSubmittingReport,
-                                onDismiss = { if (!isSubmittingReport) showReportDialog = false },
-                                onSubmit = { reasonCode, comment ->
-                                    coroutineScope.launch {
-                                        isSubmittingReport = true
-                                        when (
-                                            val res = chatRepository.submitComplaint(
-                                                targetType = "Gathering",
-                                                targetId = gatheringId,
-                                                reason = reasonCode,
-                                                comment = comment
-                                            )
-                                        ) {
-                                            is Resource.Success -> {
-                                                showReportDialog = false
-                                                val toastRes = if (res.data == 409) {
-                                                    R.string.report_duplicate_toast
-                                                } else {
-                                                    R.string.report_sent_toast
-                                                }
-                                                Toast.makeText(context, resources.getString(toastRes), Toast.LENGTH_SHORT).show()
-                                            }
-                                            is Resource.Error -> {
-                                                Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
-                                        isSubmittingReport = false
-                                    }
-                                }
                             )
                         }
 

@@ -58,6 +58,10 @@ import ua.helpradar.app.ui.theme.OliveGreen
 import ua.helpradar.app.ui.theme.RadarOrange
 import ua.helpradar.app.util.StatusLocalization
 import java.util.Locale
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 
 @Composable
 fun OnResumeEffect(onResume: () -> Unit) {
@@ -356,5 +360,49 @@ fun GatheringJarLinkRow(
                 }
                 .padding(vertical = 4.dp)
         )
+    }
+}
+
+@Composable
+fun GatheringAskButton(
+    isLoading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showIcon: Boolean = false
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = !isLoading,
+        shape = CircleShape,
+        border = BorderStroke(1.2.dp, OliveGreen),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
+        contentPadding = PaddingValues(horizontal = 10.dp),
+        modifier = modifier
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                color = OliveGreen,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(16.dp)
+            )
+        } else {
+            if (showIcon) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Chat,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = stringResource(R.string.gatherings_ask),
+                fontFamily = Montserrat,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = OliveGreen,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
     }
 }

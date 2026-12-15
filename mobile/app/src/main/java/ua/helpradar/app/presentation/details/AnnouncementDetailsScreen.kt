@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -48,7 +47,7 @@ import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.HelpConnectionDto
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.data.repository.ProfileRepository
-import ua.helpradar.app.presentation.common.ReportTargetDialog
+import ua.helpradar.app.presentation.common.ReportActionSection
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.LocaleManager
@@ -77,8 +76,6 @@ fun AnnouncementDetailsScreen(
 
     var fullScreenPhotoUrl by remember { mutableStateOf<String?>(null) }
     var isOpeningChat by remember { mutableStateOf(false) }
-    var showReportDialog by remember { mutableStateOf(false) }
-    var isSubmittingReport by remember { mutableStateOf(false) }
 
     fun openDialogueWithUser(targetUserId: Int) {
         if (isOpeningChat) return
@@ -266,7 +263,6 @@ fun AnnouncementDetailsScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // 1. Pill-теги типу, категорії та терміновості за макетом Figma
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -363,7 +359,6 @@ fun AnnouncementDetailsScreen(
                             }
                         }
 
-                        // 4. Клікабельний блок автора
                         Card(
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -581,7 +576,6 @@ fun AnnouncementDetailsScreen(
                             }
                         }
 
-                        // 7. Панель взаємодії / відгуків на допомогу
                         if (SessionManager.isLoggedIn) {
                             HelpInteractionSection(
                                 isCurrentAuthor = isCurrentAuthor,
@@ -600,61 +594,13 @@ fun AnnouncementDetailsScreen(
                             )
                         }
 
-                        // 8. Кнопка скарги на оголошення (для авторизованих не-власників)
                         if (SessionManager.isLoggedIn && !isCurrentAuthor) {
-                            TextButton(
-                                onClick = { showReportDialog = true },
+                            ReportActionSection(
+                                targetType = "Announcement",
+                                targetId = announcementId,
+                                dialogTitle = stringResource(R.string.report_announcement_title),
+                                chatRepository = chatRepository,
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Flag,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(R.string.report_button),
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-
-                        if (showReportDialog) {
-                            ReportTargetDialog(
-                                title = stringResource(R.string.report_announcement_title),
-                                isSubmitting = isSubmittingReport,
-                                onDismiss = { if (!isSubmittingReport) showReportDialog = false },
-                                onSubmit = { reasonCode, comment ->
-                                    coroutineScope.launch {
-                                        isSubmittingReport = true
-                                        when (
-                                            val res = chatRepository.submitComplaint(
-                                                targetType = "Announcement",
-                                                targetId = announcementId,
-                                                reason = reasonCode,
-                                                comment = comment
-                                            )
-                                        ) {
-                                            is Resource.Success -> {
-                                                showReportDialog = false
-                                                val toastRes = if (res.data == 409) {
-                                                    R.string.report_duplicate_toast
-                                                } else {
-                                                    R.string.report_sent_toast
-                                                }
-                                                Toast.makeText(context, resources.getString(toastRes), Toast.LENGTH_SHORT).show()
-                                            }
-                                            is Resource.Error -> {
-                                                Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
-                                        isSubmittingReport = false
-                                    }
-                                }
                             )
                         }
 
