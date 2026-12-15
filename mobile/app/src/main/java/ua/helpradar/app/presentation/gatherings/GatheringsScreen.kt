@@ -2,12 +2,14 @@ package ua.helpradar.app.presentation.gatherings
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -29,10 +31,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
+import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.presentation.common.AppNavigationDrawer
 import ua.helpradar.app.presentation.common.FeedSearchField
@@ -56,16 +60,20 @@ fun GatheringsScreen(
     onProfileClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onGatheringClick: (Int) -> Unit = {},
+    onOpenChat: (String) -> Unit = {},
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
     viewModel: GatheringsViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val chatRepository = remember { ChatRepository() }
     val unreadChatCount by ChatRepository.unreadCount.collectAsState()
+    var openingChatGatheringId by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(SessionManager.currentUserId) {
         if (SessionManager.isLoggedIn) {
-            ChatRepository().ensureConnected(context)
+            chatRepository.ensureConnected(context)
         }
     }
 
@@ -87,8 +95,12 @@ fun GatheringsScreen(
     }
 
     val fallbackMeInitial = stringResource(R.string.common_me_initial)
-    val avatarLetters = remember(state.userName, fallbackMeInitial) { userInitials(state.userName, fallbackMeInitial) }
-    val fullAvatarUrl = remember(state.userAvatarUrl) { resolveFullAvatarUrl(state.userAvatarUrl) }
+    val avatarLetters = remember(state.userName, fallbackMeInitial) {
+        userInitials(state.userName, fallbackMeInitial)
+    }
+    val fullAvatarUrl = remember(state.userAvatarUrl) {
+        resolveFullAvatarUrl(state.userAvatarUrl)
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -110,7 +122,10 @@ fun GatheringsScreen(
                     contentColor = Color.White,
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.gatherings_create_cd))
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.gatherings_create_cd)
+                    )
                 }
             }
         ) { paddingValues ->
@@ -167,12 +182,19 @@ fun GatheringsScreen(
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text(text = stringResource(R.string.gatherings_total_collected), fontFamily = Montserrat, fontSize = 12.sp, color = Color(0xFFC7DDB5))
+                                Text(
+                                    text = stringResource(R.string.gatherings_total_collected),
+                                    fontFamily = Montserrat,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFFC7DDB5)
+                                )
                                 Text(
                                     text = "${formatGatheringAmount(state.totalCollectedAmount)} ₴",
                                     fontFamily = KharkivTone,
@@ -198,13 +220,20 @@ fun GatheringsScreen(
 
                 when {
                     state.isLoading -> {
-                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             CircularProgressIndicator(color = OliveGreen)
                         }
                     }
                     state.errorMessage != null -> {
                         Column(
-                            modifier = Modifier.fillMaxSize().padding(24.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -225,7 +254,12 @@ fun GatheringsScreen(
                         }
                     }
                     state.gatherings.isEmpty() -> {
-                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text(
                                 text = stringResource(
                                     if (state.onlyMine) R.string.gatherings_empty_mine else R.string.gatherings_empty_filtered
@@ -245,9 +279,31 @@ fun GatheringsScreen(
                             items(state.gatherings, key = { it.id }) { item ->
                                 GatheringCardItem(
                                     item = item,
+                                    isOpeningChat = openingChatGatheringId == item.id,
                                     onSupportClick = {
                                         val url = if (item.jarUrl.startsWith("http")) item.jarUrl else "https://${item.jarUrl}"
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    },
+                                    onAskClick = {
+                                        val authorId = item.authorId ?: return@GatheringCardItem
+                                        if (openingChatGatheringId != null || authorId <= 0) return@GatheringCardItem
+                                        coroutineScope.launch {
+                                            openingChatGatheringId = item.id
+                                            when (
+                                                val res = chatRepository.openDialogue(
+                                                    gatheringId = item.id,
+                                                    otherUserId = authorId
+                                                )
+                                            ) {
+                                                is Resource.Success -> onOpenChat(res.data)
+                                                is Resource.Error -> Toast.makeText(
+                                                    context,
+                                                    res.uiText.asString(context),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                            openingChatGatheringId = null
+                                        }
                                     },
                                     onCloseClick = { viewModel.closeGathering(item.id) },
                                     onCardClick = { onGatheringClick(item.id) }
@@ -324,11 +380,15 @@ fun GatheringsScreen(
 @Composable
 fun GatheringCardItem(
     item: GatheringItem,
+    isOpeningChat: Boolean = false,
     onSupportClick: () -> Unit = {},
+    onAskClick: () -> Unit = {},
     onCloseClick: () -> Unit = {},
     onCardClick: () -> Unit = {}
 ) {
+    val authorId = item.authorId
     val showSupportBtn = item.status != GatheringStatus.COMPLETED && !item.isMine
+    val showAskBtn = !item.isMine && SessionManager.isLoggedIn && authorId != null && authorId > 0
     val showCloseBtn = item.isMine && item.status != GatheringStatus.COMPLETED
 
     Surface(
@@ -360,7 +420,6 @@ fun GatheringCardItem(
                         size = 38.dp,
                         fontSize = 13.sp
                     )
-
                     Column {
                         Text(
                             text = item.authorName.ifBlank { stringResource(R.string.common_user) },
@@ -390,12 +449,16 @@ fun GatheringCardItem(
                                     modifier = Modifier.size(12.dp)
                                 )
                             } else {
-                                Text(text = stringResource(R.string.common_user), fontFamily = Montserrat, fontSize = 11.sp, color = DeepSage)
+                                Text(
+                                    text = stringResource(R.string.common_user),
+                                    fontFamily = Montserrat,
+                                    fontSize = 11.sp,
+                                    color = DeepSage
+                                )
                             }
                         }
                     }
                 }
-
                 GatheringStatusBadge(item.status)
             }
 
@@ -444,7 +507,7 @@ fun GatheringCardItem(
                 GatheringJarLinkRow(jarUrl = item.jarUrl)
             }
 
-            if (showSupportBtn || showCloseBtn) {
+            if (showSupportBtn || showAskBtn || showCloseBtn) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -453,9 +516,12 @@ fun GatheringCardItem(
                     if (showSupportBtn) {
                         Button(
                             onClick = onSupportClick,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
-                            modifier = Modifier.weight(1f).height(42.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Favorite,
@@ -469,18 +535,52 @@ fun GatheringCardItem(
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = Color.White
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
-
+                    if (showAskBtn) {
+                        OutlinedButton(
+                            onClick = onAskClick,
+                            enabled = !isOpeningChat,
+                            shape = CircleShape,
+                            border = BorderStroke(1.2.dp, OliveGreen),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                        ) {
+                            if (isOpeningChat) {
+                                CircularProgressIndicator(
+                                    color = OliveGreen,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.gatherings_ask),
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = OliveGreen,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
                     if (showCloseBtn) {
                         OutlinedButton(
                             onClick = onCloseClick,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = CircleShape,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                            modifier = Modifier.weight(1f).height(42.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.gatherings_close),

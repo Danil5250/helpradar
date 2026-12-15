@@ -20,10 +20,10 @@ import ua.helpradar.app.presentation.chat.ChatRoomScreen
 import ua.helpradar.app.presentation.details.AnnouncementDetailsScreen
 import ua.helpradar.app.presentation.feed.FeedScreen
 import ua.helpradar.app.presentation.gatherings.CreateGatheringsScreen
+import ua.helpradar.app.presentation.gatherings.GatheringDetailsScreen
 import ua.helpradar.app.presentation.gatherings.GatheringsScreen
 import ua.helpradar.app.presentation.gatherings.GatheringsViewModel
 import ua.helpradar.app.presentation.gatherings.MyGatheringsScreen
-import ua.helpradar.app.presentation.gatherings.GatheringDetailsScreen
 import ua.helpradar.app.presentation.map.MapScreen
 import ua.helpradar.app.presentation.profile.ProfileScreen
 import ua.helpradar.app.presentation.profile.PublicProfileScreen
@@ -163,6 +163,7 @@ fun AppNavHost(
                 onGatheringClick = { id ->
                     navController.navigate(Screen.GatheringDetails.createRoute(id))
                 },
+                onOpenChat = navigateToChatRoom,
                 lifecycleOwner = backStackEntry,
                 viewModel = gatheringsVm
             )
@@ -209,7 +210,8 @@ fun AppNavHost(
                 onEdit = { gathering ->
                     ua.helpradar.app.presentation.gatherings.GatheringsViewModel.itemToEdit = gathering
                     navController.navigate(Screen.CreateGathering.route)
-                }
+                },
+                onOpenChat = navigateToChatRoom
             )
         }
 

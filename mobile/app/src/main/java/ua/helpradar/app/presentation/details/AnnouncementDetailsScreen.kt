@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,6 +48,7 @@ import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.HelpConnectionDto
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.data.repository.ProfileRepository
+import ua.helpradar.app.presentation.common.ReportTargetDialog
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.CategoryLocalization
 import ua.helpradar.app.util.LocaleManager
@@ -72,8 +74,11 @@ fun AnnouncementDetailsScreen(
     val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     val chatRepository = remember { ChatRepository() }
+
     var fullScreenPhotoUrl by remember { mutableStateOf<String?>(null) }
     var isOpeningChat by remember { mutableStateOf(false) }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var isSubmittingReport by remember { mutableStateOf(false) }
 
     fun openDialogueWithUser(targetUserId: Int) {
         if (isOpeningChat) return
@@ -87,7 +92,6 @@ fun AnnouncementDetailsScreen(
             ) {
                 is Resource.Success -> onOpenChat(res.data)
                 is Resource.Error -> Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
-                else -> {}
             }
             isOpeningChat = false
         }
@@ -208,13 +212,11 @@ fun AnnouncementDetailsScreen(
                             item.type.equals("offer", ignoreCase = true)
                     val isCurrentAuthor = item.isOwner ||
                             (SessionManager.currentUserId != null && SessionManager.currentUserId == item.author.id)
-
                     var authorRating by remember(item.author.id, item.author.rating) {
                         mutableStateOf(
                             item.author.rating ?: ProfileRepository.getCachedRating(item.author.id)
                         )
                     }
-
                     LaunchedEffect(item.author.id) {
                         if (authorRating == null) {
                             try {
@@ -228,11 +230,9 @@ fun AnnouncementDetailsScreen(
                             }
                         }
                     }
-
                     var resolvedAddress by remember(item.id) {
                         mutableStateOf(item.exactLocation?.address)
                     }
-
                     LaunchedEffect(item.id, item.approxLocation, item.exactLocation) {
                         if (resolvedAddress.isNullOrBlank()) {
                             val targetLat = item.exactLocation?.latitude ?: item.approxLocation?.latitude
@@ -259,7 +259,6 @@ fun AnnouncementDetailsScreen(
                             }
                         }
                     }
-
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -288,7 +287,6 @@ fun AnnouncementDetailsScreen(
                                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
                                 )
                             }
-
                             Surface(
                                 shape = CircleShape,
                                 color = DeepSage
@@ -302,7 +300,6 @@ fun AnnouncementDetailsScreen(
                                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp)
                                 )
                             }
-
                             if (item.isUrgent) {
                                 Surface(
                                     shape = CircleShape,
@@ -386,7 +383,6 @@ fun AnnouncementDetailsScreen(
                                 val fullAvatarUrl = if (hasCustomAvatar) {
                                     if (rawAvatarUrl!!.startsWith("http")) rawAvatarUrl else "http://10.0.2.2:3000$rawAvatarUrl"
                                 } else null
-
                                 if (fullAvatarUrl != null) {
                                     SubcomposeAsyncImage(
                                         model = fullAvatarUrl,
@@ -429,9 +425,7 @@ fun AnnouncementDetailsScreen(
                                         )
                                     }
                                 }
-
                                 Spacer(modifier = Modifier.width(12.dp))
-
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = item.author.name,
@@ -471,7 +465,6 @@ fun AnnouncementDetailsScreen(
                                         )
                                     }
                                 }
-
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                     contentDescription = stringResource(R.string.details_open_profile_cd),
@@ -556,7 +549,6 @@ fun AnnouncementDetailsScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(stringResource(R.string.common_route), fontFamily = Montserrat, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CharcoalDark)
                             }
-
                             OutlinedButton(
                                 onClick = {
                                     val sendIntent = Intent().apply {
@@ -605,6 +597,64 @@ fun AnnouncementDetailsScreen(
                                 onReviewRatingChange = viewModel::onReviewRatingChange,
                                 onReviewTextChange = viewModel::onReviewTextChange,
                                 onSubmitReview = viewModel::submitReview
+                            )
+                        }
+
+                        // 8. Кнопка скарги на оголошення (для авторизованих не-власників)
+                        if (SessionManager.isLoggedIn && !isCurrentAuthor) {
+                            TextButton(
+                                onClick = { showReportDialog = true },
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Flag,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.report_button),
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+
+                        if (showReportDialog) {
+                            ReportTargetDialog(
+                                title = stringResource(R.string.report_announcement_title),
+                                isSubmitting = isSubmittingReport,
+                                onDismiss = { if (!isSubmittingReport) showReportDialog = false },
+                                onSubmit = { reasonCode, comment ->
+                                    coroutineScope.launch {
+                                        isSubmittingReport = true
+                                        when (
+                                            val res = chatRepository.submitComplaint(
+                                                targetType = "Announcement",
+                                                targetId = announcementId,
+                                                reason = reasonCode,
+                                                comment = comment
+                                            )
+                                        ) {
+                                            is Resource.Success -> {
+                                                showReportDialog = false
+                                                val toastRes = if (res.data == 409) {
+                                                    R.string.report_duplicate_toast
+                                                } else {
+                                                    R.string.report_sent_toast
+                                                }
+                                                Toast.makeText(context, resources.getString(toastRes), Toast.LENGTH_SHORT).show()
+                                            }
+                                            is Resource.Error -> {
+                                                Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                        isSubmittingReport = false
+                                    }
+                                }
                             )
                         }
 
@@ -659,7 +709,6 @@ private fun HelpInteractionSection(
                 fontSize = 17.sp,
                 color = CharcoalDark
             )
-
             if (state.helpFeedbackMessage != null) {
                 Text(
                     text = state.helpFeedbackMessage.asString(),
@@ -669,7 +718,6 @@ private fun HelpInteractionSection(
                     color = OliveGreen
                 )
             }
-
             if (state.helpErrorMessage != null) {
                 Text(
                     text = state.helpErrorMessage.asString(),
@@ -678,7 +726,6 @@ private fun HelpInteractionSection(
                     color = MaterialTheme.colorScheme.error
                 )
             }
-
             if (state.isHelpLoading && overview == null) {
                 Box(
                     modifier = Modifier
@@ -721,7 +768,6 @@ private fun HelpInteractionSection(
                         color = DeepSage
                     )
                 }
-
                 if (overview?.canRespond == true) {
                     HelpSubmitButton(
                         text = stringResource(R.string.feed_help_action),
@@ -730,7 +776,6 @@ private fun HelpInteractionSection(
                         onClick = onRespondToRequest
                     )
                 }
-
                 if (overview?.canReceiveOffer == true) {
                     val userRequests = overview.requests
                     if (userRequests.isNotEmpty()) {
@@ -772,7 +817,6 @@ private fun HelpInteractionSection(
                             }
                         }
                     }
-
                     HelpSubmitButton(
                         text = stringResource(R.string.feed_contact_volunteer),
                         containerColor = DetailsPrimaryGreen,
@@ -780,7 +824,6 @@ private fun HelpInteractionSection(
                         onClick = onReceiveOffer
                     )
                 }
-
                 if (!isCurrentAuthor && overview != null && !overview.canRespond && !overview.canReceiveOffer && connections.isEmpty()) {
                     Text(
                         text = stringResource(
@@ -823,7 +866,6 @@ private fun HelpConnectionCard(
         "accepted", "in_progress", "inprogress", "completed" -> OliveGreen
         else -> DeepSage
     }
-
     val otherPerson = if (currentUserId != null && connection.requester.id == currentUserId) {
         connection.volunteer
     } else {
@@ -832,7 +874,6 @@ private fun HelpConnectionCard(
     val otherRoleLabel = stringResource(
         if (otherPerson.id == connection.volunteer.id) R.string.role_volunteer else R.string.role_recipient
     )
-
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -864,7 +905,6 @@ private fun HelpConnectionCard(
                         color = DeepSage
                     )
                 }
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -892,7 +932,6 @@ private fun HelpConnectionCard(
                             color = OliveGreen
                         )
                     }
-
                     Surface(
                         shape = CircleShape,
                         color = statusColor.copy(alpha = 0.15f)
@@ -908,7 +947,6 @@ private fun HelpConnectionCard(
                     }
                 }
             }
-
             if (connection.request != null && connection.request.title.isNotBlank()) {
                 Text(
                     text = stringResource(R.string.details_request_prefix, connection.request.title),
@@ -917,7 +955,6 @@ private fun HelpConnectionCard(
                     color = CharcoalDark.copy(alpha = 0.85f)
                 )
             }
-
             if (!connection.contactPhone.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -947,7 +984,6 @@ private fun HelpConnectionCard(
                     }
                 }
             }
-
             if (connection.canReview && !connection.hasReview && reviewSuccess == null) {
                 Column(
                     modifier = Modifier
@@ -1054,7 +1090,6 @@ private fun HelpConnectionCard(
                     color = OliveGreen
                 )
             }
-
             if (isActionLoading) {
                 CircularProgressIndicator(
                     color = OliveGreen,
@@ -1137,7 +1172,6 @@ private fun RowScope.ConnectionActionButton(
         .height(42.dp)
     val btnShape = CircleShape
     val padding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-
     if (isPrimary) {
         Button(
             onClick = onClick,
