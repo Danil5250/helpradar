@@ -39,9 +39,15 @@
         data-test="gathering-support"
         ><AppIcon name="wallet" class="h-4 w-4" />{{ t('gathering.support') }}</AppButton
       >
-      <AppButton v-else-if="gathering.status !== 'Active'" :to="`/gatherings/${gathering.id}#report`" variant="secondary" block data-test="gathering-report">{{
-        t('gathering.view_report')
-      }}</AppButton>
+      <!-- the report link only makes sense once the author has written one -->
+      <AppButton
+        v-else-if="gathering.status === 'Closed' && gathering.report"
+        :to="`/gatherings/${gathering.id}#report`"
+        variant="secondary"
+        block
+        data-test="gathering-report"
+        >{{ t('gathering.view_report') }}</AppButton
+      >
       <AppButton v-if="!gathering.isOwner" variant="secondary" block :disabled="busy" data-test="gathering-ask" @click="ask">
         <AppIcon name="chat" class="h-4 w-4" />{{ t('gathering.ask') }}
       </AppButton>

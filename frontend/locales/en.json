@@ -680,6 +680,7 @@
     "urgent": "Urgent",
     "active": "Active",
     "closed": "Closed",
+    "report_added": "Report added",
     "status": {
       "Active": "Active",
       "Closed": "Closed",

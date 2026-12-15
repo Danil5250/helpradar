@@ -38,19 +38,29 @@
       <p v-if="radiusCounter && !filters.q" class="font-montserratMedium text-forest" data-test="radius-counter">{{ radiusCounter }}</p>
     </div>
 
-    <FeedFilters v-model="selection" :total="view === 'map' ? (filters.q ? mapData?.total : null) : loading || loadError ? null : total" @reset="resetLocation">
+    <FeedFilters
+      v-model="selection"
+      :active="(!!radius && (view === 'list' || mapScale !== 10)) || location.latitude !== null"
+      :total="view === 'map' ? (filters.q ? mapData?.total : null) : loading || loadError ? null : total"
+      @reset="resetLocation"
+    >
       <AnnouncementLocationPicker v-model="location" search />
       <template #chips>
         <button
           v-if="radius && (view === 'list' || mapScale !== 10)"
           type="button"
-          class="bg-forest text-almost-white rounded-full px-3 py-1"
+          class="inline-flex gap-1.5 items-center rounded-full bg-forest text-almost-white px-3 py-1 hover:bg-olive transition"
           @click="clearRadius"
         >
-          {{ t('radius_km', { km: radius }) }} ×
+          {{ t('radius_km', { km: radius }) }} <AppIcon name="close" class="h-3.5 w-3.5" />
         </button>
-        <button v-if="location.latitude !== null" type="button" class="bg-forest text-almost-white rounded-full px-3 py-1" @click="resetLocation">
-          {{ location.address || t('search.center') }} ×
+        <button
+          v-if="location.latitude !== null"
+          type="button"
+          class="inline-flex gap-1.5 items-center rounded-full bg-forest text-almost-white px-3 py-1 hover:bg-olive transition"
+          @click="resetLocation"
+        >
+          {{ location.address || t('search.center') }} <AppIcon name="close" class="h-3.5 w-3.5" />
         </button>
       </template>
     </FeedFilters>
