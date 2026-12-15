@@ -30,8 +30,8 @@
             <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.users.role') }}</th>
             <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.users.status') }}</th>
             <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.users.registered') }}</th>
-            <th scope="col" class="font-montserratRegular font-normal px-3 py-3 text-right">{{ t('admin.users.rating') }}</th>
-            <th scope="col" class="font-montserratRegular font-normal px-5 py-3 text-right">{{ t('admin.users.complaints') }}</th>
+            <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.users.rating') }}</th>
+            <th scope="col" class="font-montserratRegular font-normal px-5 py-3">{{ t('admin.users.complaints') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -51,10 +51,10 @@
             <td class="order-4 lg:table-cell lg:px-3 lg:py-3"><AdminStatusBadge :status="user.status" /></td>
             <td class="hidden lg:table-cell lg:px-3 lg:py-3 whitespace-nowrap">{{ date(user.registeredAt) }}</td>
             <!-- the empty rating cell is kept in the desktop table so the columns stay in place -->
-            <td class="order-4 lg:table-cell lg:px-3 lg:py-3 lg:text-right" :class="{ hidden: user.rating === null }">
+            <td class="order-4 lg:table-cell lg:px-3 lg:py-3" :class="{ hidden: user.rating === null }">
               {{ user.rating !== null ? `★ ${user.rating.toFixed(1)}` : '' }}
             </td>
-            <td class="order-2 self-start shrink-0 lg:table-cell lg:px-5 lg:py-3 lg:text-right">
+            <td class="order-2 self-start shrink-0 lg:table-cell lg:px-5 lg:py-3">
               <span :class="user.complaintsCount ? 'text-red-800 font-montserratMedium' : 'text-sage'"
                 ><span class="lg:hidden">{{ t('admin.users.complaints') }}: </span>{{ user.complaintsCount }}</span
               >

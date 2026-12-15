@@ -30,10 +30,10 @@
             <th scope="col" class="font-montserratRegular font-normal px-5 py-3">{{ t('admin.gatherings.name') }}</th>
             <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.gatherings.author') }}</th>
             <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.gatherings.status') }}</th>
-            <th scope="col" class="font-montserratRegular font-normal px-3 py-3 text-right">{{ t('admin.gatherings.progress') }}</th>
+            <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.gatherings.progress') }}</th>
             <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.gatherings.created') }}</th>
-            <th scope="col" class="font-montserratRegular font-normal px-3 py-3 text-right">{{ t('admin.gatherings.complaints') }}</th>
-            <th scope="col" class="font-montserratRegular font-normal px-5 py-3 text-right">{{ t('admin.gatherings.actions') }}</th>
+            <th scope="col" class="font-montserratRegular font-normal px-3 py-3">{{ t('admin.gatherings.complaints') }}</th>
+            <th scope="col" class="font-montserratRegular font-normal px-5 py-3">{{ t('admin.gatherings.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -54,19 +54,19 @@
                 >
               </div>
             </td>
-            <td class="order-4 lg:table-cell lg:px-3 lg:py-3">
+            <td class="order-4 lg:table-cell lg:px-3 lg:py-3 lg:whitespace-nowrap">
               <NuxtLink :to="`/admin/users/${item.authorId}`" class="underline hover:text-forest" @click.stop>{{ item.authorName }}</NuxtLink>
             </td>
             <td class="order-4 lg:table-cell lg:px-3 lg:py-3"><AdminStatusBadge :status="item.status" /></td>
-            <td class="order-4 lg:table-cell lg:px-3 lg:py-3 lg:text-right whitespace-nowrap">{{ amount(item.collected) }} / {{ amount(item.goal) }} ₴</td>
+            <td class="order-4 lg:table-cell lg:px-3 lg:py-3 whitespace-nowrap">{{ amount(item.collected) }} / {{ amount(item.goal) }} ₴</td>
             <td class="hidden lg:table-cell lg:px-3 lg:py-3 whitespace-nowrap">{{ date(item.createdAt) }}</td>
-            <td class="order-2 self-start shrink-0 lg:table-cell lg:px-3 lg:py-3 lg:text-right">
+            <td class="order-2 self-start shrink-0 lg:table-cell lg:px-3 lg:py-3">
               <span :class="item.complaints ? 'text-red-800 font-montserratMedium' : 'text-sage'"
                 ><span class="lg:hidden">{{ t('admin.gatherings.complaints') }}: </span>{{ item.complaints }}</span
               >
             </td>
-            <td class="order-5 w-full lg:w-auto lg:table-cell lg:px-5 lg:py-3 lg:text-right" @click.stop>
-              <div class="flex flex-wrap items-center justify-end gap-2">
+            <td class="order-5 w-full lg:w-auto lg:table-cell lg:px-5 lg:py-3" @click.stop>
+              <div class="flex flex-wrap lg:flex-nowrap items-center justify-end lg:justify-start gap-2">
                 <AppButton
                   v-if="item.status === 'Active' || item.status === 'Closed'"
                   variant="secondary"
