@@ -6,6 +6,14 @@ import type { AuthUser } from '../auth/auth-user';
 import { Category } from '../categories/category.entity';
 import { AuditService } from './audit.service';
 
+export const ADMIN_CATEGORIES_PAGE_SIZE = 20;
+
+/** Ukrainian and English names of a category. */
+export interface CategoryNames {
+  name: string;
+  nameUk: string;
+}
+
 /**
  * SRS 3.2.23 Category management. Changes are available in the forms and filters at once (the
  * categories are read from the database on every request).
@@ -17,53 +25,78 @@ export class AdminCategoriesService {
     private readonly audit: AuditService,
   ) {}
 
-  async list() {
+  async list(query: { q?: string; page?: number } = {}) {
+    const page = query.page ?? 1;
+    const params: unknown[] = [];
+    let filter = '';
+    if (query.q?.trim()) {
+      params.push(`%${query.q.trim().replace(/[\\%_]/g, (m) => `\\${m}`)}%`);
+      // the ICU collation folds the case of Cyrillic letters too
+      filter = `WHERE "c"."name_uk" COLLATE "und-x-icu" ILIKE $1 OR "c"."name" COLLATE "und-x-icu" ILIKE $1`;
+    }
+    const [{ total }] = await this.dataSource.query<Array<{ total: string }>>(
+      `SELECT count(*) AS "total" FROM "categories" "c" ${filter}`,
+      params,
+    );
     const rows = await this.dataSource.query<Array<Record<string, any>>>(
-      `SELECT "c"."id", "c"."name",
+      `SELECT "c"."id", "c"."name", "c"."name_uk",
               (SELECT count(*) FROM "announcements" "a" WHERE "a"."category_id" = "c"."id") AS "announcements",
               (SELECT count(*) FROM "gatherings" "g" WHERE "g"."category_id" = "c"."id") AS "gatherings"
-       FROM "categories" "c" ORDER BY "c"."id"`,
+       FROM "categories" "c" ${filter}
+       ORDER BY "c"."id"
+       LIMIT ${ADMIN_CATEGORIES_PAGE_SIZE} OFFSET ${(page - 1) * ADMIN_CATEGORIES_PAGE_SIZE}`,
+      params,
     );
-    return rows.map((row) => ({
-      id: row.id as number,
-      name: row.name as string,
-      announcements: Number(row.announcements),
-      gatherings: Number(row.gatherings),
-    }));
+    return {
+      items: rows.map((row) => ({
+        id: row.id as number,
+        name: row.name as string,
+        nameUk: row.name_uk as string,
+        announcements: Number(row.announcements),
+        gatherings: Number(row.gatherings),
+      })),
+      total: Number(total),
+      page,
+      pageSize: ADMIN_CATEGORIES_PAGE_SIZE,
+    };
   }
 
-  async create(admin: AuthUser, name: string) {
-    await this.dataSource.transaction(async (manager) => {
+  async create(admin: AuthUser, names: CategoryNames) {
+    return this.dataSource.transaction(async (manager) => {
       await this.lockNames(manager);
-      await this.assertUnique(manager, name);
-      const saved = await manager.save(manager.create(Category, { name }));
+      await this.assertUnique(manager, names);
+      const saved = await manager.save(manager.create(Category, names));
       await this.audit.log(manager, admin, {
         action: 'category_create',
         targetType: 'Category',
         targetId: saved.id,
-        targetLabel: name,
+        targetLabel: names.nameUk,
       });
+      return { id: saved.id, name: saved.name, nameUk: saved.nameUk };
     });
-    return this.list();
   }
 
-  async update(admin: AuthUser, id: number, name: string) {
-    await this.dataSource.transaction(async (manager) => {
+  async update(admin: AuthUser, id: number, names: CategoryNames) {
+    return this.dataSource.transaction(async (manager) => {
       await this.lockNames(manager);
       const category = await manager.findOneBy(Category, { id });
       if (!category) throw new AppException('CATEGORY_NOT_FOUND');
-      if (category.name === name) return;
-      await this.assertUnique(manager, name, id);
-      await manager.update(Category, id, { name });
+      if (category.name === names.name && category.nameUk === names.nameUk)
+        return { id, name: names.name, nameUk: names.nameUk };
+      await this.assertUnique(manager, names, id);
+      await manager.update(Category, id, names);
       await this.audit.log(manager, admin, {
         action: 'category_update',
         targetType: 'Category',
         targetId: id,
-        targetLabel: name,
-        details: { previousName: category.name },
+        targetLabel: names.nameUk,
+        details: {
+          previousName: category.name,
+          previousNameUk: category.nameUk,
+        },
       });
+      return { id, name: names.name, nameUk: names.nameUk };
     });
-    return this.list();
   }
 
   /** SRS 3.2.23.3: a category used by announcements (or gatherings) cannot be deleted. */
@@ -83,28 +116,41 @@ export class AdminCategoriesService {
         action: 'category_delete',
         targetType: 'Category',
         targetId: id,
-        targetLabel: category.name,
+        targetLabel: category.nameUk,
       });
     });
-    return this.list();
+    return { id };
   }
 
   /**
-   * Names are unique regardless of the letter case ("Їжа" and "їжа" are the same category). Compared in
-   * JavaScript: the database's own lower() does not fold Cyrillic letters under every locale.
+   * Each name is unique among the names in its language, regardless of the letter case ("Їжа" and
+   * "їжа" are the same category). Compared in JavaScript: the database's own lower() does not fold
+   * Cyrillic letters under every locale. The error names the field that is taken.
    */
   private async assertUnique(
     manager: EntityManager,
-    name: string,
+    names: CategoryNames,
     exceptId?: number,
   ): Promise<void> {
-    const key = name.toLocaleLowerCase('uk');
-    const taken = (await manager.find(Category)).some(
-      (category) =>
-        category.id !== exceptId &&
-        category.name.toLocaleLowerCase('uk') === key,
+    const key = (value: string) => value.toLocaleLowerCase('uk');
+    const others = (await manager.find(Category)).filter(
+      (category) => category.id !== exceptId,
     );
-    if (taken) throw new AppException('CATEGORY_NAME_TAKEN');
+    const taken = (field: keyof CategoryNames) =>
+      others.some((category) => key(category[field]) === key(names[field]));
+    const fields = (['nameUk', 'name'] as const).filter(taken);
+    if (fields.length)
+      throw new AppException('CATEGORY_NAME_TAKEN', {
+        fields: Object.fromEntries(
+          fields.map((field) => [
+            field,
+            {
+              code: 'CATEGORY_NAME_TAKEN',
+              message: 'A category with this name already exists.',
+            },
+          ]),
+        ),
+      });
   }
 
   /** Serialises changes, so two administrators cannot create the same name at once. */

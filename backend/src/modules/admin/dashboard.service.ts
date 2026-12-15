@@ -105,12 +105,12 @@ export class DashboardService {
     );
 
     const categories = await this.dataSource.query<Array<Record<string, any>>>(
-      `SELECT "c"."id", "c"."name", count("a"."id") AS "total",
+      `SELECT "c"."id", "c"."name", "c"."name_uk", count("a"."id") AS "total",
               count("a"."id") FILTER (WHERE "a"."type" = 'HelpRequest') AS "requests"
        FROM "categories" "c"
        LEFT JOIN "announcements" "a" ON "a"."category_id" = "c"."id" AND "a"."status" <> 'Deleted'
          AND "a"."created_at" >= ${start} AND "a"."created_at" < ${end} ${geo('"a"."user_id"')}
-       GROUP BY "c"."id", "c"."name"
+       GROUP BY "c"."id", "c"."name", "c"."name_uk"
        ORDER BY "total" DESC, "c"."id" ASC`,
       params,
     );
@@ -139,6 +139,7 @@ export class DashboardService {
       categories: categories.map((row) => ({
         id: row.id as number,
         name: row.name as string,
+        nameUk: row.name_uk as string,
         total: Number(row.total),
         requests: Number(row.requests),
       })),

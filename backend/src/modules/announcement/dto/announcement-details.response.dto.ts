@@ -11,7 +11,7 @@ export class AnnouncementDetailsResponseDto {
   status: AnnouncementStatus;
   title: string;
   description: string;
-  category: { id: number; name: string };
+  category: { id: number; name: string; nameUk: string };
   isUrgent: boolean;
   datePosted: string;
   expiresAt: string;

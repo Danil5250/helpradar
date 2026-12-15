@@ -150,6 +150,7 @@ const { show } = useFlash();
 
 // Utils
 const { t, te, locale } = useI18n();
+const categoryLabel = useCategoryLabel();
 const decisionText = useDecisionText();
 const route = useRoute();
 const errorText = useApiErrorText();
@@ -190,17 +191,12 @@ const backLabel = computed(() => {
 });
 
 // Methods
-/** a default category name is shown in the interface language (see useCategoryLabel) */
-function translatedCategory(name: string) {
-  for (let id = 1; id <= 50; id += 1) if (te(`category.${id}`) && t(`category.${id}`, {}, { locale: 'en' }) === name) return t(`category.${id}`);
-  return name;
-}
 const localeTag = () => (locale.value === 'en' ? 'en-GB' : 'uk-UA');
 const dateTime = (value: string) => new Date(value).toLocaleString(localeTag(), { dateStyle: 'medium', timeStyle: 'short' });
 const time = (value: string) => new Date(value).toLocaleTimeString(localeTag(), { timeStyle: 'short' });
-function factValue(fact: { key: string; value: string }) {
+function factValue(fact: { key: string; value: string; valueUk?: string }) {
   if (fact.key === 'expires' || fact.key === 'sent') return dateTime(fact.value);
-  if (fact.key === 'category') return translatedCategory(fact.value);
+  if (fact.key === 'category') return categoryLabel({ name: fact.value, nameUk: fact.valueUk });
   if (fact.key === 'goal' || fact.key === 'collected') return `${new Intl.NumberFormat(localeTag()).format(Number(fact.value))} ₴`;
   if (fact.key === 'urgent') return t(fact.value === 'yes' ? 'yes' : 'no');
   if (fact.key === 'rating') return `★ ${fact.value}`;

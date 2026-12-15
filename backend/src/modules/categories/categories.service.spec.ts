@@ -20,7 +20,7 @@ describe('CategoriesService', () => {
     expect(manager.query.mock.calls[0][0]).toContain('LOCK TABLE');
     expect(manager.insert).toHaveBeenCalledWith(
       Category,
-      DEFAULT_CATEGORIES.map(([id, name]) => ({ id, name })),
+      DEFAULT_CATEGORIES.map(([id, name, nameUk]) => ({ id, name, nameUk })),
     );
     expect(manager.query.mock.calls[1][0]).toContain('setval');
   });

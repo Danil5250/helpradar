@@ -2,22 +2,6 @@ import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import { validationFailed } from './errors';
 import type { FeedFiltersDto } from './feed-filters.dto';
 
-// SRS Appendix A.2. Match the localized labels only while the stored category
-// still has its default name. Custom category names are searched directly.
-const categoryLabels = JSON.stringify({
-  'Food & Water': 'Їжа та вода',
-  'Medicine & Healthcare': 'Ліки та медична допомога',
-  'Transportation & Evacuation': 'Транспорт та евакуація',
-  'Temporary Shelter & Housing': 'Тимчасове житло та прихисток',
-  'Clothing & Basic Needs': 'Одяг та речі першої потреби',
-  'Psychological Support': 'Психологічна підтримка',
-  'Animal & Pet Care': 'Догляд за тваринами',
-  'Household & Repair Help': 'Побутова та ремонтна допомога',
-  'Legal & Bureaucratic Aid': 'Юридична та бюрократична допомога',
-  'Child Care & Education': 'Догляд за дітьми та освіта',
-  'Other Mutual Aid': 'Інша взаємодопомога',
-});
-
 export function searchExcerpt(description: string, keyword?: string) {
   if (description.length <= 160) return description;
   const tokens = /[\p{L}\p{N}]+(?:['’ʼ][\p{L}\p{N}]+)*/gu;
@@ -87,14 +71,15 @@ export function applyFeedFilters<T extends ObjectLiteral>(
     );
   if (q) {
     const vector = feedVector(feed + '.');
-    const category = `name || ' ' || coalesce(CAST(:categoryLabels AS jsonb) ->> name, '')`;
+    // both names of the category, so it is found in either language
+    const category = `name || ' ' || name_uk`;
     const match = `(${vector}) @@ ${search}`;
     // SRS 3.2.25: category names are searchable and may be renamed.
     qb.andWhere(
       feed === 'a'
         ? match
         : `(${match} OR gathering.categoryId IN (SELECT id FROM categories WHERE to_tsvector('simple', ${normalize(category)}) @@ ${search}))`,
-      { keyword: q, categoryLabels },
+      { keyword: q },
     );
     if (feed === 'a')
       qb.addSelect(`ts_rank_cd((${vector}), ${search})`, 'relevance');

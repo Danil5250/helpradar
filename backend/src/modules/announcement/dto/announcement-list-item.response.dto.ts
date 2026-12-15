@@ -9,7 +9,7 @@ export class AnnouncementListItemResponseDto {
   status: AnnouncementStatus;
   title: string;
   excerpt: string;
-  category: { id: number; name: string };
+  category: { id: number; name: string; nameUk: string };
   isUrgent: boolean;
   datePosted: string;
   expiresAt: string;

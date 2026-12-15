@@ -368,19 +368,6 @@
     "REASON_REQUIRED": "Give a reason of 3 to 500 characters.",
     "PERIOD_INVALID": "Choose a valid period."
   },
-  "category": {
-    "1": "Food & Water",
-    "2": "Medicine & Healthcare",
-    "3": "Transportation & Evacuation",
-    "4": "Temporary Shelter & Housing",
-    "5": "Clothing & Basic Needs",
-    "6": "Psychological Support",
-    "7": "Animal & Pet Care",
-    "8": "Household & Repair Help",
-    "9": "Legal & Bureaucratic Aid",
-    "10": "Child Care & Education",
-    "11": "Other Mutual Aid"
-  },
   "status": {
     "Active": "Active",
     "InProgress": "In progress",
@@ -1016,7 +1003,10 @@
       "subtitle": "Changes appear in forms and filters at once.",
       "new": "Name of the new category",
       "add": "Add",
-      "name": "Name",
+      "new_en": "English name",
+      "new_uk": "Ukrainian name",
+      "name_en": "English",
+      "name_uk": "Ukrainian",
       "usage": "announcements: {announcements}, gatherings: {gatherings}",
       "delete_title": "Delete the category",
       "delete_confirm": "Delete the category \"{name}\"?",

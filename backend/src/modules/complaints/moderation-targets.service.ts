@@ -34,7 +34,12 @@ export interface TargetSummary {
 export interface TargetDetails extends TargetSummary {
   text: string;
   /** Extra labelled facts (category, sums, e-mail ...), already formatted for display. */
-  facts: Array<{ key: string; value: string }>;
+  facts: Array<{
+    key: string;
+    value: string;
+    /** Ukrainian form of the value, for the category. */
+    valueUk?: string;
+  }>;
   photos: string[];
   isFlagged: boolean;
   moderationNote: string | null;
@@ -141,7 +146,11 @@ export class ModerationTargetsService {
           text: a.description,
           facts: [
             { key: 'type', value: a.type },
-            { key: 'category', value: a.category.name },
+            {
+              key: 'category',
+              value: a.category.name,
+              valueUk: a.category.nameUk,
+            },
             { key: 'expires', value: a.expiresAt.toISOString() },
             { key: 'urgent', value: a.isUrgent ? 'yes' : 'no' },
           ],
@@ -161,7 +170,11 @@ export class ModerationTargetsService {
           ...this.gatheringSummary(g),
           text: g.description,
           facts: [
-            { key: 'category', value: g.category.name },
+            {
+              key: 'category',
+              value: g.category.name,
+              valueUk: g.category.nameUk,
+            },
             { key: 'who', value: g.whoNeedsHelp },
             { key: 'where', value: g.whereSpent },
             { key: 'goal', value: String(g.goal) },

@@ -1,5 +1,6 @@
 import type {
   AdminCategory,
+  CategoryNames,
   AdminGathering,
   AdminUser,
   AdminUserCard,
@@ -53,13 +54,11 @@ export const useAdmin = () => ({
   setAdmin: (id: number, admin: boolean): Promise<AdminUserCard> => apiFetch(`/admin/users/${id}/role`, { method: 'POST', body: { admin } }),
   deleteUser: (id: number, reason: string): Promise<AdminUserCard> => apiFetch(`/admin/users/${id}/delete`, { method: 'POST', body: { reason } }),
 
-  categories: async (): Promise<AdminCategory[]> => (await apiFetch<{ items: AdminCategory[] }>('/admin/categories')).items,
-  createCategory: async (name: string): Promise<AdminCategory[]> =>
-    (await apiFetch<{ items: AdminCategory[] }>('/admin/categories', { method: 'POST', body: { name } })).items,
-  renameCategory: async (id: number, name: string): Promise<AdminCategory[]> =>
-    (await apiFetch<{ items: AdminCategory[] }>(`/admin/categories/${id}`, { method: 'PATCH', body: { name } })).items,
-  deleteCategory: async (id: number): Promise<AdminCategory[]> =>
-    (await apiFetch<{ items: AdminCategory[] }>(`/admin/categories/${id}`, { method: 'DELETE' })).items,
+  categories: (query: { q?: string; page?: number }): Promise<Page<AdminCategory>> => apiFetch('/admin/categories', { query }),
+  createCategory: (names: CategoryNames): Promise<CategoryNames & { id: number }> => apiFetch('/admin/categories', { method: 'POST', body: names }),
+  renameCategory: (id: number, names: CategoryNames): Promise<CategoryNames & { id: number }> =>
+    apiFetch(`/admin/categories/${id}`, { method: 'PATCH', body: names }),
+  deleteCategory: (id: number): Promise<{ id: number }> => apiFetch(`/admin/categories/${id}`, { method: 'DELETE' }),
 
   audit: (query: { action?: string; page?: number }): Promise<{ items: AuditEntry[]; page: number; pageSize: number; hasMore: boolean }> =>
     apiFetch('/admin/audit', { query }),

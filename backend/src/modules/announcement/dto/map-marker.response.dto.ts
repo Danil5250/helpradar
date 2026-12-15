@@ -6,7 +6,7 @@ export class MapMarkerResponseDto {
   type: AnnouncementType;
   title: string;
   description: string;
-  category: { id: number; name: string };
+  category: { id: number; name: string; nameUk: string };
   isUrgent: boolean;
   datePosted: string;
   distanceKm: number;

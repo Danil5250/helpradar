@@ -11,6 +11,8 @@ export class CategoriesController {
   @ApiOperation({ summary: 'Help categories (SRS Appendix A.2)' })
   async findAll() {
     const items = await this.categories.findAll();
-    return { items: items.map(({ id, name }) => ({ id, name })) };
+    return {
+      items: items.map(({ id, name, nameUk }) => ({ id, name, nameUk })),
+    };
   }
 }
