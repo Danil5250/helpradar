@@ -15,7 +15,7 @@
       <img src="~/assets/images/NothingFound.png" alt="" class="xl:w-[20vw] sm:w-[50vw] md:w-[20vw] h-auto mb-4" />
       <p class="font-montserratMedium">{{ filtered ? emptyMessage : t('gathering.mine_empty') }}</p>
     </div>
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-6 xl:gap-10 max-w-5xl mx-auto mt-8" data-test="gatherings">
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8" data-test="gatherings">
       <GatheringCard v-for="item in sorted" :key="item.id" :gathering="item" :query="filters.q" manage @updated="updated" @deleted="removed(item.id)" />
     </div>
   </div>

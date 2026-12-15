@@ -91,10 +91,9 @@
     <LoadingSpinner v-else-if="!loadedOnce" />
 
     <template v-else>
-      <div v-if="items.length > 0" class="w-full mt-4 flex flex-wrap justify-start" data-test="list">
-        <div v-for="item in items" :key="item.id" class="w-full md:w-[48%] xl:w-[32%] mr-[1vw] p-2 mt-4">
-          <AnnouncementCard :announcement="item" :query="filters.q" />
-        </div>
+      <!-- the same card grid as the gatherings and the "mine" lists -->
+      <div v-if="items.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8" data-test="list">
+        <AnnouncementCard v-for="item in items" :key="item.id" :announcement="item" :query="filters.q" />
       </div>
 
       <div v-else-if="!loadError" class="flex flex-col items-center justify-center my-[10%] w-full text-charcoal" data-test="empty">
