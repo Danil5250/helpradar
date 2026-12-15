@@ -91,4 +91,8 @@ dependencies {
     // Stream Chat Android SDK (Client + Offline state & WebSockets)
     implementation("io.getstream:stream-chat-android-client:6.4.3")
     implementation("io.getstream:stream-chat-android-offline:6.4.3")
+
+    // Stream Video Android SDK (WebRTC calls using the same Stream session token)
+    implementation("io.getstream:stream-video-android-core:1.11.0")
+    implementation("io.getstream:stream-video-android-ui-compose:1.11.0")
 }

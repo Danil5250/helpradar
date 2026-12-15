@@ -1,6 +1,8 @@
 package ua.helpradar.app.presentation.chat
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.GppBad
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.*
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import coil.compose.SubcomposeAsyncImage
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.events.NewMessageEvent
@@ -60,10 +64,16 @@ import ua.helpradar.app.util.MapNavigationUtils
 import ua.helpradar.app.util.UiText
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.UUID
 
 private val ChatRoomBg = Color(0xFFF2F2F2)
 private val ChatHeaderBg = Color(0xFFF3F1E8)
 private val ChatRoomAvatarBg = Color(0xFFDCE5D8)
+
+private val CALL_PERMISSIONS = arrayOf(
+    Manifest.permission.CAMERA,
+    Manifest.permission.RECORD_AUDIO
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,11 +97,86 @@ fun ChatRoomScreen(
     var messageInput by remember { mutableStateOf("") }
     var isSending by remember { mutableStateOf(false) }
     var isUploadingAttachment by remember { mutableStateOf(false) }
+    var isStartingCall by remember { mutableStateOf(false) }
+    var activeCallId by remember { mutableStateOf<String?>(null) }
+    var pendingJoinCallId by remember { mutableStateOf<String?>(null) }
+    var pendingStartNewCall by remember { mutableStateOf(false) }
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
 
     val currentStreamUserId = SessionManager.currentUserId?.let { "user-$it" }
     val cleanChannelId = remember(channelId) {
         ChatRepository.stripChannelPrefix(channelId)
+    }
+    val isBlocked = channelContext?.blockedByMe == true || channelContext?.blockedByPartner == true
+    val partnerName = resolvedPartnerName ?: stringResource(
+        if (isLoading) R.string.chat_title else R.string.chat_partner_fallback
+    )
+
+    fun launchNewCall() {
+        if (isBlocked || isStartingCall) return
+        val newCallId = UUID.randomUUID().toString()
+        val callTitle = resources.getString(R.string.chat_call_title)
+        coroutineScope.launch {
+            isStartingCall = true
+            when (val res = repository.sendCallInvitation(cleanChannelId, newCallId, callTitle)) {
+                is Resource.Success -> {
+                    if (messages.none { it.id == res.data.id }) {
+                        messages = messages + res.data
+                    }
+                    activeCallId = newCallId
+                }
+                is Resource.Error -> {
+                    Toast.makeText(context, res.uiText.asString(context), Toast.LENGTH_SHORT).show()
+                }
+                else -> {}
+            }
+            isStartingCall = false
+        }
+    }
+
+    val callPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val allGranted = CALL_PERMISSIONS.all { perm -> grants[perm] == true }
+        val joinId = pendingJoinCallId
+        val shouldStart = pendingStartNewCall
+        pendingJoinCallId = null
+        pendingStartNewCall = false
+
+        if (!allGranted) {
+            Toast.makeText(
+                context,
+                resources.getString(R.string.chat_call_permissions_required),
+                Toast.LENGTH_LONG
+            ).show()
+            return@rememberLauncherForActivityResult
+        }
+
+        if (joinId != null) {
+            if (!isBlocked) activeCallId = joinId
+        } else if (shouldStart) {
+            launchNewCall()
+        }
+    }
+
+    fun requestCallWithPermissions(joinCallId: String? = null) {
+        if (isBlocked) return
+        val hasPermissions = CALL_PERMISSIONS.all { perm ->
+            ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+        }
+        if (hasPermissions) {
+            if (joinCallId != null) activeCallId = joinCallId else launchNewCall()
+        } else {
+            pendingJoinCallId = joinCallId
+            pendingStartNewCall = joinCallId == null
+            callPermissionLauncher.launch(CALL_PERMISSIONS)
+        }
+    }
+
+    LaunchedEffect(isBlocked) {
+        if (isBlocked) {
+            activeCallId = null
+        }
     }
 
     LaunchedEffect(cleanChannelId) {
@@ -202,6 +287,15 @@ fun ChatRoomScreen(
         }
     }
 
+    activeCallId?.let { callId ->
+        VideoCallDialog(
+            callId = callId,
+            partnerName = partnerName,
+            repository = repository,
+            onDismiss = { activeCallId = null }
+        )
+    }
+
     fullScreenImageUrl?.let { imgUrl ->
         Dialog(
             onDismissRequest = { fullScreenImageUrl = null },
@@ -234,11 +328,6 @@ fun ChatRoomScreen(
             }
         }
     }
-
-    val isBlocked = channelContext?.blockedByMe == true || channelContext?.blockedByPartner == true
-    val partnerName = resolvedPartnerName ?: stringResource(
-        if (isLoading) R.string.chat_title else R.string.chat_partner_fallback
-    )
 
     Scaffold(
         containerColor = ChatRoomBg,
@@ -328,29 +417,37 @@ fun ChatRoomScreen(
                             }
                         }
 
-                        // Круглі кнопки дій у шапці: відеодзвінок та блокування
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(end = 6.dp)
                         ) {
+                            val canCall = !isBlocked && !isStartingCall
                             Surface(
                                 shape = CircleShape,
-                                color = RadarOrange,
+                                color = if (canCall) RadarOrange else BorderSand,
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .clickable {
-                                        // Заглушка для відеодзвінка (буде підключено Jitsi Meet)
+                                    .clickable(enabled = canCall) {
+                                        requestCallWithPermissions(joinCallId = null)
                                     }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Videocam,
-                                        contentDescription = stringResource(R.string.chat_video_call_cd),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    if (isStartingCall) {
+                                        CircularProgressIndicator(
+                                            color = Color.White,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Videocam,
+                                            contentDescription = stringResource(R.string.chat_video_call_cd),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
                             }
 
@@ -651,6 +748,10 @@ fun ChatRoomScreen(
                             ChatMessageBubble(
                                 message = msg,
                                 isMine = isMine,
+                                isBlocked = isBlocked,
+                                onJoinCallClick = { callId ->
+                                    requestCallWithPermissions(joinCallId = callId)
+                                },
                                 onImageClick = { url -> fullScreenImageUrl = url },
                                 onFileDownloadClick = { url ->
                                     try {
@@ -676,6 +777,8 @@ fun ChatRoomScreen(
 private fun ChatMessageBubble(
     message: Message,
     isMine: Boolean,
+    isBlocked: Boolean,
+    onJoinCallClick: (String) -> Unit,
     onImageClick: (String) -> Unit,
     onFileDownloadClick: (String) -> Unit
 ) {
@@ -709,6 +812,8 @@ private fun ChatMessageBubble(
                     MessageAttachmentItem(
                         attachment = attachment,
                         isMine = isMine,
+                        isBlocked = isBlocked,
+                        onJoinCallClick = onJoinCallClick,
                         onImageClick = onImageClick,
                         onFileDownloadClick = onFileDownloadClick
                     )
@@ -740,9 +845,77 @@ private fun ChatMessageBubble(
 private fun MessageAttachmentItem(
     attachment: Attachment,
     isMine: Boolean,
+    isBlocked: Boolean,
+    onJoinCallClick: (String) -> Unit,
     onImageClick: (String) -> Unit,
     onFileDownloadClick: (String) -> Unit
 ) {
+    if (attachment.type == "call") {
+        val callId = (
+                attachment.extraData["call_id"]
+                    ?: attachment.extraData["callId"]
+                    ?: attachment.name
+                )?.toString()?.trim()?.takeIf { it.isNotBlank() }
+
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (isMine) Color.White.copy(alpha = 0.16f) else DesertSand,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(if (isMine) Color.White.copy(alpha = 0.2f) else RadarOrange.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Videocam,
+                        contentDescription = null,
+                        tint = if (isMine) Color.White else RadarOrange,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                Text(
+                    text = attachment.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_call_title),
+                    fontFamily = Montserrat,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isMine) Color.White else CharcoalDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Button(
+                    onClick = { if (callId != null) onJoinCallClick(callId) },
+                    enabled = !isBlocked && callId != null,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isMine) Color.White else RadarOrange,
+                        contentColor = if (isMine) OliveGreen else Color.White
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.chat_call_join),
+                        fontFamily = Montserrat,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        return
+    }
+
     val targetUrl = attachment.imageUrl ?: attachment.assetUrl ?: return
     val isImage = attachment.type == "image" || (attachment.mimeType?.startsWith("image/") == true)
 

@@ -544,6 +544,16 @@
     <string name="chat_image_fallback">Зображення</string>
     <string name="chat_document_fallback">Документ</string>
     <string name="chat_download_cd">Завантажити</string>
+    <string name="chat_call_title">Відеодзвінок</string>
+    <string name="chat_call_join">Приєднатися</string>
+    <string name="chat_call_waiting">Очікуємо на підключення %1$s…</string>
+    <string name="chat_call_connected">На зв\'язку з %1$s</string>
+    <string name="chat_call_camera_off">Камера вимкнена</string>
+    <string name="chat_call_mic_toggle_cd">Перемкнути мікрофон</string>
+    <string name="chat_call_camera_toggle_cd">Перемкнути камеру</string>
+    <string name="chat_call_leave_cd">Завершити дзвінок</string>
+    <string name="chat_call_permissions_required">Для відеодзвінка потрібен доступ до камери та мікрофона</string>
+    <string name="chat_call_failed">Не вдалося підключитися до дзвінка</string>
 
     <!-- Share -->
     <string name="share_urgent_tag">ТЕРМІНОВО!</string>

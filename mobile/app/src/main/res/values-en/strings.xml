@@ -540,6 +540,16 @@
     <string name="chat_image_fallback">Image</string>
     <string name="chat_document_fallback">Document</string>
     <string name="chat_download_cd">Download</string>
+    <string name="chat_call_title">Video call</string>
+    <string name="chat_call_join">Join</string>
+    <string name="chat_call_waiting">Waiting for %1$s to join…</string>
+    <string name="chat_call_connected">Connected with %1$s</string>
+    <string name="chat_call_camera_off">Camera is off</string>
+    <string name="chat_call_mic_toggle_cd">Toggle microphone</string>
+    <string name="chat_call_camera_toggle_cd">Toggle camera</string>
+    <string name="chat_call_leave_cd">Leave call</string>
+    <string name="chat_call_permissions_required">Camera and microphone permissions are required for video calls</string>
+    <string name="chat_call_failed">Unable to connect to the call</string>
 
     <!-- Share -->
     <string name="share_urgent_tag">URGENT!</string>
