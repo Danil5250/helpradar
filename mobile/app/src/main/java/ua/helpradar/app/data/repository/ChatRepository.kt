@@ -549,4 +549,59 @@ class ChatRepository(
             }
         }
     }
+
+    suspend fun fetchChatSession(): Resource<ChatSessionResponse> {
+        return try {
+            val resp = api.getChatSession()
+            val body = resp.body()
+            if (resp.isSuccessful && body != null) {
+                Resource.Success(body)
+            } else {
+                Resource.Error.fromUiText(
+                    ProfileRepository.parseErrorUiText(
+                        resp.errorBody()?.string(),
+                        UiText.StringResource(R.string.error_chat_init)
+                    ),
+                    resp.code()
+                )
+            }
+        } catch (_: Exception) {
+            Resource.Error.fromRes(R.string.error_server_connection)
+        }
+    }
+
+    suspend fun sendCallInvitation(
+        channelId: String,
+        callId: String,
+        title: String
+    ): Resource<Message> {
+        if (!ChatClient.isInitialized) return Resource.Error.fromRes(R.string.error_chat_not_connected)
+        val cleanChannelId = stripChannelPrefix(channelId)
+
+        return withContext(Dispatchers.IO) {
+            try {
+                val channelClient = ChatClient.instance().channel(CHANNEL_TYPE, cleanChannelId)
+                val attachment = Attachment(
+                    type = "call",
+                    name = callId,
+                    title = title,
+                    extraData = mutableMapOf("call_id" to callId)
+                )
+                val message = Message(
+                    text = "",
+                    attachments = mutableListOf(attachment)
+                )
+                val res = channelClient.sendMessage(message).execute()
+                if (res.isSuccess) {
+                    Resource.Success(res.getOrThrow())
+                } else {
+                    val err = res.errorOrNull()?.message
+                    if (!err.isNullOrBlank()) Resource.Error(err)
+                    else Resource.Error.fromRes(R.string.error_chat_send)
+                }
+            } catch (_: Exception) {
+                Resource.Error.fromRes(R.string.error_chat_send_exception)
+            }
+        }
+    }
 }
