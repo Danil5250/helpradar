@@ -244,6 +244,7 @@
     "TOO_MANY_ATTEMPTS": "Забагато спроб. Спробуйте ще раз через 15 хвилин.",
     "EMAIL_NOT_VERIFIED": "Спочатку підтвердіть свою електронну пошту.",
     "ACCOUNT_BLOCKED": "Ваш акаунт заблоковано до {date}. Причина: {reason}.",
+    "ACCOUNT_BLOCKED_FOREVER": "Ваш акаунт заблоковано назавжди. Причина: {reason}.",
     "REASON_NOT_SPECIFIED": "не вказано",
     "LOGIN_UNAVAILABLE": "Не вдалося увійти. Спробуйте пізніше.",
     "REGISTRATION_UNAVAILABLE": "Не вдалося зареєструватися. Спробуйте пізніше.",

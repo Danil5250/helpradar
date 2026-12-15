@@ -29,6 +29,7 @@ import {
 } from '../gatherings/entities/gathering.entity';
 import { PersonInNeed } from '../users/entities/person-in-need.entity';
 import { User } from '../users/entities/user.entity';
+import { PERMANENT_BLOCK } from '../users/users.service';
 import { Volunteer } from '../users/entities/volunteer.entity';
 import { Role } from '../users/enums/role.enum';
 import { isBlocked } from '../users/users.service';
@@ -38,8 +39,7 @@ export const ADMIN_USERS_PAGE_SIZE = 20;
 /** SRS 3.2.22.2: block for 1, 7 or 30 days, or permanently (null). */
 export const BLOCK_DAYS = [1, 7, 30] as const;
 export type BlockDays = (typeof BLOCK_DAYS)[number] | null;
-/** "Permanent" is stored as a date far in the future, so the existing block checks keep working. */
-export const PERMANENT_BLOCK = new Date('9999-12-31T00:00:00.000Z');
+export { PERMANENT_BLOCK } from '../users/users.service';
 
 export type UserStatusFilter = 'active' | 'unverified' | 'blocked' | 'deleted';
 

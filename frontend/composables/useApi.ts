@@ -52,6 +52,8 @@ export function useApiErrorText() {
       params.reason = error.data.reason || t('errors.REASON_NOT_SPECIFIED');
     }
     if (error.isServerError && error.code !== 'GEOCODER_UNAVAILABLE') return t(fallbackKey);
+    // a permanent block is stored with a far-future end date, which says nothing to the user
+    if (error.code === 'ACCOUNT_BLOCKED' && (error.data.blockedPermanently || params.date >= '9999')) return t('errors.ACCOUNT_BLOCKED_FOREVER', params);
     if (te(`errors.${error.code}`)) return t(`errors.${error.code}`, params);
     return error.message || t(fallbackKey);
   };

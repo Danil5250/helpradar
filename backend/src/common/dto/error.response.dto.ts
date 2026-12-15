@@ -14,6 +14,8 @@ export class ErrorResponseDto {
   email?: string;
   /** ACCOUNT_BLOCKED: end of the block and its reason. */
   blockedUntil?: string;
+  /** ACCOUNT_BLOCKED: the block has no end. */
+  blockedPermanently?: boolean;
   reason?: string | null;
   /** MODERATION_LOCKED: who reviews the item and until when. */
   lockedBy?: string;

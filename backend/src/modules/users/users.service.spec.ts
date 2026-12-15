@@ -4,6 +4,7 @@ import {
   normalizeEmail,
   isBlocked,
   blockedException,
+  PERMANENT_BLOCK,
 } from './users.service';
 import { User } from './entities/user.entity';
 import { Volunteer } from './entities/volunteer.entity';
@@ -79,6 +80,16 @@ describe('UsersService', () => {
       code: 'ACCOUNT_BLOCKED',
       reason: null,
       message: expect.stringContaining('not specified'),
+      blockedPermanently: false,
+    });
+    expect(
+      blockedException({
+        blockedUntil: PERMANENT_BLOCK,
+        blockReason: 'Spam',
+      }).getResponse(),
+    ).toMatchObject({
+      blockedPermanently: true,
+      message: 'Your account is blocked permanently. Reason: Spam.',
     });
   });
 });

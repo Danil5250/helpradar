@@ -241,6 +241,7 @@
     "TOO_MANY_ATTEMPTS": "Too many attempts. Try again in 15 minutes.",
     "EMAIL_NOT_VERIFIED": "Please confirm your email first.",
     "ACCOUNT_BLOCKED": "Your account is blocked until {date}. Reason: {reason}.",
+    "ACCOUNT_BLOCKED_FOREVER": "Your account is blocked permanently. Reason: {reason}.",
     "REASON_NOT_SPECIFIED": "not specified",
     "LOGIN_UNAVAILABLE": "Unable to log in. Please try again later.",
     "REGISTRATION_UNAVAILABLE": "Unable to register. Please try again later.",
