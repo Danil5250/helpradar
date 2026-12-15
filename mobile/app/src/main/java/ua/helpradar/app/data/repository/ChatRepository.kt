@@ -40,6 +40,7 @@ import ua.helpradar.app.data.network.dto.*
 import ua.helpradar.app.util.UiText
 import java.io.File
 import java.io.FileOutputStream
+import ua.helpradar.app.data.network.api.CreateComplaintRequest
 
 class ChatRepository(
     private val api: ChatApiService = ApiClient.chatService
@@ -281,8 +282,9 @@ class ChatRepository(
                 val batchReq = QueryChannelsRequest(
                     filter = batchFilter,
                     offset = 0,
-                    limit = ids.size.coerceAtLeast(20)
-                ).withWatch().withState()
+                    limit = ids.size.coerceAtLeast(20),
+                    messageLimit = 5
+                ).withWatch().withState().withPresence()
 
                 val batchResult = client.queryChannels(batchReq).execute()
                 val channelsFromBatch = if (batchResult.isSuccess) {
@@ -300,6 +302,7 @@ class ChatRepository(
                             val req = QueryChannelRequest()
                                 .withWatch()
                                 .withState()
+                                .withPresence()
                                 .withMembers(10, 0)
                                 .withMessages(5)
                             val res = client.channel(CHANNEL_TYPE, id).query(req).execute()
@@ -437,7 +440,8 @@ class ChatRepository(
 
     suspend fun sendTextMessage(
         channelId: String,
-        text: String
+        text: String,
+        quotedMessageId: String? = null
     ): Resource<Message> {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return Resource.Error.fromRes(R.string.error_chat_empty_message)
@@ -448,7 +452,10 @@ class ChatRepository(
         return withContext(Dispatchers.IO) {
             try {
                 val channelClient = ChatClient.instance().channel(CHANNEL_TYPE, cleanChannelId)
-                val msg = Message(text = trimmed)
+                val msg = Message(
+                    text = trimmed,
+                    replyMessageId = quotedMessageId
+                )
                 val res = channelClient.sendMessage(msg).execute()
                 if (res.isSuccess) {
                     Resource.Success(res.getOrThrow())
@@ -459,6 +466,117 @@ class ChatRepository(
                 }
             } catch (_: Exception) {
                 Resource.Error.fromRes(R.string.error_chat_send_exception)
+            }
+        }
+    }
+
+    suspend fun editTextMessage(
+        messageId: String,
+        newText: String
+    ): Resource<Message> {
+        val trimmed = newText.trim()
+        if (trimmed.isEmpty()) return Resource.Error.fromRes(R.string.error_chat_empty_message)
+        if (!ChatClient.isInitialized) return Resource.Error.fromRes(R.string.error_chat_not_connected)
+
+        return withContext(Dispatchers.IO) {
+            try {
+                val res = ChatClient.instance().partialUpdateMessage(
+                    messageId = messageId,
+                    set = mutableMapOf("text" to trimmed)
+                ).execute()
+                if (res.isSuccess) {
+                    Resource.Success(res.getOrThrow())
+                } else {
+                    val err = res.errorOrNull()?.message
+                    if (!err.isNullOrBlank()) Resource.Error(err)
+                    else Resource.Error.fromRes(R.string.error_chat_send)
+                }
+            } catch (_: Exception) {
+                Resource.Error.fromRes(R.string.error_chat_send_exception)
+            }
+        }
+    }
+
+    suspend fun deleteMessage(messageId: String): Resource<Message> {
+        if (!ChatClient.isInitialized) return Resource.Error.fromRes(R.string.error_chat_not_connected)
+        return withContext(Dispatchers.IO) {
+            try {
+                val res = ChatClient.instance().deleteMessage(messageId).execute()
+                if (res.isSuccess) {
+                    Resource.Success(res.getOrThrow())
+                } else {
+                    val err = res.errorOrNull()?.message
+                    if (!err.isNullOrBlank()) Resource.Error(err)
+                    else Resource.Error.fromRes(R.string.chat_action_failed)
+                }
+            } catch (_: Exception) {
+                Resource.Error.fromRes(R.string.chat_action_failed)
+            }
+        }
+    }
+
+    suspend fun toggleReaction(
+        channelId: String,
+        messageId: String,
+        reactionType: String,
+        alreadyMine: Boolean
+    ): Resource<Unit> {
+        if (!ChatClient.isInitialized) return Resource.Error.fromRes(R.string.error_chat_not_connected)
+        val cleanChannelId = stripChannelPrefix(channelId)
+        return withContext(Dispatchers.IO) {
+            try {
+                val channelClient = ChatClient.instance().channel(CHANNEL_TYPE, cleanChannelId)
+                val res = if (alreadyMine) {
+                    channelClient.deleteReaction(messageId, reactionType).execute()
+                } else {
+                    channelClient.sendReaction(
+                        io.getstream.chat.android.models.Reaction(
+                            messageId = messageId,
+                            type = reactionType
+                        ),
+                        enforceUnique = false
+                    ).execute()
+                }
+                if (res.isSuccess) Resource.Success(Unit)
+                else Resource.Error.fromRes(R.string.chat_action_failed)
+            } catch (_: Exception) {
+                Resource.Error.fromRes(R.string.chat_action_failed)
+            }
+        }
+    }
+
+    suspend fun checkCallHasActiveParticipants(
+        context: Context,
+        callId: String
+    ): Boolean {
+        return withContext(Dispatchers.IO) {
+            try {
+                val sessionRes = fetchChatSession()
+                if (sessionRes !is Resource.Success) return@withContext false
+                val session = sessionRes.data
+
+                val videoClient = if (io.getstream.video.android.core.StreamVideo.isInstalled) {
+                    io.getstream.video.android.core.StreamVideo.instance()
+                } else {
+                    io.getstream.video.android.core.StreamVideoBuilder(
+                        context = context.applicationContext,
+                        apiKey = session.apiKey,
+                        user = io.getstream.video.android.model.User(
+                            id = session.userId,
+                            name = SessionManager.currentUserName.ifBlank { "User" }
+                        ),
+                        token = session.token
+                    ).build()
+                }
+
+                val roomCall = videoClient.call(type = "default", id = callId)
+                val info = roomCall.get().getOrNull() ?: return@withContext false
+                val callData = info.call
+                val ended = callData.endedAt != null
+                val activeCount = callData.session?.participants?.size ?: 0
+                !ended && activeCount > 0
+            } catch (_: Exception) {
+                false
             }
         }
     }
@@ -602,6 +720,29 @@ class ChatRepository(
             } catch (_: Exception) {
                 Resource.Error.fromRes(R.string.error_chat_send_exception)
             }
+        }
+    }
+    suspend fun reportUser(
+        targetUserId: Int,
+        reason: String,
+        comment: String?
+    ): Resource<Unit> {
+        return try {
+            val resp = ApiClient.complaintService.createComplaint(
+                CreateComplaintRequest(
+                    targetType = "User",
+                    targetId = targetUserId,
+                    reason = reason,
+                    comment = comment?.trim()?.takeIf { it.isNotEmpty() }
+                )
+            )
+            if (resp.isSuccessful || resp.code() == 409) {
+                Resource.Success(Unit)
+            } else {
+                Resource.Error.fromRes(R.string.chat_action_failed)
+            }
+        } catch (_: Exception) {
+            Resource.Error.fromRes(R.string.error_server_connection)
         }
     }
 }
