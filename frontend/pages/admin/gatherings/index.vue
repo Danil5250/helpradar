@@ -66,21 +66,29 @@
               >
             </td>
             <td class="order-5 w-full lg:w-auto lg:table-cell lg:px-5 lg:py-3" @click.stop>
-              <div class="flex flex-wrap lg:flex-nowrap items-center justify-end lg:justify-start gap-2">
+              <!-- both buttons take the width of the wider one; stacked in the desktop table, which has no room for them side by side -->
+              <div class="grid grid-flow-col auto-cols-fr lg:grid-flow-row gap-2 w-full md:w-max md:ml-auto lg:ml-0">
                 <AppButton
                   v-if="item.status === 'Active' || item.status === 'Closed'"
                   variant="secondary"
                   size="sm"
+                  block
                   :data-test="`gathering-hide-${item.id}`"
                   @click="startAction(item, 'hide')"
                 >
-                  <AppIcon name="eye-off" />{{ t('admin.decision.hide') }}
+                  {{ t('admin.decision.hide') }}
                 </AppButton>
-                <AppButton v-else-if="item.status === 'Hidden'" size="sm" :data-test="`gathering-restore-${item.id}`" @click="startAction(item, 'restore')">
-                  <AppIcon name="eye" />{{ t('admin.decision.restore') }}
+                <AppButton
+                  v-else-if="item.status === 'Hidden'"
+                  size="sm"
+                  block
+                  :data-test="`gathering-restore-${item.id}`"
+                  @click="startAction(item, 'restore')"
+                >
+                  {{ t('admin.decision.restore') }}
                 </AppButton>
-                <AppButton :to="`/admin/moderation/Gathering/${item.id}?from=gatherings`" variant="secondary" size="sm">
-                  {{ t('admin.gatherings.open') }}
+                <AppButton :to="`/admin/moderation/Gathering/${item.id}?from=gatherings`" variant="secondary" size="sm" block>
+                  {{ t('admin.gatherings.view') }}
                 </AppButton>
               </div>
             </td>
