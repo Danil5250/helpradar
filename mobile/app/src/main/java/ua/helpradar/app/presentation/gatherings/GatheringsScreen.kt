@@ -2,7 +2,6 @@ package ua.helpradar.app.presentation.gatherings
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -31,12 +30,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
 import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
-import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.presentation.common.AppNavigationDrawer
 import ua.helpradar.app.presentation.common.FeedSearchField
@@ -66,10 +63,8 @@ fun GatheringsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
     val chatRepository = remember { ChatRepository() }
     val unreadChatCount by ChatRepository.unreadCount.collectAsState()
-    var openingChatGatheringId by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(SessionManager.currentUserId) {
         if (SessionManager.isLoggedIn) {
@@ -279,32 +274,12 @@ fun GatheringsScreen(
                             items(state.gatherings, key = { it.id }) { item ->
                                 GatheringCardItem(
                                     item = item,
-                                    isOpeningChat = openingChatGatheringId == item.id,
+                                    chatRepository = chatRepository,
                                     onSupportClick = {
                                         val url = if (item.jarUrl.startsWith("http")) item.jarUrl else "https://${item.jarUrl}"
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                     },
-                                    onAskClick = {
-                                        val authorId = item.authorId ?: return@GatheringCardItem
-                                        if (openingChatGatheringId != null || authorId <= 0) return@GatheringCardItem
-                                        coroutineScope.launch {
-                                            openingChatGatheringId = item.id
-                                            when (
-                                                val res = chatRepository.openDialogue(
-                                                    gatheringId = item.id,
-                                                    otherUserId = authorId
-                                                )
-                                            ) {
-                                                is Resource.Success -> onOpenChat(res.data)
-                                                is Resource.Error -> Toast.makeText(
-                                                    context,
-                                                    res.uiText.asString(context),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
-                                            openingChatGatheringId = null
-                                        }
-                                    },
+                                    onOpenChat = onOpenChat,
                                     onCloseClick = { viewModel.closeGathering(item.id) },
                                     onCardClick = { onGatheringClick(item.id) }
                                 )
@@ -380,9 +355,9 @@ fun GatheringsScreen(
 @Composable
 fun GatheringCardItem(
     item: GatheringItem,
-    isOpeningChat: Boolean = false,
+    chatRepository: ChatRepository = remember { ChatRepository() },
     onSupportClick: () -> Unit = {},
-    onAskClick: () -> Unit = {},
+    onOpenChat: (String) -> Unit = {},
     onCloseClick: () -> Unit = {},
     onCardClick: () -> Unit = {}
 ) {
@@ -541,36 +516,16 @@ fun GatheringCardItem(
                             )
                         }
                     }
-                    if (showAskBtn) {
-                        OutlinedButton(
-                            onClick = onAskClick,
-                            enabled = !isOpeningChat,
-                            shape = CircleShape,
-                            border = BorderStroke(1.2.dp, OliveGreen),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = OliveGreen),
-                            contentPadding = PaddingValues(horizontal = 10.dp),
+                    if (showAskBtn && authorId != null) {
+                        GatheringAskButton(
+                            gatheringId = item.id,
+                            authorId = authorId,
+                            chatRepository = chatRepository,
+                            onOpenChat = onOpenChat,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(42.dp)
-                        ) {
-                            if (isOpeningChat) {
-                                CircularProgressIndicator(
-                                    color = OliveGreen,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            } else {
-                                Text(
-                                    text = stringResource(R.string.gatherings_ask),
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = OliveGreen,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
+                        )
                     }
                     if (showCloseBtn) {
                         OutlinedButton(

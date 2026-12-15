@@ -2,7 +2,6 @@ package ua.helpradar.app.presentation.gatherings
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -29,12 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import kotlinx.coroutines.launch
 import ua.helpradar.app.R
 import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
-import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.repository.ChatRepository
 import ua.helpradar.app.presentation.common.ReportActionSection
 import ua.helpradar.app.ui.theme.*
@@ -53,12 +50,9 @@ fun GatheringDetailsScreen(
     viewModel: GatheringDetailsViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
     val chatRepository = remember { ChatRepository() }
     val state by viewModel.uiState.collectAsState()
-
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var isOpeningChat by remember { mutableStateOf(false) }
 
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { viewModel.addPhoto(context, gatheringId, it, report = true) }
@@ -403,31 +397,14 @@ fun GatheringDetailsScreen(
 
                         if (!gathering.isMine && SessionManager.isLoggedIn && authorId != null && authorId > 0) {
                             GatheringAskButton(
-                                isLoading = isOpeningChat,
+                                gatheringId = gatheringId,
+                                authorId = authorId,
+                                chatRepository = chatRepository,
+                                onOpenChat = onOpenChat,
                                 showIcon = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp),
-                                onClick = {
-                                    if (isOpeningChat) return@GatheringAskButton
-                                    coroutineScope.launch {
-                                        isOpeningChat = true
-                                        when (
-                                            val res = chatRepository.openDialogue(
-                                                gatheringId = gatheringId,
-                                                otherUserId = authorId
-                                            )
-                                        ) {
-                                            is Resource.Success -> onOpenChat(res.data)
-                                            is Resource.Error -> Toast.makeText(
-                                                context,
-                                                res.uiText.asString(context),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                        isOpeningChat = false
-                                    }
-                                }
+                                    .height(48.dp)
                             )
                         }
 
