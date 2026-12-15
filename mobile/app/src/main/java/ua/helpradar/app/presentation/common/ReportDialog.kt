@@ -257,7 +257,9 @@ fun ReasonSelectionDialog(
                             contentColor = OliveGreen
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier.weight(1f).height(46.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.common_cancel),
@@ -278,7 +280,9 @@ fun ReasonSelectionDialog(
                             contentColor = Color.White
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier.weight(1f).height(46.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
                     ) {
                         if (isSubmitting) {
                             CircularProgressIndicator(

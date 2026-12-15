@@ -80,6 +80,7 @@ import ua.helpradar.app.data.network.ApiClient
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.ChatContextResponse
 import ua.helpradar.app.data.repository.ChatRepository
+import ua.helpradar.app.presentation.common.ReasonSelectionDialog
 import ua.helpradar.app.ui.theme.*
 import ua.helpradar.app.util.MapNavigationUtils
 import ua.helpradar.app.util.UiText
@@ -93,9 +94,7 @@ private val ChatHeaderBg = Color(0xFFF3F1E8)
 private val ChatRoomAvatarBg = Color(0xFFDCE5D8)
 private val OnlineIndicatorGreen = Color(0xFF2E7D32)
 private val OfflineIndicatorGray = Color(0xFFA89F8B)
-private val BlockDialogBg = Color(0xFFFAF8F2)
 private val BlockConfirmRed = Color(0xFFC63328)
-private val BlockChipSelectedBg = Color(0xFFE7E8D8)
 
 private val CHAT_REACTIONS: List<Pair<String, String>> = listOf(
     "like" to "👍",
@@ -433,7 +432,6 @@ fun ChatRoomScreen(
         }
     }
 
-    // Модальне вікно блокування користувача (Figma)
     if (showBlockDialog) {
         BlockUserDialog(
             isSubmitting = isBlockingAction,
@@ -469,7 +467,6 @@ fun ChatRoomScreen(
         )
     }
 
-    // Діалог дій над повідомленням (емоції, відповісти, редагувати, видалити)
     actionTargetMessage?.let { targetMsg ->
         val isMine = targetMsg.user.id == currentStreamUserId
         val isDeleted = targetMsg.deletedAt != null || targetMsg.type == "deleted"
@@ -1241,7 +1238,6 @@ fun ChatRoomScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BlockUserDialog(
     isSubmitting: Boolean,
@@ -1258,213 +1254,46 @@ private fun BlockUserDialog(
         "Other" to stringResource(R.string.chat_reason_other)
     )
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = BlockDialogBg,
-            border = BorderStroke(1.dp, BorderSand),
-            shadowElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.chat_block_dialog_title),
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = CharcoalDark,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = onDismiss,
-                        enabled = !isSubmitting,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.common_close),
-                            tint = DeepSage,
-                            modifier = Modifier.size(20.dp)
-                        )
+    ReasonSelectionDialog(
+        title = stringResource(R.string.chat_block_dialog_title),
+        hint = stringResource(R.string.chat_block_dialog_hint),
+        reasonHeader = {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = CharcoalDark)) {
+                        append(stringResource(R.string.chat_block_reason_label))
                     }
-                }
-
-                Text(
-                    text = stringResource(R.string.chat_block_dialog_hint),
-                    fontFamily = Montserrat,
-                    fontSize = 13.sp,
-                    color = DeepSage,
-                    lineHeight = 18.sp
-                )
-
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(
-                            SpanStyle(
-                                fontWeight = FontWeight.Bold,
-                                color = CharcoalDark
-                            )
-                        ) {
-                            append(stringResource(R.string.chat_block_reason_label))
-                        }
-                        append(" ")
-                        withStyle(
-                            SpanStyle(
-                                fontWeight = FontWeight.Normal,
-                                color = DeepSage
-                            )
-                        ) {
-                            append(stringResource(R.string.chat_block_reason_optional))
-                        }
-                    },
-                    fontFamily = Montserrat,
-                    fontSize = 13.sp
-                )
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    reasons.forEach { (code, label) ->
-                        val isSelected = selectedReason == code
-                        Surface(
-                            shape = CircleShape,
-                            color = if (isSelected) BlockChipSelectedBg else Color.White,
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (isSelected) OliveGreen else BorderSand
-                            ),
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable(enabled = !isSubmitting) {
-                                    selectedReason = if (isSelected) null else code
-                                    if (selectedReason != "Other") {
-                                        commentText = ""
-                                    }
-                                }
-                        ) {
-                            Text(
-                                text = label,
-                                fontFamily = Montserrat,
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                color = CharcoalDark,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
-                            )
-                        }
+                    append(" ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = DeepSage)) {
+                        append(stringResource(R.string.chat_block_reason_optional))
                     }
-                }
-
-                if (selectedReason == "Other") {
-                    OutlinedTextField(
-                        value = commentText,
-                        onValueChange = { if (it.length <= 500) commentText = it },
-                        enabled = !isSubmitting,
-                        textStyle = TextStyle(
-                            fontFamily = Montserrat,
-                            fontSize = 13.sp,
-                            color = CharcoalDark
-                        ),
-                        placeholder = {
-                            Text(
-                                text = stringResource(R.string.chat_reason_comment_placeholder),
-                                fontFamily = Montserrat,
-                                fontSize = 13.sp,
-                                color = PlaceholderSage
-                            )
-                        },
-                        minLines = 2,
-                        maxLines = 4,
-                        shape = RoundedCornerShape(22.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
-                            focusedBorderColor = OliveGreen,
-                            unfocusedBorderColor = BorderSand
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        enabled = !isSubmitting,
-                        shape = CircleShape,
-                        border = BorderStroke(1.2.dp, OliveGreen),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.White,
-                            contentColor = OliveGreen
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.common_cancel),
-                            fontFamily = Montserrat,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            onConfirm(
-                                selectedReason,
-                                if (selectedReason == "Other") commentText else null
-                            )
-                        },
-                        enabled = !isSubmitting,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = BlockConfirmRed,
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        if (isSubmitting) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.chat_block_confirm_btn),
-                                fontFamily = Montserrat,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                }
-            }
+                },
+                fontFamily = Montserrat,
+                fontSize = 13.sp
+            )
+        },
+        reasons = reasons,
+        selectedReason = selectedReason,
+        onReasonSelect = { code ->
+            selectedReason = if (selectedReason == code) null else code
+            if (selectedReason != "Other") commentText = ""
+        },
+        showCommentField = selectedReason == "Other",
+        commentOptionalLabel = false,
+        commentText = commentText,
+        onCommentChange = { commentText = it },
+        confirmText = stringResource(R.string.chat_block_confirm_btn),
+        confirmColor = BlockConfirmRed,
+        confirmEnabled = true,
+        isSubmitting = isSubmitting,
+        onDismiss = onDismiss,
+        onConfirm = {
+            onConfirm(
+                selectedReason,
+                if (selectedReason == "Other") commentText else null
+            )
         }
-    }
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
