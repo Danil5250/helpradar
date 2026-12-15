@@ -185,21 +185,36 @@ export class SetAdminRoleRequestDto {
   admin: boolean;
 }
 
-/** SRS 3.2.23.2: a unique name of 2 to 50 characters. */
+const NAME_INVALID = v(
+  'CATEGORY_NAME_INVALID',
+  'The name must have 2 to 50 characters.',
+);
+const collapse = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value;
+
+/** SRS 3.2.23.2: unique Ukrainian and English names of 2 to 50 characters each. */
 export class CategoryRequestDto {
-  @ApiProperty({ minLength: 2, maxLength: 50 })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
-  @IsString(
-    v('CATEGORY_NAME_INVALID', 'The name must have 2 to 50 characters.'),
-  )
-  @Length(
-    2,
-    50,
-    v('CATEGORY_NAME_INVALID', 'The name must have 2 to 50 characters.'),
-  )
+  @ApiProperty({ minLength: 2, maxLength: 50, example: 'Їжа та вода' })
+  @Transform(collapse)
+  @IsString(NAME_INVALID)
+  @Length(2, 50, NAME_INVALID)
+  nameUk: string;
+
+  @ApiProperty({ minLength: 2, maxLength: 50, example: 'Food & Water' })
+  @Transform(collapse)
+  @IsString(NAME_INVALID)
+  @Length(2, 50, NAME_INVALID)
   name: string;
+}
+
+/** SRS 3.2.23: search in both names of the categories. */
+export class AdminCategoriesRequestDto extends PageQuery {
+  @ApiPropertyOptional({ description: 'Part of the Ukrainian or English name' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100, v('QUERY_INVALID', 'The search text is too long.'))
+  q?: string;
 }
 
 /** SRS 3.2.28.2: period (Kyiv dates, inclusive) and location of the dashboard. */

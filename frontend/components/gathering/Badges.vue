@@ -1,7 +1,7 @@
 <template>
-  <div class="flex justify-end items-center gap-2 w-full">
+  <div class="flex flex-wrap justify-end items-center gap-2 w-full">
     <span
-      class="inline-flex items-center gap-2 rounded-full px-4 py-1 text-sm font-montserratRegular font-bold text-almost-white"
+      class="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-1 text-sm font-montserratRegular font-bold text-almost-white"
       :class="gathering.status === 'Active' && gathering.isUrgent ? 'bg-radar !text-charcoal' : 'bg-forest'"
       data-test="gathering-status"
     >
@@ -16,6 +16,13 @@
                 : 'gathering.active'
         )
       }}
+    </span>
+    <span
+      v-if="gathering.status === 'Closed' && gathering.report"
+      class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-forest px-3 py-1 text-sm font-montserratRegular font-bold text-forest"
+      data-test="gathering-report-badge"
+    >
+      <AppIcon name="file" class="h-4 w-4" />{{ t('gathering.report_added') }}
     </span>
     <span class="bg-sage text-almost-white text-sm px-4 py-1 rounded-l-full font-montserratRegular tracking-wide"
       ><SearchHighlight :text="categoryLabel(gathering.category)" :query="query"

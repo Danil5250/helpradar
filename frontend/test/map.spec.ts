@@ -7,7 +7,7 @@ const marker = (id: number): MapMarker => ({
   type: 'HelpRequest',
   title: `Request ${id}`,
   description: 'Need help nearby.',
-  category: { id: 1, name: 'Food' },
+  category: { id: 1, name: 'Food', nameUk: 'Їжа' },
   isUrgent: false,
   datePosted: '2026-11-15',
   distanceKm: 1,

@@ -20,7 +20,7 @@ export class CategoriesService implements OnModuleInit {
       if (await manager.exists(Category)) return;
       await manager.insert(
         Category,
-        DEFAULT_CATEGORIES.map(([id, name]) => ({ id, name })),
+        DEFAULT_CATEGORIES.map(([id, name, nameUk]) => ({ id, name, nameUk })),
       );
       await manager.query(
         `SELECT setval(pg_get_serial_sequence('categories', 'id'), (SELECT MAX("id") FROM "categories"))`,

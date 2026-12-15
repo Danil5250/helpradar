@@ -25,7 +25,7 @@
       <p class="font-montserratMedium">{{ filtered ? emptyMessage : t('no_own_announcements') }}</p>
     </div>
 
-    <div v-else class="grid sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mt-8" data-test="mine-list">
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8" data-test="mine-list">
       <div v-for="item in items" :key="item.id">
         <AnnouncementCard :announcement="item" :query="filters.q" show-status>
           <template #actions>

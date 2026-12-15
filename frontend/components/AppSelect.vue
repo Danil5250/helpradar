@@ -5,6 +5,7 @@
       class="flex min-w-0 items-center border-2 bg-almost-white text-charcoal transition focus-within:ring-2 focus-within:ring-olive/40"
       :class="[shape, invalid ? 'border-radar' : 'border-forest', { 'opacity-60': disabled }]"
     >
+      <AppIcon name="search" class="ml-4 h-5 w-5 text-sage" />
       <input
         :id="controlId"
         ref="control"
@@ -24,12 +25,14 @@
         :maxlength="maxlength"
         :placeholder="placeholder"
         :data-test="dataTest"
-        class="min-w-0 w-full bg-transparent rounded-full py-2 pl-5 pr-2 outline-none font-montserratMedium text-base md:text-pxl xl:text-pl disabled:cursor-not-allowed"
+        class="min-w-0 w-full bg-transparent rounded-full py-2 pl-2 pr-5 outline-none font-montserratMedium text-base md:text-pxl xl:text-pl disabled:cursor-not-allowed"
         @input="search"
         @focus="openMenu()"
         @keydown="onKeydown"
       />
+      <!-- suggestions come from typing, so the toggle only appears once there is something to open -->
       <button
+        v-if="options.length"
         type="button"
         tabindex="-1"
         :disabled="disabled"

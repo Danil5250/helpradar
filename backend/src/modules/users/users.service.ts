@@ -75,15 +75,28 @@ export function isBlocked(
   return !!user.blockedUntil && user.blockedUntil.getTime() > now.getTime();
 }
 
-/** SRS 3.2.2.5: "Your account is blocked until [date]. Reason: [reason]." */
+/** "Permanent" is stored as a date far in the future, so the existing block checks keep working. */
+export const PERMANENT_BLOCK = new Date('9999-12-31T00:00:00.000Z');
+
+/**
+ * SRS 3.2.2.5: "Your account is blocked until [date]. Reason: [reason]." A permanent block says so
+ * instead of showing its technical end date.
+ */
 export function blockedException(
   user: Pick<User, 'blockedUntil' | 'blockReason'>,
 ): AppException {
   const until = user.blockedUntil as Date;
   const reason = user.blockReason?.trim() || 'not specified';
+  const permanent = until.getTime() >= PERMANENT_BLOCK.getTime();
   return new AppException(
     'ACCOUNT_BLOCKED',
-    { blockedUntil: until.toISOString(), reason: user.blockReason ?? null },
-    `Your account is blocked until ${until.toISOString().slice(0, 10)}. Reason: ${reason}.`,
+    {
+      blockedUntil: until.toISOString(),
+      blockedPermanently: permanent,
+      reason: user.blockReason ?? null,
+    },
+    permanent
+      ? `Your account is blocked permanently. Reason: ${reason}.`
+      : `Your account is blocked until ${until.toISOString().slice(0, 10)}. Reason: ${reason}.`,
   );
 }

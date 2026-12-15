@@ -3,7 +3,7 @@
     <GatheringHeader v-model="sort" :title="t('gathering.title')" :active-count="activeCount" />
     <FeedFilters v-model="selection" gathering :total="loading ? null : total" />
     <LoadingSpinner v-if="!loaded && !loadError" />
-    <div v-if="items.length" class="grid grid-cols-1 md:grid-cols-2 gap-6 xl:gap-10 max-w-5xl mx-auto mt-8" data-test="gatherings">
+    <div v-if="items.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8" data-test="gatherings">
       <GatheringCard v-for="item in items" :key="item.id" :gathering="item" :query="filters.q" />
     </div>
     <div v-else-if="loaded && !loadError" class="flex flex-col items-center my-[8%] text-center" data-test="gatherings-empty">

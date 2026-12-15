@@ -5,7 +5,10 @@ export type AnnouncementAction = 'edit' | 'close' | 'delete' | 'extend' | 'repub
 
 export interface Category {
   id: number;
+  /** English name. */
   name: string;
+  /** Ukrainian name. */
+  nameUk: string;
 }
 
 export interface Author {

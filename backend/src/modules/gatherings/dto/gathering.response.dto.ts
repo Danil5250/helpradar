@@ -18,7 +18,7 @@ export class GatheringResponseDto {
   jarUrl: string;
   isUrgent: boolean;
   status: GatheringStatus;
-  category: { id: number; name: string };
+  category: { id: number; name: string; nameUk: string };
   author: {
     id: number;
     name: string;

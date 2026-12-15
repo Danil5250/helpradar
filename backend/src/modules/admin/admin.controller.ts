@@ -26,6 +26,7 @@ import {
   AdminUsersRequestDto,
   AuditRequestDto,
   BlockUserRequestDto,
+  AdminCategoriesRequestDto,
   CategoryRequestDto,
   DashboardRequestDto,
   ModerationDecisionRequestDto,
@@ -250,36 +251,42 @@ export class AdminController {
 
   @Get('categories')
   @ApiOperation({ summary: 'Categories with their usage (SRS 3.2.23)' })
-  async listCategories() {
-    return { items: await this.categories.list() };
+  listCategories(@Query() query: AdminCategoriesRequestDto) {
+    return this.categories.list(query);
   }
 
   @Post('categories')
   @ApiOperation({ summary: 'Add a category' })
-  async createCategory(
+  createCategory(
     @CurrentUser() admin: AuthUser,
     @Body() dto: CategoryRequestDto,
   ) {
-    return { items: await this.categories.create(admin, dto.name) };
+    return this.categories.create(admin, {
+      name: dto.name,
+      nameUk: dto.nameUk,
+    });
   }
 
   @Patch('categories/:id')
   @ApiOperation({ summary: 'Rename a category' })
-  async updateCategory(
+  updateCategory(
     @CurrentUser() admin: AuthUser,
     @Param('id', ParseIdPipe) id: number,
     @Body() dto: CategoryRequestDto,
   ) {
-    return { items: await this.categories.update(admin, id, dto.name) };
+    return this.categories.update(admin, id, {
+      name: dto.name,
+      nameUk: dto.nameUk,
+    });
   }
 
   @Delete('categories/:id')
   @ApiOperation({ summary: 'Delete an unused category' })
-  async deleteCategory(
+  deleteCategory(
     @CurrentUser() admin: AuthUser,
     @Param('id', ParseIdPipe) id: number,
   ) {
-    return { items: await this.categories.remove(admin, id) };
+    return this.categories.remove(admin, id);
   }
 
   // Audit log ---------------------------------------------------------------------------------

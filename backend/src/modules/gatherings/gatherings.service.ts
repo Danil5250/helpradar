@@ -415,7 +415,11 @@ export class GatheringsService {
       jarUrl: entity.jarUrl,
       isUrgent: entity.isUrgent,
       status: entity.status,
-      category: { id: entity.category.id, name: entity.category.name },
+      category: {
+        id: entity.category.id,
+        name: entity.category.name,
+        nameUk: entity.category.nameUk,
+      },
       author: {
         id: entity.user.id,
         name: `${entity.user.firstName} ${entity.user.lastName.charAt(0)}.`,

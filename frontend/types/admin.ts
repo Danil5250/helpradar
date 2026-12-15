@@ -28,7 +28,7 @@ export interface TargetSummary {
 
 export interface TargetDetails extends TargetSummary {
   text: string;
-  facts: Array<{ key: string; value: string }>;
+  facts: Array<{ key: string; value: string; valueUk?: string }>;
   photos: string[];
   isFlagged: boolean;
   moderationNote: string | null;
@@ -139,9 +139,16 @@ export interface AdminUserCard {
   }>;
 }
 
+/** Ukrainian and English names of a help category (SRS 3.2.23). */
+export interface CategoryNames {
+  nameUk: string;
+  name: string;
+}
+
 export interface AdminCategory {
   id: number;
   name: string;
+  nameUk: string;
   announcements: number;
   gatherings: number;
 }
@@ -171,6 +178,6 @@ export interface Dashboard {
     avgResponseHours: number | null;
   };
   trend: Array<{ bucket: string; requests: number; completed: number; responseHours: number | null }>;
-  categories: Array<{ id: number; name: string; total: number; requests: number }>;
+  categories: Array<{ id: number; name: string; nameUk: string; total: number; requests: number }>;
   pendingModeration: number;
 }

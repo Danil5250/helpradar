@@ -38,19 +38,29 @@
       <p v-if="radiusCounter && !filters.q" class="font-montserratMedium text-forest" data-test="radius-counter">{{ radiusCounter }}</p>
     </div>
 
-    <FeedFilters v-model="selection" :total="view === 'map' ? (filters.q ? mapData?.total : null) : loading || loadError ? null : total" @reset="resetLocation">
+    <FeedFilters
+      v-model="selection"
+      :active="(!!radius && (view === 'list' || mapScale !== 10)) || location.latitude !== null"
+      :total="view === 'map' ? (filters.q ? mapData?.total : null) : loading || loadError ? null : total"
+      @reset="resetLocation"
+    >
       <AnnouncementLocationPicker v-model="location" search />
       <template #chips>
         <button
           v-if="radius && (view === 'list' || mapScale !== 10)"
           type="button"
-          class="bg-forest text-almost-white rounded-full px-3 py-1"
+          class="inline-flex gap-1.5 items-center rounded-full bg-forest text-almost-white px-3 py-1 hover:bg-olive transition"
           @click="clearRadius"
         >
-          {{ t('radius_km', { km: radius }) }} ×
+          {{ t('radius_km', { km: radius }) }} <AppIcon name="close" class="h-3.5 w-3.5" />
         </button>
-        <button v-if="location.latitude !== null" type="button" class="bg-forest text-almost-white rounded-full px-3 py-1" @click="resetLocation">
-          {{ location.address || t('search.center') }} ×
+        <button
+          v-if="location.latitude !== null"
+          type="button"
+          class="inline-flex gap-1.5 items-center rounded-full bg-forest text-almost-white px-3 py-1 hover:bg-olive transition"
+          @click="resetLocation"
+        >
+          {{ location.address || t('search.center') }} <AppIcon name="close" class="h-3.5 w-3.5" />
         </button>
       </template>
     </FeedFilters>
@@ -81,10 +91,9 @@
     <LoadingSpinner v-else-if="!loadedOnce" />
 
     <template v-else>
-      <div v-if="items.length > 0" class="w-full mt-4 flex flex-wrap justify-start" data-test="list">
-        <div v-for="item in items" :key="item.id" class="w-full md:w-[48%] xl:w-[32%] mr-[1vw] p-2 mt-4">
-          <AnnouncementCard :announcement="item" :query="filters.q" />
-        </div>
+      <!-- the same card grid as the gatherings and the "mine" lists -->
+      <div v-if="items.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8" data-test="list">
+        <AnnouncementCard v-for="item in items" :key="item.id" :announcement="item" :query="filters.q" />
       </div>
 
       <div v-else-if="!loadError" class="flex flex-col items-center justify-center my-[10%] w-full text-charcoal" data-test="empty">

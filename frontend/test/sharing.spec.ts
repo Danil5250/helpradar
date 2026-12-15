@@ -5,7 +5,7 @@ const announcement = {
   id: 42,
   title: 'Need <help>',
   description: 'Bring food and warm clothes.\nPlease call first.',
-  category: { id: 1, name: 'Food' },
+  category: { id: 1, name: 'Food', nameUk: 'Їжа' },
   type: 'HelpRequest' as const,
   status: 'Active' as const,
 };

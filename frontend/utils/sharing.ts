@@ -14,7 +14,7 @@ export function announcementSharing(announcement: ShareableAnnouncement, origin:
     title: announcement.title,
     description: shortShareDescription(announcement.description),
     type: announcement.type,
-    category: { id: announcement.category.id, name: announcement.category.name },
+    category: { id: announcement.category.id, name: announcement.category.name, nameUk: announcement.category.nameUk },
     url: announcementShareUrl(origin, announcement.id),
     imageUrl: new URL('/images/share-card.png', origin).href,
   };

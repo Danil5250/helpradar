@@ -19,7 +19,7 @@ async function renderSharingPage(status = 'Active') {
       description: 'Actual short request description.',
       status,
       type: 'HelpRequest',
-      category: { id: 1, name: 'Food' },
+      category: { id: 1, name: 'Food', nameUk: 'Їжа' },
     },
   });
   vi.stubGlobal('$fetch', fetch);
