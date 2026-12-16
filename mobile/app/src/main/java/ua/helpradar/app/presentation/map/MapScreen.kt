@@ -18,6 +18,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -34,6 +36,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
@@ -88,7 +92,6 @@ import ua.helpradar.app.util.LocaleManager
 import ua.helpradar.app.util.MapNavigationUtils
 import ua.helpradar.app.util.RoutePreviewInfo
 import ua.helpradar.app.util.UiText
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -165,6 +168,7 @@ fun MapScreen(
 
     var selectedCluster by remember { mutableStateOf<List<AnnouncementItem>>(emptyList()) }
     var selectedClusterIndex by remember { mutableIntStateOf(0) }
+    var isCardCollapsed by remember { mutableStateOf(false) }
 
     var activeRoute by remember { mutableStateOf<RoutePreviewInfo?>(null) }
     var isBuildingRoute by remember { mutableStateOf(false) }
@@ -448,7 +452,6 @@ fun MapScreen(
                     MapView(ctx).apply {
                         setTileSource(TileSourceFactory.MAPNIK)
                         setMultiTouchControls(true)
-                        // Вимикаємо стандартні квадратні кнопки масштабування osmdroid
                         zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
                         val initialZoom = MapCameraMemory.lastZoom ?: zoomForRadiusKm(selectedRadiusKm)
                         val initialCenter = MapCameraMemory.lastCameraCenter
@@ -571,6 +574,7 @@ fun MapScreen(
                             setOnMarkerClickListener { _, _ ->
                                 selectedCluster = cluster.items
                                 selectedClusterIndex = 0
+                                isCardCollapsed = false
                                 activeRoute = null
                                 MapCameraMemory.lastCameraCenter = position
                                 MapCameraMemory.lastZoom = mapView.zoomLevelDouble
@@ -765,13 +769,19 @@ fun MapScreen(
             }
 
             val hasPopup = selectedCluster.isNotEmpty()
-            val bottomControlsPadding = when {
+            val targetBottomControlsPadding = when {
+                !hasPopup -> 24.dp
+                isCardCollapsed && selectedCluster.size > 1 -> 154.dp
+                isCardCollapsed -> 114.dp
                 selectedCluster.size > 1 -> 310.dp
-                hasPopup -> 270.dp
-                else -> 24.dp
+                else -> 270.dp
             }
+            val bottomControlsPadding by animateDpAsState(
+                targetValue = targetBottomControlsPadding,
+                label = "bottomControlsPadding"
+            )
 
-            // Круглі кнопки масштабування (− / +) у стилі Figma
+            // Круглі кнопки масштабування (− / +)
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -878,7 +888,7 @@ fun MapScreen(
                 }
             }
 
-            // Спливаюча картка вибраного оголошення
+            // Спливаюча картка вибраного оголошення (з можливістю згортання)
             AnimatedVisibility(
                 visible = selectedCluster.isNotEmpty(),
                 enter = slideInVertically { it },
@@ -893,9 +903,11 @@ fun MapScreen(
                         item = selectedItem,
                         currentIndex = safeIndex,
                         totalCount = selectedCluster.size,
+                        isCollapsed = isCardCollapsed,
                         routePreview = activeRoute ?: quickPreview,
                         hasBuiltRoute = activeRoute != null,
                         isBuildingRoute = isBuildingRoute,
+                        onToggleCollapse = { isCardCollapsed = !isCardCollapsed },
                         onPrevious = {
                             selectedClusterIndex = if (safeIndex - 1 < 0) selectedCluster.lastIndex else safeIndex - 1
                             activeRoute = null
@@ -907,6 +919,7 @@ fun MapScreen(
                         onClose = {
                             selectedCluster = emptyList()
                             selectedClusterIndex = 0
+                            isCardCollapsed = false
                             activeRoute = null
                         },
                         onToggleRouteClick = {
@@ -956,9 +969,11 @@ private fun MapAnnouncementPopupCard(
     item: AnnouncementItem,
     currentIndex: Int,
     totalCount: Int,
+    isCollapsed: Boolean,
     routePreview: RoutePreviewInfo?,
     hasBuiltRoute: Boolean,
     isBuildingRoute: Boolean,
+    onToggleCollapse: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onClose: () -> Unit,
@@ -974,6 +989,7 @@ private fun MapAnnouncementPopupCard(
         modifier = Modifier
             .fillMaxWidth()
             .border(1.dp, BorderSand, RoundedCornerShape(18.dp))
+            .animateContentSize()
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -1023,7 +1039,11 @@ private fun MapAnnouncementPopupCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Surface(
                         shape = CircleShape,
                         color = OliveGreen
@@ -1034,6 +1054,8 @@ private fun MapAnnouncementPopupCard(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
@@ -1047,16 +1069,37 @@ private fun MapAnnouncementPopupCard(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.common_close),
-                        tint = CharcoalDark
-                    )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = onToggleCollapse,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isCollapsed) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = CharcoalDark
+                        )
+                    }
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.common_close),
+                            tint = CharcoalDark
+                        )
+                    }
                 }
             }
 
@@ -1066,187 +1109,195 @@ private fun MapAnnouncementPopupCard(
                 fontSize = 16.sp,
                 color = CharcoalDark,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = item.description,
-                fontFamily = Montserrat,
-                fontSize = 13.sp,
-                color = CharcoalDark.copy(alpha = 0.75f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (isCollapsed) {
+                    Modifier.clickable { onToggleCollapse() }
+                } else {
+                    Modifier
+                }
             )
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = SelectedRoleBg.copy(alpha = 0.85f),
-                border = BorderStroke(1.dp, BorderSand),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            if (!isCollapsed) {
+                Text(
+                    text = item.description,
+                    fontFamily = Montserrat,
+                    fontSize = 13.sp,
+                    color = CharcoalDark.copy(alpha = 0.75f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = SelectedRoleBg.copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, BorderSand),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Navigation,
-                        contentDescription = null,
-                        tint = Color(0xFF1976D2),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    if (routePreview != null) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "${routePreview.distanceText.asString()} • ${routePreview.estimatedDurationText.asString()}",
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = CharcoalDark
-                                )
-                                if (isBuildingRoute) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(12.dp),
-                                        strokeWidth = 1.5.dp,
-                                        color = OliveGreen
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Navigation,
+                            contentDescription = null,
+                            tint = Color(0xFF1976D2),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        if (routePreview != null) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "${routePreview.distanceText.asString()} • ${routePreview.estimatedDurationText.asString()}",
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = CharcoalDark
                                     )
+                                    if (isBuildingRoute) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(12.dp),
+                                            strokeWidth = 1.5.dp,
+                                            color = OliveGreen
+                                        )
+                                    }
                                 }
+                                val routeModePrefix = stringResource(
+                                    when {
+                                        hasBuiltRoute && routePreview.isRoadRoute -> R.string.map_route_road
+                                        hasBuiltRoute -> R.string.map_route_straight_built
+                                        else -> R.string.map_route_straight_distance
+                                    }
+                                )
+                                val routeOriginSuffix = stringResource(
+                                    if (routePreview.isFromLiveGps) R.string.map_route_from_gps
+                                    else R.string.map_route_from_search
+                                )
+                                Text(
+                                    text = "$routeModePrefix$routeOriginSuffix",
+                                    fontFamily = Montserrat,
+                                    fontSize = 11.sp,
+                                    color = DeepSage,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
-                            val routeModePrefix = stringResource(
-                                when {
-                                    hasBuiltRoute && routePreview.isRoadRoute -> R.string.map_route_road
-                                    hasBuiltRoute -> R.string.map_route_straight_built
-                                    else -> R.string.map_route_straight_distance
-                                }
-                            )
-                            val routeOriginSuffix = stringResource(
-                                if (routePreview.isFromLiveGps) R.string.map_route_from_gps
-                                else R.string.map_route_from_search
-                            )
+                        } else {
                             Text(
-                                text = "$routeModePrefix$routeOriginSuffix",
+                                text = stringResource(R.string.map_route_enable_hint),
                                 fontFamily = Montserrat,
                                 fontSize = 11.sp,
                                 color = DeepSage,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                    } else {
-                        Text(
-                            text = stringResource(R.string.map_route_enable_hint),
-                            fontFamily = Montserrat,
-                            fontSize = 11.sp,
-                            color = DeepSage,
-                            modifier = Modifier.weight(1f)
-                        )
                     }
                 }
-            }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = null,
-                    tint = if (isOffer) OliveGreen else RadarOrange,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                val authorDisplay = item.authorName.ifBlank { stringResource(R.string.common_user) }
-                Text(
-                    text = stringResource(R.string.map_author_approx_area, authorDisplay),
-                    fontFamily = Montserrat,
-                    fontSize = 11.sp,
-                    color = CharcoalDark.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                val routeColor = if (hasBuiltRoute) MaterialTheme.colorScheme.error else Color(0xFF1976D2)
-                OutlinedButton(
-                    onClick = onToggleRouteClick,
-                    enabled = !isBuildingRoute,
-                    border = BorderStroke(1.dp, routeColor),
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier
-                        .weight(1.25f)
-                        .height(40.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = if (hasBuiltRoute) Icons.Default.Close else Icons.Default.Navigation,
+                        imageVector = Icons.Default.LocationOn,
                         contentDescription = null,
-                        tint = routeColor,
-                        modifier = Modifier.size(15.dp)
+                        tint = if (isOffer) OliveGreen else RadarOrange,
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
+                    val authorDisplay = item.authorName.ifBlank { stringResource(R.string.common_user) }
                     Text(
-                        text = stringResource(if (hasBuiltRoute) R.string.map_route_reset else R.string.map_route_build),
+                        text = stringResource(R.string.map_author_approx_area, authorDisplay),
                         fontFamily = Montserrat,
-                        fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
-                        color = routeColor,
+                        color = CharcoalDark.copy(alpha = 0.85f),
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                OutlinedButton(
-                    onClick = onOpenNavigatorClick,
-                    border = BorderStroke(1.dp, OliveGreen),
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier
-                        .weight(0.95f)
-                        .height(40.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.OpenInNew,
-                        contentDescription = null,
-                        tint = OliveGreen,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.map_navigator),
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = OliveGreen,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                    val routeColor = if (hasBuiltRoute) MaterialTheme.colorScheme.error else Color(0xFF1976D2)
+                    OutlinedButton(
+                        onClick = onToggleRouteClick,
+                        enabled = !isBuildingRoute,
+                        border = BorderStroke(1.dp, routeColor),
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (hasBuiltRoute) Icons.Default.Close else Icons.Default.Navigation,
+                            contentDescription = null,
+                            tint = routeColor,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = stringResource(if (hasBuiltRoute) R.string.map_route_reset else R.string.common_route),
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = routeColor,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
 
-                Button(
-                    onClick = onDetailsClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier
-                        .weight(0.8f)
-                        .height(40.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.common_details),
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    OutlinedButton(
+                        onClick = onOpenNavigatorClick,
+                        border = BorderStroke(1.dp, OliveGreen),
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.OpenInNew,
+                            contentDescription = null,
+                            tint = OliveGreen,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = stringResource(R.string.map_navigator),
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.5.sp,
+                            color = OliveGreen,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+
+                    Button(
+                        onClick = onDetailsClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.common_details),
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.5.sp,
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }
