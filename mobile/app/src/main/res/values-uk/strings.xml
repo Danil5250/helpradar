@@ -380,6 +380,17 @@
     <string name="report_send_btn">Надіслати</string>
     <string name="report_sent_toast">Скаргу надіслано</string>
     <string name="report_duplicate_toast">Ви вже надсилали скаргу на цей об\'єкт</string>
+    <string name="gathering_intro_title">Створити збір</string>
+    <string name="gathering_intro_subtitle">Розкажи, на що потрібна підтримка.</string>
+    <string name="gathering_intro_card_title">Як додати посилання на банку</string>
+    <string name="gathering_intro_card_desc">HelpRadar не обробляє платежі напряму — донати перенаправляються на офіційну сторінку monobank.</string>
+    <string name="gathering_intro_step_1_prefix">Відкрийте Банку в додатку </string>
+    <string name="gathering_intro_step_1_bold">monobank</string>
+    <string name="gathering_intro_step_1_suffix"> та натисніть «Поділитися банкою».</string>
+    <string name="gathering_intro_step_2_prefix">Скопіюйте посилання формату:\n</string>
+    <string name="gathering_intro_step_2_url">https://send.monobank.ua/jar/…</string>
+    <string name="gathering_intro_warning">Без верифікованого посилання на банку збір не пройде модерацію.</string>
+    <string name="gathering_intro_confirm">Зрозуміло</string>
 
     <!-- My Gatherings -->
     <string name="my_gatherings_kicker">ТВОЯ ВОЛОНТЕРСЬКА СИЛА</string>

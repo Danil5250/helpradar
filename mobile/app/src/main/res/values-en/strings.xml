@@ -376,6 +376,17 @@
     <string name="report_send_btn">Send</string>
     <string name="report_sent_toast">Report submitted</string>
     <string name="report_duplicate_toast">You have already reported this item</string>
+    <string name="gathering_intro_title">Create a gathering</string>
+    <string name="gathering_intro_subtitle">Tell others what support is needed.</string>
+    <string name="gathering_intro_card_title">How to add a Jar link</string>
+    <string name="gathering_intro_card_desc">HelpRadar does not process payments directly — donations are redirected to the official monobank page.</string>
+    <string name="gathering_intro_step_1_prefix">Open the Jar in the </string>
+    <string name="gathering_intro_step_1_bold">monobank</string>
+    <string name="gathering_intro_step_1_suffix"> app and tap “Share Jar”.</string>
+    <string name="gathering_intro_step_2_prefix">Copy the link in the format:\n</string>
+    <string name="gathering_intro_step_2_url">https://send.monobank.ua/jar/…</string>
+    <string name="gathering_intro_warning">Without a verified Jar link, the gathering will not pass moderation.</string>
+    <string name="gathering_intro_confirm">Got it</string>
 
     <!-- My Gatherings -->
     <string name="my_gatherings_kicker">YOUR VOLUNTEER POWER</string>
