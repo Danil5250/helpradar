@@ -29,6 +29,13 @@ import ua.helpradar.app.presentation.profile.ProfileScreen
 import ua.helpradar.app.presentation.profile.PublicProfileScreen
 import ua.helpradar.app.presentation.request.CreateRequestScreen
 import ua.helpradar.app.presentation.splash.SplashScreen
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import ua.helpradar.app.presentation.gatherings.GatheringJarIntroBottomSheet
+import ua.helpradar.app.presentation.gatherings.GatheringJarIntroPrefs
 
 @Composable
 fun AppNavHost(
@@ -45,6 +52,25 @@ fun AppNavHost(
 
     val navigateToChatRoom: (String) -> Unit = { channelId ->
         navController.navigate("chat_room/${Uri.encode(channelId)}")
+    }
+
+    val context = LocalContext.current
+    var showGatheringJarIntro by remember { mutableStateOf(false) }
+    var pendingCreateGatheringAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val requestCreateGathering: (GatheringsViewModel) -> Unit = { gatheringsVm ->
+        val navigateToCreate = {
+            gatheringsVm.beginCreateGathering()
+            navController.navigate(Screen.CreateGathering.route)
+        }
+        val alreadyCreatedBefore = gatheringsVm.uiState.value.myGatherings.isNotEmpty()
+        val alreadySeen = GatheringJarIntroPrefs.hasSeen(context, SessionManager.currentUserId)
+        if (alreadyCreatedBefore || alreadySeen) {
+            navigateToCreate()
+        } else {
+            pendingCreateGatheringAction = navigateToCreate
+            showGatheringJarIntro = true
+        }
     }
 
     NavHost(
@@ -146,10 +172,7 @@ fun AppNavHost(
             val gatheringsVm: GatheringsViewModel = viewModel()
             GatheringsScreen(
                 onNavigateToFeed = { navController.navigate(Screen.Feed.route) },
-                onCreateGatheringClick = {
-                    gatheringsVm.beginCreateGathering()
-                    navController.navigate(Screen.CreateGathering.route)
-                },
+                onCreateGatheringClick = { requestCreateGathering(gatheringsVm) },
                 onMapClick = { navController.navigate("map") },
                 onChatClick = { navController.navigate("chat_list") },
                 onProfileClick = { navController.navigate(Screen.Profile.route) },
@@ -296,5 +319,21 @@ fun AppNavHost(
                 }
             )
         }
+    }
+
+    if (showGatheringJarIntro) {
+        GatheringJarIntroBottomSheet(
+            onDismiss = {
+                showGatheringJarIntro = false
+                pendingCreateGatheringAction = null
+            },
+            onConfirm = {
+                GatheringJarIntroPrefs.markSeen(context, SessionManager.currentUserId)
+                showGatheringJarIntro = false
+                val action = pendingCreateGatheringAction
+                pendingCreateGatheringAction = null
+                action?.invoke()
+            }
+        )
     }
 }
