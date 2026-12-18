@@ -11,7 +11,7 @@ afterEach(() => {
 async function renderSharingPage(status = 'Active') {
   let render: (html: { head: string[] }, context: { event: object }) => Promise<void> = async () => {};
   vi.stubGlobal('defineNitroPlugin', (plugin: unknown) => plugin);
-  vi.stubGlobal('useRuntimeConfig', () => ({ apiBase: 'http://api.example' }));
+  vi.stubGlobal('useRuntimeConfig', () => ({ apiBase: ' http://api.example/// ' }));
   const fetch = vi.fn().mockResolvedValue({
     announcement: {
       id: 42,

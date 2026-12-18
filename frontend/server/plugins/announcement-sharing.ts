@@ -1,14 +1,14 @@
 import { getRequestURL } from 'h3';
 import { announcementSharing, shareHeadTags } from '../../utils/sharing';
 import type { AnnouncementDetails } from '../../types/announcement';
+import { getBackendUrl } from '../utils/backend-url';
 
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('render:html', async (html, { event }) => {
     const requestUrl = getRequestURL(event);
     const match = requestUrl.pathname.match(/^\/main\/announcement\/([1-9]\d*)\/?$/);
     if (!match) return;
-    const { apiBase } = useRuntimeConfig(event);
-    const backendUrl = apiBase.trim().replace(/\/+$/, '');
+    const backendUrl = getBackendUrl(event);
     if (!backendUrl) return;
     try {
       // fetch the public announcement without forwarding the visitor's session.
