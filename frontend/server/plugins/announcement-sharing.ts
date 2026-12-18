@@ -7,10 +7,12 @@ export default defineNitroPlugin((nitroApp) => {
     const requestUrl = getRequestURL(event);
     const match = requestUrl.pathname.match(/^\/main\/announcement\/([1-9]\d*)\/?$/);
     if (!match) return;
-    const config = useRuntimeConfig(event);
+    const { apiBase } = useRuntimeConfig(event);
+    const backendUrl = apiBase.trim().replace(/\/+$/, '');
+    if (!backendUrl) return;
     try {
       // fetch the public announcement without forwarding the visitor's session.
-      const { announcement } = await $fetch<{ announcement: AnnouncementDetails }>(`${config.apiBase}/api/announcements/${match[1]}`, { timeout: 2000 });
+      const { announcement } = await $fetch<{ announcement: AnnouncementDetails }>(`${backendUrl}/api/announcements/${match[1]}`, { timeout: 2000 });
       if (announcement.status === 'Hidden' || announcement.status === 'Deleted') return;
       const preview = announcementSharing(announcement, requestUrl.origin);
       html.head = html.head.map((tag) => tag.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, ''));

@@ -1,5 +1,3 @@
-const apiTarget = process.env.NUXT_API_PROXY ?? 'http://localhost:8080';
-
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   ssr: false,
@@ -23,13 +21,12 @@ export default defineNuxtConfig({
     },
   },
 
-  // keep the session cookie first-party.
-  routeRules: {
-    '/api/**': { proxy: `${apiTarget}/api/**` },
+  $development: {
+    runtimeConfig: { apiBase: 'http://localhost:8080' },
   },
 
   runtimeConfig: {
-    apiBase: apiTarget,
+    apiBase: '', // NUXT_API_BASE
     public: {
       mapTileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       mapAttribution: '&copy; OpenStreetMap contributors',

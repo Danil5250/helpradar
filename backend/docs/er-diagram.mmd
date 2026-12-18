@@ -1,0 +1,375 @@
+erDiagram
+    %% HelpRadar | PostgreSQL
+    %% Поля без позначки NULL є обов’язковими (NOT NULL).
+    %% UK позначає унікальність одного поля. Складені та часткові обмеження UNIQUE наведено перед таблицями.
+    %% Підпис лінії вказує на зовнішній ключ. Суцільна лінія означає, що FK входить до PK.
+    %% Зв’язки показано лише для зовнішніх ключів у БД.
+
+    %% Облікові записи та профілі
+    %% user_role = guest | person_in_need | volunteer | administrator
+    %% gender_type = male | female | other
+    users {
+        serial id PK
+        varchar(100) first_name
+        varchar(100) last_name
+        varchar(255) password
+        varchar(254) email UK
+        varchar(16) phone_number "NULL"
+        date birth_date "NULL"
+        integer age "NULL"
+        user_role role "DEFAULT 'guest'"
+        gender_type gender "NULL"
+        bigint rnokpp UK "NULL"
+        varchar(255) avatar_url "DEFAULT '/avatar-placeholder.svg'"
+        boolean is_phone_verified "DEFAULT false"
+        boolean is_confirmed_email "DEFAULT false"
+        timestamptz blocked_until "NULL"
+        varchar(500) block_reason "NULL"
+        timestamptz created_at "DEFAULT now()"
+        varchar(255) two_factor_secret "NULL"
+        timestamptz two_factor_enabled_at "NULL"
+        bigint two_factor_last_step "NULL"
+        integer two_factor_failed_count "DEFAULT 0"
+        timestamptz two_factor_locked_until "NULL"
+        timestamptz deleted_at "NULL"
+    }
+
+    persons_in_need {
+        serial id PK
+        varchar(100) region "NULL"
+        varchar(100) city "NULL"
+        varchar(255) street "NULL"
+        integer user_id FK, UK
+        varchar(500) about_me "DEFAULT ''"
+    }
+
+    %% support_type = psychological | humanitarian | informational | material
+    %% working_day = Monday | Tuesday | Wednesday | Thursday | Friday | Saturday | Sunday
+    volunteers {
+        serial id PK
+        varchar(100) region "NULL"
+        varchar(100) city "NULL"
+        support_type[] supports "DEFAULT '{}'"
+        text support_description "DEFAULT ''"
+        integer user_id FK, UK
+        numeric rating "(3,2) | DEFAULT 0"
+        working_day start_working_day "DEFAULT 'Monday'"
+        working_day end_working_day "DEFAULT 'Friday'"
+        varchar(5) start_time "DEFAULT '9:00'"
+        varchar(5) end_time "DEFAULT '17:00'"
+        text description "DEFAULT ''"
+        text moderator_answer "NULL"
+        boolean is_show_my_profile "DEFAULT true"
+    }
+
+    %% Автентифікація та вихідна пошта
+    user_sessions {
+        uuid id PK "DEFAULT gen_random_uuid()"
+        integer user_id FK
+        varchar(64) token_hash UK
+        timestamptz created_at "DEFAULT now()"
+        timestamptz expires_at
+        timestamptz revoked_at "NULL"
+        varchar(64) ip "NULL"
+        varchar(255) user_agent "NULL"
+        timestamptz admin_verified_at "NULL"
+    }
+
+    login_attempts {
+        integer user_id PK, FK
+        integer failed_count "DEFAULT 0"
+        timestamptz window_started_at "NULL"
+        timestamptz locked_until "NULL"
+    }
+
+    email_verification_tokens {
+        uuid id PK "DEFAULT gen_random_uuid()"
+        integer user_id FK
+        varchar(64) token_hash UK
+        timestamptz expires_at
+        timestamptz used_at "NULL"
+        timestamptz created_at "DEFAULT now()"
+        varchar(254) new_email "NULL"
+    }
+
+    password_reset_tokens {
+        uuid id PK "DEFAULT gen_random_uuid()"
+        integer user_id FK
+        varchar(64) token_hash UK
+        timestamptz expires_at
+        timestamptz used_at "NULL"
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    email_outbox {
+        uuid id PK "DEFAULT gen_random_uuid()"
+        varchar(254) to_address
+        varchar(255) subject
+        text text_body
+        text html_body "NULL"
+        varchar(50) kind
+        integer attempts "DEFAULT 0"
+        timestamptz next_attempt_at "DEFAULT now()"
+        timestamptz sent_at "NULL"
+        text last_error "NULL"
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    %% Оголошення та допомога
+    categories {
+        serial id PK
+        varchar(50) name UK
+    }
+
+    %% За наявності PostGIS міграція індексує вираз із approx_longitude та approx_latitude.
+    %% announcement_type = HelpRequest | HelpOffer
+    %% announcement_status = Active | InProgress | Completed | Hidden | Closed | Resolved | Deleted
+    announcements {
+        serial id PK
+        announcement_type type
+        timestamptz date_posted "DEFAULT now()"
+        varchar(255) title "NULL"
+        text details "NULL"
+        text description
+        integer views_count "DEFAULT 0"
+        varchar(255) current_location "NULL"
+        numeric latitude "(9,6) | -90..90"
+        numeric longitude "(9,6) | -180..180"
+        numeric approx_latitude "(9,6)"
+        numeric approx_longitude "(9,6)"
+        integer category_id FK
+        integer responses_count "DEFAULT 0"
+        boolean is_urgent "DEFAULT false"
+        announcement_status status "DEFAULT 'Active'"
+        timestamptz expires_at "> date_posted"
+        timestamptz closed_at "NULL"
+        timestamptz expiry_reminder_sent_at "NULL"
+        boolean is_flagged_for_moderation "DEFAULT false"
+        timestamptz created_at "DEFAULT now()"
+        integer user_id FK
+        integer volunteer_who_complete_id FK "NULL"
+        timestamptz completed_at "NULL"
+        varchar(500) moderation_note "NULL"
+    }
+
+    announcement_photos {
+        serial id PK
+        integer announcement_id FK
+        varchar(100) storage_key UK
+        varchar(50) content_type
+        integer size_bytes
+        smallint position "DEFAULT 0"
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    %% CHECK channel IN ('telegram', 'whatsapp', 'viber', 'x', 'facebook', 'email', 'copy', 'native')
+    announcement_shares {
+        integer announcement_id PK, FK
+        varchar(16) channel PK
+        integer count "DEFAULT 0 | >= 0"
+    }
+
+    %% CHECK (announcement_id IS NOT NULL OR offer_id IS NOT NULL)
+    %% UNIQUE (announcement_id, volunteer_id)
+    %% UNIQUE (announcement_id) WHERE status = 'Accepted'
+    %% UNIQUE (offer_id, requester_id) WHERE announcement_id IS NULL
+    %% CHECK help_status IN ('InProgress', 'Completed')
+    %% CHECK initiated_by IN ('volunteer', 'requester')
+    %% CHECK status IN ('Pending', 'Accepted', 'Rejected')
+    help_responses {
+        serial id PK
+        integer announcement_id FK "NULL"
+        integer volunteer_id FK
+        integer offer_id FK "NULL"
+        varchar(16) initiated_by
+        varchar(16) status "DEFAULT 'Pending'"
+        timestamptz date_created "DEFAULT now()"
+        integer requester_id FK
+        varchar(16) help_status "NULL"
+        timestamptz completed_at "NULL"
+    }
+
+    volunteer_response_events {
+        serial id PK
+        integer announcement_id FK
+        integer volunteer_id FK
+        timestamptz sent_at
+    }
+
+    %% UNIQUE (announcement_id, author_id)
+    comments {
+        serial id PK
+        numeric rating "(3,2) | 1..5"
+        timestamptz date_created "DEFAULT now()"
+        varchar(1000) description "DEFAULT ''"
+        integer author_id FK
+        integer volunteer_id FK
+        integer announcement_id FK
+        timestamptz hidden_at "NULL"
+    }
+
+    %% Збори та платежі. Усі суми вказано в цілих гривнях.
+    %% GatheringStatus = Active | Closed | Hidden | Deleted
+    gatherings {
+        serial id PK
+        varchar(100) title
+        text description
+        varchar(225) who_needs_help
+        varchar(225) where_spent
+        integer goal "> 0"
+        integer collected "DEFAULT 0 | >= 0"
+        varchar(100) jar_url
+        boolean is_urgent "DEFAULT false"
+        varchar(16) status "DEFAULT 'Active'"
+        text report "NULL"
+        timestamptz closed_at "NULL"
+        boolean is_flagged_for_moderation "DEFAULT false"
+        timestamptz created_at "DEFAULT now()"
+        integer category_id FK
+        integer user_id FK
+        integer card_collected "DEFAULT 0 | >= 0"
+        varchar(500) moderation_note "NULL"
+        timestamptz expires_at
+    }
+
+    %% GatheringPhotoKind = photo | report
+    gathering_photos {
+        serial id PK
+        integer gathering_id FK
+        varchar(16) kind
+        varchar(100) storage_key UK
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    gathering_balance_changes {
+        serial id PK
+        integer gathering_id FK
+        integer delta
+        timestamptz changed_at "DEFAULT now()"
+    }
+
+    %% CHECK status IN ('created', 'processing', 'hold', 'success', 'failure', 'reversed', 'expired')
+    gathering_donations {
+        serial id PK
+        uuid reference UK
+        varchar(64) invoice_id UK "NULL"
+        integer gathering_id FK
+        integer amount "> 0"
+        smallint ccy "DEFAULT 980"
+        varchar(16) status "DEFAULT 'created'"
+        varchar(255) failure_reason "NULL"
+        timestamptz last_modified_date "NULL"
+        timestamptz created_at "DEFAULT now()"
+        timestamptz updated_at "DEFAULT now()"
+        timestamptz paid_at "NULL"
+    }
+
+    %% Чати. Повідомлення зберігає Stream.
+    %% subject визначає тип об’єкта для subject_id (announcement або gathering).
+    chat_dialogs {
+        varchar(64) id PK "Stream channel ID"
+        varchar(16) subject
+        integer subject_id
+        integer first_user_id FK
+        integer second_user_id FK
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    chat_blocks {
+        integer blocker_id PK, FK
+        integer blocked_id PK, FK
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    %% Локальні копії повідомлень, на які надійшли скарги.
+    reported_messages {
+        serial id PK
+        varchar(64) stream_message_id UK
+        varchar(64) channel_id "Stream channel ID"
+        integer author_id FK
+        text text "DEFAULT ''"
+        jsonb attachments "DEFAULT '[]'"
+        timestamptz sent_at
+        timestamptz deleted_at "NULL"
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    %% Скарги та модерація. Тип об’єкта визначає, на що вказує target_id.
+    %% UNIQUE (reporter_id, target_type, target_id) WHERE status IN ('Pending', 'InReview')
+    %% CHECK reason IN ('Spam', 'Fraud', 'OffensiveContent', 'PersonalDataViolation', 'Other')
+    %% CHECK status IN ('Pending', 'InReview', 'Resolved', 'Rejected')
+    %% CHECK target_type IN ('Announcement', 'User', 'Message', 'Gathering', 'Comment')
+    complaints {
+        serial id PK
+        varchar(32) reason
+        varchar(500) comment "DEFAULT ''"
+        varchar(16) target_type
+        integer target_id
+        varchar(16) status "DEFAULT 'Pending'"
+        varchar(500) decision "NULL"
+        integer reporter_id FK
+        integer reviewer_id FK "NULL"
+        timestamptz created_at "DEFAULT now()"
+        timestamptz resolved_at "NULL"
+    }
+
+    moderation_locks {
+        varchar(16) target_type PK
+        integer target_id PK
+        integer admin_id FK
+        timestamptz locked_until
+    }
+
+    %% Тригери забороняють UPDATE, DELETE та TRUNCATE.
+    admin_audit_log {
+        bigserial id PK
+        integer admin_id FK
+        varchar(201) admin_name
+        varchar(48) action
+        varchar(16) target_type
+        integer target_id "NULL"
+        varchar(255) target_label "NULL"
+        varchar(500) reason "NULL"
+        jsonb details "DEFAULT '{}'"
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    users ||..o| persons_in_need : user_id
+    users ||..o| volunteers : user_id
+
+    users ||..o{ user_sessions : user_id
+    users ||--o| login_attempts : user_id
+    users ||..o{ email_verification_tokens : user_id
+    users ||..o{ password_reset_tokens : user_id
+
+    categories ||..o{ announcements : category_id
+    users ||..o{ announcements : user_id
+    volunteers |o..o{ announcements : volunteer_who_complete_id
+    announcements ||..o{ announcement_photos : announcement_id
+    announcements ||--o{ announcement_shares : announcement_id
+    announcements |o..o{ help_responses : announcement_id
+    volunteers ||..o{ help_responses : volunteer_id
+    announcements |o..o{ help_responses : offer_id
+    users ||..o{ help_responses : requester_id
+    announcements ||..o{ volunteer_response_events : announcement_id
+    volunteers ||..o{ volunteer_response_events : volunteer_id
+    users ||..o{ comments : author_id
+    volunteers ||..o{ comments : volunteer_id
+    announcements ||..o{ comments : announcement_id
+
+    categories ||..o{ gatherings : category_id
+    users ||..o{ gatherings : user_id
+    gatherings ||..o{ gathering_photos : gathering_id
+    gatherings ||..o{ gathering_balance_changes : gathering_id
+    gatherings ||..o{ gathering_donations : gathering_id
+
+    users ||..o{ chat_dialogs : first_user_id
+    users ||..o{ chat_dialogs : second_user_id
+    users ||--o{ chat_blocks : blocker_id
+    users ||--o{ chat_blocks : blocked_id
+    users ||..o{ reported_messages : author_id
+
+    users ||..o{ complaints : reporter_id
+    users |o..o{ complaints : reviewer_id
+    users ||..o{ moderation_locks : admin_id
+    users ||..o{ admin_audit_log : admin_id
