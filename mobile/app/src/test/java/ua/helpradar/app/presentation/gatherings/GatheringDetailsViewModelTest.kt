@@ -1,5 +1,7 @@
 package ua.helpradar.app.presentation.gatherings
 
+import android.content.Context
+import android.net.Uri
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -13,12 +15,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import ua.helpradar.app.MainDispatcherRule
+import ua.helpradar.app.R
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringStatus
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.CreatePaymentResponse
 import ua.helpradar.app.data.network.dto.PaymentStatusResponse
 import ua.helpradar.app.data.repository.GatheringRepository
+import ua.helpradar.app.util.UiText
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GatheringDetailsViewModelTest {
@@ -158,4 +162,172 @@ class GatheringDetailsViewModelTest {
         assertEquals("failure", viewModel.uiState.value.paymentStatus)
         coVerify(exactly = 1) { repository.getPaymentStatus("invoice-1") }
     }
+
+    @Test
+    fun saveReportWithEmptyOrInvalidTextEmitsToastWithoutErrorScreen() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val closedGathering = sampleGathering().copy(status = GatheringStatus.COMPLETED, isMine = true)
+            val repository = mockk<GatheringRepository>()
+            coEvery { repository.getGathering(9) } returns Resource.Success(closedGathering)
+            val viewModel = GatheringDetailsViewModel(repository)
+
+            viewModel.load(9)
+            advanceUntilIdle()
+
+            listOf("", "   ", "too short", "a".repeat(2_001)).forEach { invalidReport ->
+                viewModel.onReportTextChange(invalidReport)
+                viewModel.saveReport(9)
+
+                assertEquals(
+                    UiText.StringResource(R.string.gathering_report_length_error),
+                    viewModel.uiState.value.toastMessage
+                )
+                assertNull(viewModel.uiState.value.errorMessage)
+                assertEquals(closedGathering, viewModel.uiState.value.gathering)
+
+                viewModel.consumeToastMessage()
+                assertNull(viewModel.uiState.value.toastMessage)
+            }
+            coVerify(exactly = 0) { repository.saveReport(any(), any()) }
+        }
+
+    @Test
+    fun saveReportSuccessAndErrorUseToastAndKeepGatheringVisible() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val closedGathering = sampleGathering().copy(status = GatheringStatus.COMPLETED, isMine = true)
+            val savedReport = "Куплено та передано все необхідне."
+            val updatedGathering = closedGathering.copy(report = savedReport)
+            val repository = mockk<GatheringRepository>()
+            coEvery { repository.getGathering(9) } returns Resource.Success(closedGathering)
+            coEvery { repository.saveReport(9, savedReport) } returnsMany listOf(
+                Resource.Error.fromRes(R.string.error_validation_fields),
+                Resource.Success(updatedGathering)
+            )
+            val viewModel = GatheringDetailsViewModel(repository)
+
+            viewModel.load(9)
+            advanceUntilIdle()
+            viewModel.onReportTextChange("  $savedReport  ")
+
+            viewModel.saveReport(9)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isSaving)
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertEquals(closedGathering, viewModel.uiState.value.gathering)
+            assertEquals(
+                UiText.StringResource(R.string.error_validation_fields),
+                viewModel.uiState.value.toastMessage
+            )
+
+            viewModel.consumeToastMessage()
+            viewModel.saveReport(9)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isSaving)
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertEquals(updatedGathering, viewModel.uiState.value.gathering)
+            assertEquals(savedReport, viewModel.uiState.value.reportText)
+            assertEquals(
+                UiText.StringResource(R.string.gathering_report_saved),
+                viewModel.uiState.value.toastMessage
+            )
+        }
+
+    @Test
+    fun actionAndRefreshErrorsUseToastWhileInitialLoadErrorUsesErrorMessage() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val gathering = sampleGathering().copy(isMine = true)
+            val repository = mockk<GatheringRepository>()
+            val context = mockk<Context>(relaxed = true)
+            val uri = mockk<Uri>(relaxed = true)
+            coEvery { repository.getGathering(9) } returnsMany listOf(
+                Resource.Error.fromRes(R.string.error_load_gathering),
+                Resource.Success(gathering),
+                Resource.Error.fromRes(R.string.error_load_gathering)
+            )
+            coEvery { repository.closeGathering(9) } returns Resource.Error.fromRes(R.string.error_close_gathering)
+            coEvery { repository.deleteGathering(9) } returns Resource.Error.fromRes(R.string.error_delete_gathering)
+            coEvery { repository.addPhoto(context, 9, uri, true) } returns
+                Resource.Error.fromRes(R.string.error_upload_photo)
+            coEvery { repository.removePhoto(9, 4) } returns Resource.Error.fromRes(R.string.error_delete_photo)
+
+            val viewModel = GatheringDetailsViewModel(repository)
+
+            // Initial load failure sets errorMessage because no gathering is loaded yet.
+            viewModel.load(9)
+            advanceUntilIdle()
+            assertEquals(UiText.StringResource(R.string.error_load_gathering), viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.toastMessage)
+
+            // Subsequent load succeeds and clears errorMessage.
+            viewModel.load(9)
+            advanceUntilIdle()
+            assertEquals(gathering, viewModel.uiState.value.gathering)
+            assertNull(viewModel.uiState.value.errorMessage)
+
+            // Refresh failure keeps gathering visible and reports via toast.
+            viewModel.load(9)
+            advanceUntilIdle()
+            assertEquals(gathering, viewModel.uiState.value.gathering)
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertEquals(UiText.StringResource(R.string.error_load_gathering), viewModel.uiState.value.toastMessage)
+
+            viewModel.close(9)
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertEquals(UiText.StringResource(R.string.error_close_gathering), viewModel.uiState.value.toastMessage)
+
+            var deleted = false
+            viewModel.delete(9) { deleted = true }
+            advanceUntilIdle()
+            assertFalse(deleted)
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertEquals(UiText.StringResource(R.string.error_delete_gathering), viewModel.uiState.value.toastMessage)
+
+            viewModel.addPhoto(context, 9, uri, report = true)
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertEquals(UiText.StringResource(R.string.error_upload_photo), viewModel.uiState.value.toastMessage)
+
+            viewModel.removePhoto(9, 4)
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.errorMessage)
+            assertEquals(UiText.StringResource(R.string.error_delete_photo), viewModel.uiState.value.toastMessage)
+        }
+
+    @Test
+    fun closeDeleteAndPhotoActionsUpdateStateOnSuccess() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val activeGathering = sampleGathering().copy(isMine = true)
+            val closedGathering = activeGathering.copy(status = GatheringStatus.COMPLETED)
+            val repository = mockk<GatheringRepository>()
+            val context = mockk<Context>(relaxed = true)
+            val uri = mockk<Uri>(relaxed = true)
+            coEvery { repository.closeGathering(9) } returns Resource.Success(closedGathering)
+            coEvery { repository.addPhoto(context, 9, uri, true) } returns Resource.Success(closedGathering)
+            coEvery { repository.removePhoto(9, 4) } returns Resource.Success(Unit)
+            coEvery { repository.getGathering(9) } returns Resource.Success(closedGathering)
+            coEvery { repository.deleteGathering(9) } returns Resource.Success(Unit)
+
+            val viewModel = GatheringDetailsViewModel(repository)
+
+            viewModel.close(9)
+            advanceUntilIdle()
+            assertEquals(closedGathering, viewModel.uiState.value.gathering)
+            assertFalse(viewModel.uiState.value.isSaving)
+
+            viewModel.addPhoto(context, 9, uri, report = true)
+            advanceUntilIdle()
+            assertEquals(closedGathering, viewModel.uiState.value.gathering)
+            assertFalse(viewModel.uiState.value.isSaving)
+
+            viewModel.removePhoto(9, 4)
+            advanceUntilIdle()
+            assertEquals(closedGathering, viewModel.uiState.value.gathering)
+            coVerify(exactly = 1) { repository.getGathering(9) }
+
+            var deleted = false
+            viewModel.delete(9) { deleted = true }
+            advanceUntilIdle()
+            assertTrue(deleted)
+        }
 }

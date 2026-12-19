@@ -455,6 +455,8 @@
     <string name="gathering_report_title">Звіт</string>
     <string name="gathering_save_report">Зберегти звіт</string>
     <string name="gathering_add_report_photo">Додати фото до звіту</string>
+    <string name="gathering_report_length_error">Текст звіту має містити 10–2000 символів.</string>
+    <string name="gathering_report_saved">Звіт збережено.</string>
     <string name="gathering_delete_dialog_title">Видалити збір?</string>
     <string name="gathering_delete_dialog_text">Цю дію неможливо скасувати</string>
 
