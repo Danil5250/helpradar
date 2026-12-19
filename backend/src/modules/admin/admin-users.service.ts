@@ -388,17 +388,30 @@ export class AdminUsersService {
       await manager.update(
         Volunteer,
         { userId: id },
-        { description: '', supportDescription: '', isShowMyProfile: false },
+        {
+          region: null,
+          city: null,
+          description: '',
+          supportDescription: '',
+          isShowMyProfile: false,
+        },
       );
       await manager.update(
         PersonInNeed,
         { userId: id },
-        { aboutMe: '', street: null },
+        { region: null, city: null, aboutMe: '', street: null },
       );
       await manager.update(
         Announcement,
-        { userId: id, status: Not(AnnouncementStatus.Deleted) },
-        { status: AnnouncementStatus.Deleted },
+        { userId: id },
+        {
+          status: AnnouncementStatus.Deleted,
+          currentLocation: null,
+          latitude: 0,
+          longitude: 0,
+          approxLatitude: 0,
+          approxLongitude: 0,
+        },
       );
       await manager.update(
         Gathering,

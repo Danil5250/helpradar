@@ -4,12 +4,12 @@
     :class="isOpen ? 'h-[calc(100dvh-5rem)]' : 'h-0'"
     :inert="!isOpen"
   >
-    <nav class="h-full flex flex-col gap-5 overflow-y-auto px-8 md:px-12 pt-6 pb-24 text-lg">
+    <nav class="h-full flex flex-col overflow-y-auto px-8 md:px-12 pt-4 pb-24 text-lg">
       <NavItem v-for="item in navItems" :key="item.to" :text="item.text" :to="item.to" :badge="item.badge" :nested="item.nested" />
       <NavItem :text="t('how.nav')" to="/how-it-works" is-last />
 
       <!-- the account block: who is signed in on the left, language and the account buttons on the right -->
-      <div class="mt-4 pt-6 border-t-2 border-sand flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+      <div class="pt-6 border-t-2 border-sand flex flex-col md:flex-row md:items-center md:justify-between gap-5">
         <template v-if="isAuthenticated && user">
           <NuxtLink to="/profile" class="font-montserratMedium flex items-center gap-3 hover:text-forest"
             ><img :src="user.avatarUrl" alt="" class="w-10 h-10 rounded-full object-cover" />{{ user.firstName }} {{ user.lastName }}</NuxtLink

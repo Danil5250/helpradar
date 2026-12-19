@@ -94,7 +94,11 @@ export class User {
   @Column({ type: 'timestamptz', nullable: true, select: false })
   twoFactorLockedUntil: Date | null;
 
-  /** Set when an administrator deleted the account: personal data is anonymised, the row is kept for the audit trail. */
+  /** Set when the user requested self-service deletion while on a retention hold (SRS 3.2.22.5). */
+  @Column({ type: 'timestamptz', nullable: true })
+  deletionRequestedAt: Date | null;
+
+  /** Set when an account was deleted: personal data is anonymised, the row is kept for the audit trail. */
   @Column({ type: 'timestamptz', nullable: true })
   deletedAt: Date | null;
 
