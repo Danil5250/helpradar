@@ -272,7 +272,11 @@ class GatheringsViewModel(
             val matchesCategory = category == null ||
                     item.category.equals(category, ignoreCase = true)
 
-            val matchesStatus = statusFilter == null || item.status == statusFilter
+            val matchesStatus = if (statusFilter == null) {
+                item.status != GatheringStatus.COMPLETED
+            } else {
+                item.status == statusFilter
+            }
 
             matchesQuery && matchesCategory && matchesStatus
         }
