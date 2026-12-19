@@ -11,7 +11,7 @@ async function bootstrap() {
   const config = app.get<AppConfig>(appConfig.KEY);
   configureApp(app, config);
   configureSwagger(app, config.swagger);
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(config.port);
   const docs = config.swagger ? ' (OpenAPI docs: /api/docs)' : '';
   Logger.log(
     `HelpRadar API is running on http://localhost:${config.port}/api${docs}`,

@@ -15,6 +15,7 @@ export interface AppConfig {
   bcryptRounds: number;
   rateLimit: { accountPerMinute: number; authIpPerMinute: number };
   db: {
+    url?: string;
     host: string;
     port: number;
     username: string;
@@ -78,14 +79,29 @@ const list = (value: string | undefined, fallback: string[]): string[] => {
   return items.length > 0 ? items : fallback;
 };
 
-const trustProxy = (value: string | undefined): boolean | number | string => {
-  if (value === undefined || value.trim() === '') return false;
+const trustProxy = (
+  value: string | undefined,
+  isProduction: boolean,
+): boolean | number | string => {
+  if (!value?.trim()) return isProduction ? 1 : false;
   const normalized = value.trim().toLowerCase();
   if (['true', 'yes', 'on'].includes(normalized)) return true;
   if (['false', 'no', 'off', '0'].includes(normalized)) return false;
   const hops = Number.parseInt(normalized, 10);
   return Number.isFinite(hops) ? hops : value.trim();
 };
+
+function parseDatabaseUrl(value: string | undefined): URL | undefined {
+  if (!value?.trim()) return undefined;
+  const url = URL.parse(value.trim());
+  if (!url?.hostname || !['postgres:', 'postgresql:'].includes(url.protocol)) {
+    throw new Error('DATABASE_URL must be a PostgreSQL URL with a host.');
+  }
+  // pg would let these parameters replace the explicit TypeORM SSL settings.
+  url.searchParams.delete('ssl');
+  url.searchParams.delete('sslmode');
+  return url;
+}
 
 export function isLocalHost(host: string): boolean {
   return ['localhost', '127.0.0.1', '::1', '[::1]', 'postgres', 'db'].includes(
@@ -96,7 +112,11 @@ export function isLocalHost(host: string): boolean {
 export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const nodeEnv = env.NODE_ENV ?? 'development';
   const isProduction = nodeEnv === 'production';
-  const appUrl = (env.APP_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
+  const dbUrl = parseDatabaseUrl(env.DATABASE_URL);
+  const appUrl = (env.APP_URL?.trim() || 'http://localhost:5173').replace(
+    /\/+$/,
+    '',
+  );
   const swaggerUsername = env.SWAGGER_USERNAME?.trim();
   const swaggerPassword = env.SWAGGER_PASSWORD;
   const swagger =
@@ -141,22 +161,31 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     isTest: nodeEnv === 'test',
     port: int(env.PORT, 8080),
     appUrl,
-    corsOrigins: list(env.CORS_ORIGINS, [appUrl]),
+    corsOrigins: list(env.CORS_ORIGINS, [appUrl]).map((origin) =>
+      origin.replace(/\/+$/, ''),
+    ),
     swagger,
-    trustProxy: trustProxy(env.TRUST_PROXY),
+    trustProxy: trustProxy(env.TRUST_PROXY, isProduction),
     bcryptRounds: int(env.BCRYPT_ROUNDS, 12),
     rateLimit: {
       accountPerMinute: int(env.RATE_LIMIT_PER_MINUTE, 100),
       authIpPerMinute: int(env.AUTH_RATE_LIMIT_PER_MINUTE, 10),
     },
     db: {
-      host: env.DB_HOST ?? 'localhost',
+      url: dbUrl?.href,
+      // pg gives a host in the query string precedence over the URL hostname.
+      host: dbUrl
+        ? dbUrl.searchParams.getAll('host').at(-1) || dbUrl.hostname
+        : (env.DB_HOST ?? 'localhost'),
       port: int(env.DB_PORT, 5432),
       username: env.DB_USERNAME || env.USER || 'postgres',
       password: env.DB_PASSWORD ? env.DB_PASSWORD : undefined,
       database: env.DB_NAME ?? 'helpradar',
-      ssl: bool(env.DB_SSL, false),
-      sslRejectUnauthorized: bool(env.DB_SSL_REJECT_UNAUTHORIZED, true),
+      ssl: isProduction || bool(env.DB_SSL, false),
+      sslRejectUnauthorized: bool(
+        env.DB_SSL_REJECT_UNAUTHORIZED,
+        !isProduction,
+      ),
       migrationsRun: bool(env.DB_MIGRATIONS_RUN, true),
       allowRemote: bool(env.ALLOW_REMOTE_DB, false),
     },
