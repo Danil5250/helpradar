@@ -1,9 +1,5 @@
 <template>
-  <AdminShell :title="card?.user.name || t('admin.users.title')">
-    <template #actions>
-      <AppButton to="/admin/users" variant="secondary">{{ t('admin.users.back') }}</AppButton>
-    </template>
-
+  <AdminShell :title="card?.user.name || t('admin.users.title')" back-to="/admin/users" :back-label="t('admin.users.back')">
     <LoadingSpinner v-if="loading" />
     <p v-else-if="problem" class="border-l-4 border-radar bg-almost-white rounded-r-lg px-4 py-3" role="alert">{{ problem }}</p>
 

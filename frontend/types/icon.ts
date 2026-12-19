@@ -7,6 +7,7 @@ export type IconName =
   | 'pin'
   | 'calendar'
   | 'user'
+  | 'arrow-left'
   | 'chevron-down'
   | 'trash'
   | 'plus'

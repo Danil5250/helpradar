@@ -1,9 +1,5 @@
 <template>
-  <AdminShell :title="item?.target.label || t('admin.moderation.title')">
-    <template #actions>
-      <AppButton :to="backTo" variant="secondary">{{ backLabel }}</AppButton>
-    </template>
-
+  <AdminShell :title="item?.target.label || t('admin.moderation.title')" :back-to="backTo" :back-label="backLabel">
     <LoadingSpinner v-if="loading" />
     <p v-else-if="problem" class="border-l-4 border-radar bg-almost-white rounded-r-lg px-4 py-3" role="alert">{{ problem }}</p>
 
