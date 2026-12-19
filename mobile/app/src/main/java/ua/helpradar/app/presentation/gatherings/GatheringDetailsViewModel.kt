@@ -25,17 +25,22 @@ class GatheringDetailsViewModel(
 
     fun load(id: Int) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = it.gathering == null, errorMessage = null) }
             when (val result = repository.getGathering(id)) {
                 is Resource.Success -> _uiState.update {
                     it.copy(
                         gathering = result.data,
                         reportText = result.data.report.orEmpty(),
-                        isLoading = false
+                        isLoading = false,
+                        errorMessage = null
                     )
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = result.uiText)
+                    if (it.gathering != null) {
+                        it.copy(isLoading = false, toastMessage = result.uiText)
+                    } else {
+                        it.copy(isLoading = false, errorMessage = result.uiText)
+                    }
                 }
             }
         }
@@ -43,13 +48,13 @@ class GatheringDetailsViewModel(
 
     fun close(id: Int) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            _uiState.update { it.copy(isSaving = true) }
             when (val result = repository.closeGathering(id)) {
                 is Resource.Success -> _uiState.update {
                     it.copy(gathering = result.data, isSaving = false)
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.uiText)
+                    it.copy(isSaving = false, toastMessage = result.uiText)
                 }
             }
         }
@@ -57,11 +62,11 @@ class GatheringDetailsViewModel(
 
     fun delete(id: Int, onDeleted: () -> Unit) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            _uiState.update { it.copy(isSaving = true) }
             when (val result = repository.deleteGathering(id)) {
                 is Resource.Success -> onDeleted()
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.uiText)
+                    it.copy(isSaving = false, toastMessage = result.uiText)
                 }
             }
         }
@@ -77,6 +82,10 @@ class GatheringDetailsViewModel(
 
     fun consumePendingPaymentUrl() {
         _uiState.update { it.copy(pendingPaymentUrl = null) }
+    }
+
+    fun consumeToastMessage() {
+        _uiState.update { it.copy(toastMessage = null) }
     }
 
     fun onPaymentLaunchError(message: UiText) {
@@ -162,14 +171,26 @@ class GatheringDetailsViewModel(
     }
 
     fun saveReport(id: Int) {
+        val trimmedReport = _uiState.value.reportText.trim()
+        if (trimmedReport.length !in REPORT_MIN_LENGTH..REPORT_MAX_LENGTH) {
+            _uiState.update {
+                it.copy(toastMessage = UiText.StringResource(R.string.gathering_report_length_error))
+            }
+            return
+        }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
-            when (val result = repository.saveReport(id, _uiState.value.reportText)) {
+            _uiState.update { it.copy(isSaving = true) }
+            when (val result = repository.saveReport(id, trimmedReport)) {
                 is Resource.Success -> _uiState.update {
-                    it.copy(gathering = result.data, isSaving = false)
+                    it.copy(
+                        gathering = result.data,
+                        reportText = result.data.report.orEmpty(),
+                        isSaving = false,
+                        toastMessage = UiText.StringResource(R.string.gathering_report_saved)
+                    )
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.uiText)
+                    it.copy(isSaving = false, toastMessage = result.uiText)
                 }
             }
         }
@@ -177,13 +198,13 @@ class GatheringDetailsViewModel(
 
     fun addPhoto(context: Context, id: Int, uri: Uri, report: Boolean) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            _uiState.update { it.copy(isSaving = true) }
             when (val result = repository.addPhoto(context, id, uri, report)) {
                 is Resource.Success -> _uiState.update {
                     it.copy(gathering = result.data, isSaving = false)
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.uiText)
+                    it.copy(isSaving = false, toastMessage = result.uiText)
                 }
             }
         }
@@ -191,13 +212,18 @@ class GatheringDetailsViewModel(
 
     fun removePhoto(id: Int, photoId: Int) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            _uiState.update { it.copy(isSaving = true) }
             when (val result = repository.removePhoto(id, photoId)) {
                 is Resource.Success -> load(id)
                 is Resource.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.uiText)
+                    it.copy(isSaving = false, toastMessage = result.uiText)
                 }
             }
         }
+    }
+
+    companion object {
+        private const val REPORT_MIN_LENGTH = 10
+        private const val REPORT_MAX_LENGTH = 2_000
     }
 }

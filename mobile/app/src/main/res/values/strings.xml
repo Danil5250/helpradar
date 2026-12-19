@@ -451,6 +451,8 @@
     <string name="gathering_report_title">Report</string>
     <string name="gathering_save_report">Save report</string>
     <string name="gathering_add_report_photo">Add report photo</string>
+    <string name="gathering_report_length_error">The report must be 10–2000 characters.</string>
+    <string name="gathering_report_saved">The report has been saved.</string>
     <string name="gathering_delete_dialog_title">Delete gathering?</string>
     <string name="gathering_delete_dialog_text">This action cannot be undone</string>
 

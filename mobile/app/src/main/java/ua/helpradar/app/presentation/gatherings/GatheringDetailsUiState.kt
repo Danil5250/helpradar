@@ -8,6 +8,7 @@ data class GatheringDetailsUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val errorMessage: UiText? = null,
+    val toastMessage: UiText? = null,
     val reportText: String = "",
     val donationAmount: String = "100",
     val donationAmountError: UiText? = null,

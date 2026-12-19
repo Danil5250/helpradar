@@ -2,6 +2,7 @@ package ua.helpradar.app.presentation.gatherings
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -67,6 +68,12 @@ fun GatheringDetailsScreen(
         else viewModel.load(gatheringId)
     }
 
+    LaunchedEffect(state.toastMessage) {
+        val message = state.toastMessage ?: return@LaunchedEffect
+        Toast.makeText(context, message.asString(context), Toast.LENGTH_SHORT).show()
+        viewModel.consumeToastMessage()
+    }
+
     LaunchedEffect(state.pendingPaymentUrl) {
         val url = state.pendingPaymentUrl ?: return@LaunchedEffect
         try {
@@ -119,16 +126,16 @@ fun GatheringDetailsScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            val gathering = state.gathering
             when {
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = OliveGreen)
-                state.errorMessage != null -> Text(
+                state.errorMessage != null && gathering == null -> Text(
                     state.errorMessage?.asString().orEmpty(),
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(24.dp)
                 )
-                state.gathering != null -> {
-                    val gathering = state.gathering!!
+                gathering != null -> {
                     val isCompleted = gathering.status == GatheringStatus.COMPLETED
                     val isUrgent = gathering.status == GatheringStatus.URGENT
                     val authorId = gathering.authorId
