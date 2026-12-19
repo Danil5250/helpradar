@@ -12,8 +12,13 @@ for (const file of ['.env.local', '.env']) {
 }
 
 const env = process.env;
+const isTest = process.argv.includes('--test');
 if ((env.NODE_ENV || 'development') === 'production') {
   console.log('[db] production mode: not creating databases automatically.');
+  process.exit(0);
+}
+if (env.DATABASE_URL?.trim() && !isTest) {
+  console.log('[db] DATABASE_URL is set: using the configured database.');
   process.exit(0);
 }
 
@@ -29,21 +34,19 @@ const host = env.DB_HOST || 'localhost';
 const allowRemote = ['1', 'true', 'yes', 'on'].includes(
   String(env.ALLOW_REMOTE_DB || '').toLowerCase(),
 );
-if (!LOCAL_HOSTS.includes(host.toLowerCase()) && !allowRemote) {
+if (!LOCAL_HOSTS.includes(host.toLowerCase()) && (isTest || !allowRemote)) {
   console.error(
-    `[db] Refusing to use the remote database "${host}" in development mode.\n` +
-      '     Set DB_HOST=localhost in backend/.env.local (or ALLOW_REMOTE_DB=true to override).',
+    `[db] Refusing to use the remote database "${host}".\n` +
+      '     Set DB_HOST=localhost in backend/.env.local.',
   );
   process.exit(1);
 }
 
 const baseName = env.DB_NAME || 'helpradar';
-const database = process.argv.includes('--test')
-  ? `${baseName}_test`
-  : baseName;
-if (!/^[A-Za-z0-9_]+$/.test(database)) {
+const database = isTest ? `${baseName}_test` : baseName;
+if (!/^[A-Za-z0-9_]{1,63}$/.test(database)) {
   console.error(
-    `[db] Invalid database name "${database}" (letters, digits and underscores only).`,
+    `[db] Invalid database name "${database}" (1-63 letters, digits or underscores).`,
   );
   process.exit(1);
 }
