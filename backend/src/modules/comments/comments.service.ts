@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import { AppException } from '../../common/errors';
@@ -7,6 +7,8 @@ import { Announcement } from '../announcement/entities/announcement.entity';
 import { AnnouncementStatus } from '../announcement/enums/announcement-status.enum';
 import { AnnouncementType } from '../announcement/enums/announcement-type.enum';
 import type { AuthUser } from '../auth/auth-user';
+import { NotificationsService } from '../notifications/notifications.service';
+import { reviewReceivedTemplate } from '../notifications/notifications.templates';
 import { SignedUrlService } from '../storage/signed-url.service';
 import { User } from '../users/entities/user.entity';
 import { Volunteer } from '../users/entities/volunteer.entity';
@@ -41,6 +43,7 @@ export class CommentsService {
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly moderation: ModerationService,
     private readonly signer: SignedUrlService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   // ---------------------------------------------------------------------------------------------
@@ -56,6 +59,7 @@ export class CommentsService {
       throw new AppException('REVIEW_NOT_ALLOWED');
     const description = dto.description ?? '';
     this.assertCleanText(description);
+    const outboxIds: Array<string | null> = [];
 
     const id = await this.dataSource.transaction(async (manager) => {
       // lock the announcement to prevent duplicate reviews.
@@ -86,8 +90,31 @@ export class CommentsService {
         }),
       );
       await this.recalculateRating(manager, saved.volunteerId);
+      if (this.notifications) {
+        const volunteer = await manager.findOneBy(Volunteer, {
+          id: context.volunteerId,
+        });
+        if (volunteer) {
+          const tpl = reviewReceivedTemplate({
+            authorName: `${user.firstName} ${user.lastName}`,
+            rating: dto.rating,
+            comment: description,
+            title: announcement.title ?? '',
+            link: '/profile',
+          });
+          outboxIds.push(
+            await this.notifications.notify(manager, {
+              userId: volunteer.userId,
+              type: 'review_received',
+              ...tpl,
+            }),
+          );
+        }
+      }
       return saved.id;
     });
+
+    await this.notifications?.deliverAll(outboxIds);
 
     return {
       code: 'REVIEW_SAVED',

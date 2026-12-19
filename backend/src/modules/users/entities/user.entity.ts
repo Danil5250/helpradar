@@ -68,6 +68,14 @@ export class User {
   @Column({ type: 'boolean', default: false })
   isConfirmedEmail: boolean;
 
+  /** SRS 3.2.12.3(b): opt-in for non-mandatory notification e-mails (default true). */
+  @Column({ type: 'boolean', default: true })
+  emailNotificationsEnabled: boolean;
+
+  /** SRS 3.2.12.3(d): preferred language for UI and automated e-mails (default UK). */
+  @Column({ type: 'varchar', length: 2, default: 'uk' })
+  preferredLanguage: 'uk' | 'en';
+
   @Column({ type: 'timestamptz', nullable: true })
   blockedUntil: Date | null;
 

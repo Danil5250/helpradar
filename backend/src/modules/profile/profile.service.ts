@@ -94,6 +94,8 @@ export class ProfileService {
       rating: volunteer ? volunteer.rating : null,
       reviewsCount: await this.reviewsCount(volunteer),
       deletionRequestedAt: user.deletionRequestedAt?.toISOString() ?? null,
+      emailNotificationsEnabled: user.emailNotificationsEnabled,
+      preferredLanguage: user.preferredLanguage === 'en' ? 'en' : 'uk',
       createdAt: user.createdAt.toISOString(),
     };
   }
@@ -105,7 +107,6 @@ export class ProfileService {
   ): Promise<ProfileUpdatedResponseDto> {
     const newEmail =
       dto.email !== undefined ? normalizeEmail(dto.email) : undefined;
-    const locale: MailLocale = dto.locale ?? 'uk';
 
     let outboxId: string | null;
     try {
@@ -119,6 +120,10 @@ export class ProfileService {
         if (dto.firstName !== undefined) user.firstName = dto.firstName;
         if (dto.lastName !== undefined) user.lastName = dto.lastName;
         if (dto.phoneNumber !== undefined) user.phoneNumber = dto.phoneNumber;
+        if (dto.emailNotificationsEnabled !== undefined)
+          user.emailNotificationsEnabled = dto.emailNotificationsEnabled;
+        if (dto.preferredLanguage !== undefined)
+          user.preferredLanguage = dto.preferredLanguage;
         await manager.save(User, user);
 
         if (user.volunteer)
@@ -134,6 +139,8 @@ export class ProfileService {
           user.id,
           newEmail,
         );
+        const locale: MailLocale =
+          dto.locale ?? (user.preferredLanguage === 'en' ? 'en' : 'uk');
         const message = emailChangeEmail(
           locale,
           user.firstName,

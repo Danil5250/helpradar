@@ -1,5 +1,5 @@
 import { applyFeedFilters, searchExcerpt } from '../../common/feed-search';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
@@ -15,6 +15,8 @@ import { MailService } from '../email/mail.service';
 import { expiryReminderEmail } from '../email/mail.templates';
 import { GeocodingService } from '../geocoding/geocoding.service';
 import { HelpResponse } from '../help/entities/help-response.entity';
+import { NotificationsService } from '../notifications/notifications.service';
+import { announcementExpiringTemplate } from '../notifications/notifications.templates';
 import { Role } from '../users/enums/role.enum';
 import { FileStorage } from '../storage/file-storage';
 import { ImageSanitizerService } from '../storage/image-sanitizer.service';
@@ -99,6 +101,7 @@ export class AnnouncementService {
     private readonly comments: CommentsService,
     @Inject(appConfig.KEY)
     private readonly config: ConfigType<typeof appConfig>,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private hasPostgis(): Promise<boolean> {
@@ -807,8 +810,20 @@ export class AnnouncementService {
           { expiryReminderSentAt: new Date() },
         );
         if (!claimed.affected) return null;
+        if (this.notifications) {
+          const tpl = announcementExpiringTemplate({
+            title: entity.title ?? '',
+            link: '/my-announcements',
+          });
+          return this.notifications.notify(manager, {
+            userId: entity.user.id,
+            type: 'announcement_expiring',
+            emailKind: 'expiry-reminder',
+            ...tpl,
+          });
+        }
         const message = expiryReminderEmail(
-          'uk',
+          entity.user.preferredLanguage === 'en' ? 'en' : 'uk',
           entity.user.firstName,
           entity.title ?? '',
           `${this.config.appUrl}/my-announcements`,

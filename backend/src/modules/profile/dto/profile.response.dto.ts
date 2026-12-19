@@ -24,5 +24,9 @@ export class ProfileResponseDto {
   reviewsCount: number;
   /** Set when a self-service deletion request is waiting on a retention hold (SRS 3.2.22.5). */
   deletionRequestedAt: string | null;
+  /** SRS 3.2.12.3(b): non-mandatory e-mail notifications opt-in. */
+  emailNotificationsEnabled: boolean;
+  /** SRS 3.2.12.3(d): preferred language for UI and automated e-mails. */
+  preferredLanguage: 'uk' | 'en';
   createdAt: string;
 }

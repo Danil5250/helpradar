@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
@@ -23,6 +23,11 @@ import {
   accountDeletedEmail,
   accountUnblockedEmail,
 } from '../email/mail.templates';
+import { NotificationsService } from '../notifications/notifications.service';
+import {
+  accountStatusTemplate,
+  complaintResolvedTemplate,
+} from '../notifications/notifications.templates';
 import {
   Gathering,
   GatheringStatus,
@@ -75,6 +80,7 @@ export class AdminUsersService {
     private readonly mail: MailService,
     @Inject(appConfig.KEY)
     private readonly config: ConfigType<typeof appConfig>,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   /** SRS 3.2.22.2: search by name / e-mail, filter by status and role, 20 per page. */
@@ -216,7 +222,7 @@ export class AdminUsersService {
       days === null
         ? PERMANENT_BLOCK
         : new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-    const outboxId = await this.dataSource.transaction(async (manager) => {
+    const outboxIds = await this.dataSource.transaction(async (manager) => {
       const user = await this.lock(manager, id);
       if (user.deletedAt) throw new AppException('USER_NOT_ACTIVE');
       if (user.role === Role.Administrator)
@@ -225,6 +231,15 @@ export class AdminUsersService {
         blockedUntil: until,
         blockReason: reason,
       });
+      const openComplaints = this.notifications
+        ? await manager.find(Complaint, {
+            where: {
+              targetType: ComplaintTargetType.User,
+              targetId: id,
+              status: In(OPEN_COMPLAINT_STATUSES),
+            },
+          })
+        : [];
       // complaints about the user are answered by the block
       await manager.update(
         Complaint,
@@ -240,6 +255,27 @@ export class AdminUsersService {
           resolvedAt: new Date(),
         },
       );
+      const queued: Array<string | null> = [];
+      if (this.notifications && openComplaints.length > 0) {
+        const reporterIds = [
+          ...new Set(openComplaints.map((c) => c.reporterId)),
+        ];
+        for (const reporterId of reporterIds) {
+          const tpl = complaintResolvedTemplate({
+            targetLabel: `${user.firstName} ${user.lastName}`,
+            outcome: 'Resolved',
+            link: '/main',
+          });
+          queued.push(
+            await this.notifications.notify(manager, {
+              userId: reporterId,
+              type: 'complaint_resolved',
+              emailKind: 'complaint-resolved',
+              ...tpl,
+            }),
+          );
+        }
+      }
       await this.audit.log(manager, admin, {
         action: 'user_block',
         targetType: 'User',
@@ -248,21 +284,28 @@ export class AdminUsersService {
         reason,
         details: { days, until: until.toISOString() },
       });
-      return this.enqueue(
-        manager,
-        user,
-        accountBlockedEmail(
-          'uk',
-          user.firstName,
-          days === null ? null : until,
-          reason,
-          this.config.appUrl,
+      queued.push(
+        await this.enqueue(
+          manager,
+          user,
+          accountBlockedEmail(
+            user.preferredLanguage === 'en' ? 'en' : 'uk',
+            user.firstName,
+            days === null ? null : until,
+            reason,
+            this.config.appUrl,
+          ),
+          'account-blocked',
         ),
-        'account-blocked',
       );
+      return queued;
     });
     await this.sessions.revokeAllForUser(id);
-    await this.deliver(outboxId);
+    if (this.notifications) {
+      await this.notifications.deliverAll(outboxIds);
+    } else {
+      await this.deliver(outboxIds[outboxIds.length - 1] ?? null);
+    }
     return this.card(id);
   }
 
@@ -278,11 +321,20 @@ export class AdminUsersService {
         targetId: id,
         targetLabel: `${user.firstName} ${user.lastName}`,
       });
+      if (this.notifications) {
+        const tpl = accountStatusTemplate({ kind: 'unblocked' });
+        await this.notifications.notify(manager, {
+          userId: id,
+          type: 'account_status',
+          sendEmail: false,
+          ...tpl,
+        });
+      }
       return this.enqueue(
         manager,
         user,
         accountUnblockedEmail(
-          'uk',
+          user.preferredLanguage === 'en' ? 'en' : 'uk',
           user.firstName,
           `${this.config.appUrl}/login`,
         ),
@@ -344,6 +396,17 @@ export class AdminUsersService {
         targetId: id,
         targetLabel: `${user.firstName} ${user.lastName}`,
       });
+      if (this.notifications) {
+        const tpl = accountStatusTemplate({
+          kind: grant ? 'admin_granted' : 'admin_revoked',
+        });
+        await this.notifications.notify(manager, {
+          userId: id,
+          type: 'account_status',
+          sendEmail: false,
+          ...tpl,
+        });
+      }
     });
     return this.card(id);
   }
@@ -364,7 +427,12 @@ export class AdminUsersService {
       const notice = await this.enqueue(
         manager,
         user,
-        accountDeletedEmail('uk', user.firstName, reason, this.config.appUrl),
+        accountDeletedEmail(
+          user.preferredLanguage === 'en' ? 'en' : 'uk',
+          user.firstName,
+          reason,
+          this.config.appUrl,
+        ),
         'account-deleted',
       );
       await manager.update(User, id, {

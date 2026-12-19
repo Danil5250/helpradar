@@ -108,6 +108,7 @@ export class AuthService {
             phoneNumber: dto.phoneNumber ?? null,
             role: dto.role,
             isConfirmedEmail: false,
+            preferredLanguage: locale,
           }),
         );
         if (dto.role === Role.Volunteer) {

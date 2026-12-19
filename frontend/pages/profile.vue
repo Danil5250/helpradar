@@ -133,6 +133,15 @@
             <ProfileReviewsList :user-id="profile.id" @updated="load" />
           </div>
 
+          <ProfileNotificationSettings
+            :enabled="profile.emailNotificationsEnabled"
+            @updated="
+              (value) => {
+                if (profile) profile.emailNotificationsEnabled = value;
+              }
+            "
+          />
+
           <ProfileDeleteAccountSection />
         </div>
       </section>

@@ -36,4 +36,5 @@ export type IconName =
   | 'search'
   | 'pencil'
   | 'info'
+  | 'bell'
   | 'star';

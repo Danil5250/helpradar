@@ -424,6 +424,22 @@
     "cancelled_flash": "Account deletion request cancelled.",
     "last_admin_blocked": "You are the last active administrator on the platform. Assign another administrator before deleting this account."
   },
+  "notifications": {
+    "nav": "Notifications",
+    "title": "Notifications",
+    "helmet": "Notifications - HelpRadar",
+    "mark_all_read": "Mark all read",
+    "all": "All",
+    "unread": "Unread",
+    "empty": "No notifications yet.",
+    "empty_unread": "No unread notifications.",
+    "view_all": "All notifications",
+    "open": "Open",
+    "settings_title": "Notification settings",
+    "email_toggle_label": "E-mail notifications",
+    "email_toggle_hint": "Receive e-mails about new responses, help confirmations, reviews, moderation decisions, expiry reminders, and unread chat messages (when offline for over 15 min). Essential security e-mails (activation, password reset, account blocks) are always sent.",
+    "settings_saved": "Notification settings saved."
+  },
   "member_since": "Member since {date}",
   "view_public_profile": "See my public profile",
   "reviews": "Reviews",

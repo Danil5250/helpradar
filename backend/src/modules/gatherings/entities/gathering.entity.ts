@@ -76,6 +76,10 @@ export class Gathering {
   @Column({ type: 'timestamptz' })
   expiresAt: Date;
 
+  /** Set once the 24-hour expiry reminder has been sent for the current deadline. */
+  @Column({ type: 'timestamptz', nullable: true })
+  expiryReminderSentAt: Date | null;
+
   @Column({ type: 'boolean', default: false })
   isFlaggedForModeration: boolean;
 

@@ -20,6 +20,8 @@ export interface Profile {
   rating: number | null;
   reviewsCount: number;
   deletionRequestedAt: string | null;
+  emailNotificationsEnabled: boolean;
+  preferredLanguage: 'uk' | 'en';
   createdAt: string;
 }
 
@@ -34,6 +36,8 @@ export interface ProfilePayload {
   supports?: SupportType[];
   email?: string;
   locale?: string;
+  emailNotificationsEnabled?: boolean;
+  preferredLanguage?: 'uk' | 'en';
 }
 
 export interface ProfileUpdated {

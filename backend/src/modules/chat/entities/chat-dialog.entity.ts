@@ -28,6 +28,13 @@ export class ChatDialog {
   @Column({ type: 'int' })
   secondUserId: number;
 
+  /** Last Stream message id for which an offline e-mail reminder was queued (SRS 3.2.16.3 step 6). */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  lastNotifiedMessageId: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  lastNotifiedAt: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 }

@@ -47,6 +47,16 @@ const isNotFound = (error: unknown): boolean => {
   return failure?.status === 404 || failure?.response?.status === 404;
 };
 
+export interface OfflineUnreadCandidate {
+  channelId: string;
+  messageId: string;
+  senderStreamId: string;
+  recipientStreamId: string;
+  text: string;
+  attachmentsCount: number;
+  createdAt: Date;
+}
+
 @Injectable()
 export class StreamGateway {
   private readonly logger = new Logger(StreamGateway.name);
@@ -57,6 +67,10 @@ export class StreamGateway {
     @Inject(appConfig.KEY)
     private readonly config: ConfigType<typeof appConfig>,
   ) {}
+
+  isConfigured(): boolean {
+    return Boolean(this.config.stream.apiKey && this.config.stream.apiSecret);
+  }
 
   async createSession(user: ChatUser) {
     return this.run(async (client) => {
@@ -200,6 +214,94 @@ export class StreamGateway {
         ids.push(...channels.map(({ channel }) => channel.id));
         if (channels.length < CHATS_PAGE_SIZE) return ids;
       }
+    });
+  }
+
+  /**
+   * SRS 3.2.16.3 step 6: returns recent dialogues whose latest unread message belongs to a
+   * recipient who has been offline for at least `offlineThresholdMs`.
+   */
+  async findOfflineUnreadCandidates(
+    offlineThresholdMs = 15 * 60_000,
+    now = Date.now(),
+  ): Promise<OfflineUnreadCandidate[]> {
+    if (!this.isConfigured()) return [];
+    const lookbackIso = new Date(now - 24 * 60 * 60_000).toISOString();
+    return this.run(async (client) => {
+      const response = await client.queryChannelsRequest(
+        {
+          type: CHAT_CHANNEL_TYPE,
+          last_message_at: { $gte: lookbackIso },
+        } as never,
+        [{ last_message_at: -1 }],
+        {
+          state: true,
+          message_limit: 1,
+          watch: false,
+          presence: false,
+          limit: 30,
+        },
+      );
+      const candidates: OfflineUnreadCandidate[] = [];
+      for (const entry of response) {
+        const channelId = entry.channel?.id;
+        const latest = entry.messages?.[entry.messages.length - 1];
+        if (
+          !channelId ||
+          !latest ||
+          latest.deleted_at ||
+          latest.type === 'deleted'
+        )
+          continue;
+        const senderStreamId = latest.user?.id;
+        const createdAt = latest.created_at
+          ? new Date(String(latest.created_at))
+          : null;
+        if (!senderStreamId || !createdAt) continue;
+
+        const members = entry.members ?? [];
+        const recipient = members.find((m) => m.user_id !== senderStreamId);
+        if (!recipient?.user_id) continue;
+
+        const readState = (entry.read ?? []).find(
+          (r) => r.user?.id === recipient.user_id,
+        );
+        const lastRead = readState?.last_read
+          ? new Date(String(readState.last_read))
+          : null;
+        if (lastRead && lastRead.getTime() >= createdAt.getTime()) continue;
+
+        const online = Boolean(recipient.user?.online);
+        const lastActiveMs = recipient.user?.last_active
+          ? Date.parse(String(recipient.user.last_active))
+          : 0;
+        if (online) continue;
+        if (
+          Number.isFinite(lastActiveMs) &&
+          lastActiveMs > 0 &&
+          now - lastActiveMs < offlineThresholdMs
+        ) {
+          continue;
+        }
+        // also wait for message age itself >= 15 min when recipient has never been active
+        if (
+          (!lastActiveMs || !Number.isFinite(lastActiveMs)) &&
+          now - createdAt.getTime() < offlineThresholdMs
+        ) {
+          continue;
+        }
+
+        candidates.push({
+          channelId,
+          messageId: latest.id,
+          senderStreamId,
+          recipientStreamId: recipient.user_id,
+          text: latest.text ?? '',
+          attachmentsCount: (latest.attachments ?? []).length,
+          createdAt,
+        });
+      }
+      return candidates;
     });
   }
 

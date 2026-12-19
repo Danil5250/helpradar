@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In } from 'typeorm';
@@ -16,7 +16,14 @@ import {
   OPEN_COMPLAINT_STATUSES,
 } from '../complaints/complaint.types';
 import { Complaint } from '../complaints/entities/complaint.entity';
+import { ReportedMessage } from '../complaints/entities/reported-message.entity';
 import { ReportedMessagesService } from '../complaints/reported-messages.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import {
+  complaintResolvedTemplate,
+  moderationDecisionTemplate,
+  type ModerationObjectKind,
+} from '../notifications/notifications.templates';
 import {
   ModerationTargetsService,
   type TargetSummary,
@@ -117,6 +124,7 @@ export class ModerationService {
     @Inject(appConfig.KEY)
     private readonly config: ConfigType<typeof appConfig>,
     private readonly messages?: ReportedMessagesService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   /**
@@ -306,7 +314,7 @@ export class ModerationService {
     decision: ModerationDecision,
     reason: string | null,
   ) {
-    const outboxId = await this.dataSource.transaction(async (manager) => {
+    const outboxIds = await this.dataSource.transaction(async (manager) => {
       if (!(await this.acquire(manager, admin, type, id))) {
         const [lock] = (
           await this.activeLocks([{ type, id }], manager)
@@ -321,7 +329,22 @@ export class ModerationService {
       if (!allowedDecisions(target).includes(decision))
         throw new AppException('MODERATION_ACTION_UNAVAILABLE');
 
-      const notice = await this.apply(manager, type, id, decision, reason);
+      const openComplaints = this.notifications
+        ? await manager.find(Complaint, {
+            where: {
+              targetType: type,
+              targetId: id,
+              status: In(OPEN_COMPLAINT_STATUSES),
+            },
+          })
+        : [];
+      const outcome: 'Resolved' | 'Rejected' =
+        decision === 'approve' ? 'Rejected' : 'Resolved';
+
+      const queued: Array<string | null> = [];
+      const applied = await this.apply(manager, type, id, decision, reason);
+      queued.push(applied.outboxId);
+
       await manager.update(
         Complaint,
         { targetType: type, targetId: id, status: In(OPEN_COMPLAINT_STATUSES) },
@@ -338,6 +361,28 @@ export class ModerationService {
           resolvedAt: new Date(),
         },
       );
+
+      if (this.notifications && openComplaints.length > 0) {
+        const reporterIds = [
+          ...new Set(openComplaints.map((c) => c.reporterId)),
+        ].filter((reporterId) => reporterId !== applied.authorId);
+        for (const reporterId of reporterIds) {
+          const tpl = complaintResolvedTemplate({
+            targetLabel: target.label,
+            outcome,
+            link: '/main',
+          });
+          queued.push(
+            await this.notifications.notify(manager, {
+              userId: reporterId,
+              type: 'complaint_resolved',
+              emailKind: 'complaint-resolved',
+              ...tpl,
+            }),
+          );
+        }
+      }
+
       await manager.delete(ModerationLock, { targetType: type, targetId: id });
       await this.audit.log(manager, admin, {
         action: `moderation_${decision}` as AdminAction,
@@ -347,26 +392,32 @@ export class ModerationService {
         reason,
         details: { previousStatus: target.status },
       });
-      return notice;
+      return queued;
     });
-    if (outboxId)
-      await this.mail.deliver(outboxId).catch((error: unknown) => {
-        this.logger.warn(
-          `Moderation notice ${outboxId} stays queued: ${error instanceof Error ? error.message : 'unknown error'}`,
-        );
-      });
+    if (this.notifications) {
+      await this.notifications.deliverAll(outboxIds);
+    } else {
+      for (const outboxId of outboxIds) {
+        if (!outboxId) continue;
+        await this.mail.deliver(outboxId).catch((error: unknown) => {
+          this.logger.warn(
+            `Moderation notice ${outboxId} stays queued: ${error instanceof Error ? error.message : 'unknown error'}`,
+          );
+        });
+      }
+    }
     // the decided item is shown again, but not reserved any more
     return this.open(admin, type, id, false);
   }
 
-  /** Changes the object itself and queues the author's notice; returns the outbox id of the notice. */
+  /** Changes the object itself and queues the author's notice; returns the outbox id of the notice and author id. */
   private async apply(
     manager: EntityManager,
     type: ModeratedType,
     id: number,
     decision: ModerationDecision,
     reason: string | null,
-  ): Promise<string | null> {
+  ): Promise<{ outboxId: string | null; authorId: number | null }> {
     if (type === ComplaintTargetType.Announcement) {
       const a = await manager.findOneOrFail(Announcement, {
         where: { id },
@@ -383,7 +434,7 @@ export class ModerationService {
       if (decision !== 'approve')
         changes.moderationNote = decision === 'restore' ? null : reason;
       await manager.update(Announcement, id, changes);
-      return this.notify(
+      const outboxId = await this.notify(
         manager,
         a.user,
         decision,
@@ -392,6 +443,7 @@ export class ModerationService {
         reason,
         `/main/announcement/${id}`,
       );
+      return { outboxId, authorId: a.userId };
     }
     if (type === ComplaintTargetType.Gathering) {
       const g = await manager.findOneOrFail(Gathering, {
@@ -409,7 +461,7 @@ export class ModerationService {
       if (decision !== 'approve')
         changes.moderationNote = decision === 'restore' ? null : reason;
       await manager.update(Gathering, id, changes);
-      return this.notify(
+      const outboxId = await this.notify(
         manager,
         g.user,
         decision,
@@ -418,13 +470,32 @@ export class ModerationService {
         reason,
         `/gatherings/${id}`,
       );
+      return { outboxId, authorId: g.userId };
     }
     if (type === ComplaintTargetType.Message) {
+      const msg = await manager.findOne(ReportedMessage, { where: { id } });
       if (decision === 'delete') {
         if (!this.messages) throw new AppException('CHAT_UNAVAILABLE');
         await this.messages.remove(manager, id);
       }
-      return null;
+      let outboxId: string | null = null;
+      if (this.notifications && msg) {
+        const tpl = moderationDecisionTemplate({
+          decision,
+          object: 'message',
+          title: msg.text.slice(0, 80),
+          reason,
+          link: '/chat',
+        });
+        outboxId = await this.notifications.notify(manager, {
+          userId: msg.authorId,
+          type: 'moderation_decision',
+          emailKind: `moderation-${decision}`,
+          sendEmail: decision !== 'approve',
+          ...tpl,
+        });
+      }
+      return { outboxId, authorId: msg?.authorId ?? null };
     }
     if (type === ComplaintTargetType.Comment) {
       const c = await manager.findOneByOrFail(Comment, { id });
@@ -434,22 +505,57 @@ export class ModerationService {
         });
         await recalculateVolunteerRating(manager, c.volunteerId);
       }
+      let outboxId: string | null = null;
+      if (this.notifications) {
+        const tpl = moderationDecisionTemplate({
+          decision,
+          object: 'comment',
+          title: c.description.slice(0, 80),
+          reason,
+          link: '/profile',
+        });
+        outboxId = await this.notifications.notify(manager, {
+          userId: c.authorId,
+          type: 'moderation_decision',
+          emailKind: `moderation-${decision}`,
+          sendEmail: decision !== 'approve',
+          ...tpl,
+        });
+      }
+      return { outboxId, authorId: c.authorId };
     }
-    return null;
+    return { outboxId: null, authorId: null };
   }
 
   private async notify(
     manager: EntityManager,
     author: User,
     decision: ModerationDecision,
-    object: 'announcement' | 'gathering',
+    object: ModerationObjectKind,
     title: string,
     reason: string | null,
     path: string,
   ): Promise<string | null> {
+    if (this.notifications) {
+      const tpl = moderationDecisionTemplate({
+        decision,
+        object,
+        title,
+        reason,
+        link: path,
+      });
+      return this.notifications.notify(manager, {
+        userId: author.id,
+        type: 'moderation_decision',
+        emailKind: `moderation-${decision}`,
+        sendEmail: decision !== 'approve',
+        ...tpl,
+      });
+    }
     if (decision === 'approve' || !author.email.includes('@')) return null;
+    if (object !== 'announcement' && object !== 'gathering') return null;
     const message = moderationNoticeEmail(
-      'uk',
+      author.preferredLanguage === 'en' ? 'en' : 'uk',
       author.firstName,
       decision as ModerationNoticeKind,
       object,

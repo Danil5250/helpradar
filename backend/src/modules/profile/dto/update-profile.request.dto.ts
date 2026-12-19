@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsIn,
@@ -132,4 +133,20 @@ export class UpdateProfileRequestDto {
   @IsOptional()
   @IsIn(['uk', 'en'])
   locale?: 'uk' | 'en';
+
+  @ApiPropertyOptional({
+    description:
+      'SRS 3.2.12.3(b): opt-in for non-mandatory e-mail notifications',
+  })
+  @IsOptional()
+  @IsBoolean()
+  emailNotificationsEnabled?: boolean;
+
+  @ApiPropertyOptional({
+    enum: ['uk', 'en'],
+    description: 'SRS 3.2.12.3(d): preferred UI and e-mail language',
+  })
+  @IsOptional()
+  @IsIn(['uk', 'en'])
+  preferredLanguage?: 'uk' | 'en';
 }

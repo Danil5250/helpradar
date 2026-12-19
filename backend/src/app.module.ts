@@ -21,6 +21,7 @@ import { GatheringsModule } from './modules/gatherings/gatherings.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ComplaintsModule } from './modules/complaints/complaints.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { AdminModule } from './modules/admin/admin.module';
     PaymentsModule,
     ComplaintsModule,
     AdminModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
 })
