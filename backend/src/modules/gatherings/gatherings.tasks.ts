@@ -14,4 +14,11 @@ export class GatheringsTasks {
     const closed = await this.gatherings.closeExpired();
     if (closed) this.logger.log(`Closed ${closed} expired gathering(s)`);
   }
+
+  @Cron(CronExpression.EVERY_MINUTE)
+  async sendExpiryReminders(): Promise<void> {
+    const reminded = await this.gatherings.sendExpiryReminders();
+    if (reminded)
+      this.logger.log(`Sent ${reminded} gathering expiry reminder(s)`);
+  }
 }

@@ -6,6 +6,7 @@
   >
     <nav class="h-full flex flex-col overflow-y-auto px-8 md:px-12 pt-4 pb-24 text-lg">
       <NavItem v-for="item in navItems" :key="item.to" :text="item.text" :to="item.to" :badge="item.badge" :nested="item.nested" />
+      <NavItem v-if="isAuthenticated" :text="t('notifications.nav')" to="/notifications" :badge="notificationsUnread" />
       <NavItem :text="t('how.nav')" to="/how-it-works" is-last />
 
       <!-- the account block: who is signed in on the left, language and the account buttons on the right -->
@@ -40,6 +41,7 @@ const emit = defineEmits<{ logout: [] }>();
 
 // Composables
 const { user, isAuthenticated } = useAuth();
+const { unreadCount: notificationsUnread } = useNotifications();
 
 // Utils
 const { t } = useI18n();

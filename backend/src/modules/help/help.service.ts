@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import {
   DataSource,
@@ -14,6 +14,15 @@ import { AnnouncementType } from '../announcement/enums/announcement-type.enum';
 import type { AuthUser } from '../auth/auth-user';
 import { CommentsService } from '../comments/comments.service';
 import { Comment } from '../comments/entities/comment.entity';
+import { NotificationsService } from '../notifications/notifications.service';
+import {
+  helpAcceptedTemplate,
+  helpCancelledTemplate,
+  helpCompletedTemplate,
+  helpDeclinedTemplate,
+  helpWithdrawnTemplate,
+  newResponseTemplate,
+} from '../notifications/notifications.templates';
 import { SignedUrlService } from '../storage/signed-url.service';
 import { User } from '../users/entities/user.entity';
 import { Volunteer } from '../users/entities/volunteer.entity';
@@ -36,6 +45,7 @@ export class HelpService {
     @InjectRepository(Comment) private readonly reviews: Repository<Comment>,
     private readonly comments: CommentsService,
     private readonly signer: SignedUrlService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async mine(user: AuthUser): Promise<{ items: HelpConnectionDto[] }> {
@@ -131,19 +141,37 @@ export class HelpService {
     this.assertRole(user, Role.Volunteer);
     const volunteer = await this.volunteers.findOneBy({ userId: user.id });
     if (!volunteer) throw new AppException('HELP_NOT_ALLOWED');
+    const outboxIds: Array<string | null> = [];
     const id = await this.dataSource.transaction(async (manager) => {
       const request = await this.lockRequest(manager, requestId);
       this.assertActive(request);
       if (request.userId === user.id)
         throw new AppException('HELP_NOT_ALLOWED');
-      return this.saveResponse(
+      const responseId = await this.saveResponse(
         manager,
         request,
         volunteer.id,
         'volunteer',
         null,
       );
+      if (this.notifications) {
+        const tpl = newResponseTemplate({
+          actorName: `${user.firstName} ${user.lastName}`,
+          title: request.title ?? '',
+          kind: 'request_response',
+          link: `/main/announcement/${request.id}`,
+        });
+        outboxIds.push(
+          await this.notifications.notify(manager, {
+            userId: request.userId,
+            type: 'new_response',
+            ...tpl,
+          }),
+        );
+      }
+      return responseId;
     });
+    await this.notifications?.deliverAll(outboxIds);
     return this.getOne(id, user);
   }
 
@@ -153,6 +181,7 @@ export class HelpService {
     requestId: number,
   ): Promise<HelpConnectionDto> {
     this.assertRole(user, Role.PersonInNeed);
+    const outboxIds: Array<string | null> = [];
     const id = await this.dataSource.transaction(async (manager) => {
       const request = await this.lockRequest(manager, requestId);
       if (request.userId !== user.id)
@@ -176,14 +205,31 @@ export class HelpService {
         volunteer.userId === user.id
       )
         throw new AppException('HELP_NOT_ALLOWED');
-      return this.saveResponse(
+      const responseId = await this.saveResponse(
         manager,
         request,
         volunteer.id,
         'requester',
         offerId,
       );
+      if (this.notifications) {
+        const tpl = newResponseTemplate({
+          actorName: `${user.firstName} ${user.lastName}`,
+          title: request.title ?? '',
+          kind: 'offer_request',
+          link: '/my-help',
+        });
+        outboxIds.push(
+          await this.notifications.notify(manager, {
+            userId: volunteer.userId,
+            type: 'new_response',
+            ...tpl,
+          }),
+        );
+      }
+      return responseId;
     });
+    await this.notifications?.deliverAll(outboxIds);
     return this.getOne(id, user);
   }
 
@@ -192,6 +238,7 @@ export class HelpService {
     offerId: number,
   ): Promise<HelpConnectionDto> {
     this.assertRole(user, Role.PersonInNeed);
+    const outboxIds: Array<string | null> = [];
     const id = await this.dataSource.transaction(async (manager) => {
       const offer = await this.lockOffer(manager, offerId);
       this.assertActive(offer);
@@ -229,8 +276,24 @@ export class HelpService {
         'responsesCount',
         1,
       );
+      if (this.notifications) {
+        const tpl = newResponseTemplate({
+          actorName: `${user.firstName} ${user.lastName}`,
+          title: offer.title ?? '',
+          kind: 'offer_request',
+          link: '/my-help',
+        });
+        outboxIds.push(
+          await this.notifications.notify(manager, {
+            userId: volunteer.userId,
+            type: 'new_response',
+            ...tpl,
+          }),
+        );
+      }
       return response.id;
     });
+    await this.notifications?.deliverAll(outboxIds);
     return this.getOne(id, user);
   }
 
@@ -241,6 +304,7 @@ export class HelpService {
   ): Promise<HelpConnectionDto> {
     const existing = await this.responses.findOneBy({ id });
     if (!existing) throw new AppException('HELP_RESPONSE_NOT_FOUND');
+    const outboxIds: Array<string | null> = [];
     await this.dataSource.transaction(async (manager) => {
       // lock the announcement before its response to keep actions serialized.
       const isDirect = existing.announcementId === null;
@@ -267,6 +331,14 @@ export class HelpService {
       if (!this.actions(response, user).includes(action))
         throw new AppException('HELP_ACTION_UNAVAILABLE');
 
+      const actorName = `${user.firstName} ${user.lastName}`;
+      const title = announcement.title ?? '';
+      const counterpartyId =
+        user.id === response.requesterId
+          ? volunteer.userId
+          : response.requesterId;
+      let competingVolunteerUserIds: number[] = [];
+
       if (action === 'accept') {
         if (isBlocked(volunteer.user))
           throw new AppException('HELP_NOT_ALLOWED');
@@ -278,6 +350,16 @@ export class HelpService {
           announcement.status = AnnouncementStatus.InProgress;
           announcement.volunteerWhoCompleteId = volunteer.id;
           announcement.completedAt = null;
+          if (this.notifications) {
+            const competing: Array<{ user_id: number }> = await manager.query(
+              `SELECT DISTINCT v."user_id"
+               FROM "help_responses" hr
+               INNER JOIN "volunteers" v ON v."id" = hr."volunteer_id"
+               WHERE hr."announcement_id" = $1 AND hr."id" != $2 AND hr."status" = 'Pending'`,
+              [announcement.id, id],
+            );
+            competingVolunteerUserIds = competing.map((r) => Number(r.user_id));
+          }
           await manager
             .createQueryBuilder()
             .update(HelpResponse)
@@ -332,7 +414,112 @@ export class HelpService {
         ],
       });
       await manager.save(Announcement, announcement);
+
+      if (this.notifications) {
+        if (action === 'accept') {
+          const tpl = helpAcceptedTemplate({
+            actorName,
+            title,
+            link: `/main/announcement/${announcement.id}`,
+          });
+          outboxIds.push(
+            await this.notifications.notify(manager, {
+              userId: counterpartyId,
+              type: 'help_accepted',
+              ...tpl,
+            }),
+          );
+          for (const otherUserId of competingVolunteerUserIds) {
+            const declinedTpl = helpDeclinedTemplate({
+              title,
+              reason: 'another_chosen',
+              link: '/my-help',
+            });
+            await this.notifications.notify(manager, {
+              userId: otherUserId,
+              type: 'help_declined',
+              ...declinedTpl,
+              sendEmail: false,
+            });
+          }
+        } else if (action === 'decline') {
+          const initiatorId =
+            response.initiatedBy === 'volunteer'
+              ? volunteer.userId
+              : response.requesterId;
+          const tpl = helpDeclinedTemplate({
+            title,
+            reason: 'declined',
+            link: '/my-help',
+          });
+          outboxIds.push(
+            await this.notifications.notify(manager, {
+              userId: initiatorId,
+              type: 'help_declined',
+              ...tpl,
+            }),
+          );
+        } else if (action === 'withdraw') {
+          const recipientId =
+            response.initiatedBy === 'volunteer'
+              ? response.requesterId
+              : volunteer.userId;
+          const tpl = helpWithdrawnTemplate({
+            actorName,
+            title,
+            link: '/my-help',
+          });
+          outboxIds.push(
+            await this.notifications.notify(manager, {
+              userId: recipientId,
+              type: 'help_withdrawn',
+              ...tpl,
+            }),
+          );
+        } else if (action === 'cancel') {
+          // SRS 3.2.11.3 step 4: notifications sent to both parties
+          const otherTpl = helpCancelledTemplate({
+            actorName,
+            title,
+            selfAction: false,
+            link: '/my-help',
+          });
+          outboxIds.push(
+            await this.notifications.notify(manager, {
+              userId: counterpartyId,
+              type: 'help_cancelled',
+              ...otherTpl,
+            }),
+          );
+          const selfTpl = helpCancelledTemplate({
+            actorName,
+            title,
+            selfAction: true,
+            link: '/my-help',
+          });
+          await this.notifications.notify(manager, {
+            userId: user.id,
+            type: 'help_cancelled',
+            ...selfTpl,
+            sendEmail: false,
+          });
+        } else if (action === 'complete') {
+          const tpl = helpCompletedTemplate({
+            actorName,
+            title,
+            link: '/my-help',
+          });
+          outboxIds.push(
+            await this.notifications.notify(manager, {
+              userId: volunteer.userId,
+              type: 'help_completed',
+              ...tpl,
+            }),
+          );
+        }
+      }
     });
+    await this.notifications?.deliverAll(outboxIds);
     return this.getOne(id, user);
   }
 

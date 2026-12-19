@@ -29,6 +29,9 @@ import engImg from '~/assets/images/eng_img.png';
 import ukrImg from '~/assets/images/ukr_img.png';
 import { LANGUAGE_KEY } from '~/plugins/i18n';
 
+// Composables
+const { isAuthenticated } = useAuth();
+
 // Utils
 const { locale } = useI18n();
 
@@ -39,6 +42,9 @@ function changeLanguage(lng: 'uk' | 'en') {
     localStorage.setItem(LANGUAGE_KEY, lng);
   } catch {
     // keep language changes in memory when storage is unavailable.
+  }
+  if (isAuthenticated.value) {
+    void apiFetch('/profile', { method: 'PATCH', body: { preferredLanguage: lng } }).catch(() => undefined);
   }
 }
 </script>

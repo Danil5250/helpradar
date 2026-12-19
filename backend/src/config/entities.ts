@@ -23,6 +23,7 @@ import { Complaint } from '../modules/complaints/entities/complaint.entity';
 import { ReportedMessage } from '../modules/complaints/entities/reported-message.entity';
 import { AdminAuditLog } from '../modules/admin/entities/admin-audit-log.entity';
 import { ModerationLock } from '../modules/admin/entities/moderation-lock.entity';
+import { Notification } from '../modules/notifications/entities/notification.entity';
 
 export const ALL_ENTITIES = [
   User,
@@ -50,4 +51,5 @@ export const ALL_ENTITIES = [
   ReportedMessage,
   ModerationLock,
   AdminAuditLog,
+  Notification,
 ];

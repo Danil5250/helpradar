@@ -54,6 +54,8 @@ export const useAuth = () => {
     } finally {
       clearFeedSession();
       user.value = null;
+      useState<number>('notifications.unreadCount').value = 0;
+      useState<unknown[]>('notifications.items').value = [];
       // the second factor of the admin panel belongs to the session that just ended
       useState<boolean>('admin.verified').value = false;
     }
@@ -72,6 +74,8 @@ export const useAuth = () => {
   function sessionEnded(): void {
     clearFeedSession();
     user.value = null;
+    useState<number>('notifications.unreadCount').value = 0;
+    useState<unknown[]>('notifications.items').value = [];
     useState<boolean>('admin.verified').value = false;
   }
 

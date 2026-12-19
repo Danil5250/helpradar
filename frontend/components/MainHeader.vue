@@ -12,6 +12,7 @@
       </nav>
       <div class="hidden lg:flex items-center gap-5 shrink-0">
         <LanguageSelector />
+        <NotificationBell v-if="isAuthenticated" />
         <template v-if="isAuthenticated && user">
           <NuxtLink
             to="/profile"
@@ -32,16 +33,33 @@
           <AppButton to="/registration">{{ t('registrationUPPER') }}</AppButton>
         </template>
       </div>
-      <button
-        type="button"
-        class="lg:hidden ml-auto cursor-pointer z-30 text-charcoal"
-        :aria-expanded="isMobileMenuOpen"
-        aria-controls="mobile-menu"
-        :aria-label="isMobileMenuOpen ? t('close') : t('menu')"
-        @click="isMobileMenuOpen = !isMobileMenuOpen"
-      >
-        <AppIcon :name="isMobileMenuOpen ? 'close' : 'menu'" class="h-7 w-7" />
-      </button>
+      <div class="lg:hidden ml-auto flex items-center gap-3 z-30">
+        <NuxtLink
+          v-if="isAuthenticated"
+          to="/notifications"
+          class="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-charcoal transition hover:bg-sand/70 hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive/60"
+          :aria-label="t('notifications.title')"
+          data-test="notifications-bell-mobile"
+        >
+          <AppIcon name="bell" class="h-6 w-6" />
+          <span
+            v-if="notificationsUnread > 0"
+            class="absolute -top-0.5 -right-0.5 inline-flex min-w-[1.25rem] h-5 items-center justify-center rounded-full bg-radar px-1 text-xs font-bold leading-none text-charcoal"
+            data-test="notifications-badge-mobile"
+            >{{ notificationsUnread > 99 ? '99+' : notificationsUnread }}</span
+          >
+        </NuxtLink>
+        <button
+          type="button"
+          class="cursor-pointer text-charcoal"
+          :aria-expanded="isMobileMenuOpen"
+          aria-controls="mobile-menu"
+          :aria-label="isMobileMenuOpen ? t('close') : t('menu')"
+          @click="isMobileMenuOpen = !isMobileMenuOpen"
+        >
+          <AppIcon :name="isMobileMenuOpen ? 'close' : 'menu'" class="h-7 w-7" />
+        </button>
+      </div>
     </div>
 
     <MobileMenu id="mobile-menu" :is-open="isMobileMenuOpen" :nav-items="navItems" @logout="logout" />
@@ -54,6 +72,7 @@ const { user, isAuthenticated, role, logout: doLogout } = useAuth();
 const adminPending = useAdminBadge();
 const { show } = useFlash();
 const { unread } = useChat();
+const { unreadCount: notificationsUnread } = useNotifications();
 
 // Utils
 const { t } = useI18n();

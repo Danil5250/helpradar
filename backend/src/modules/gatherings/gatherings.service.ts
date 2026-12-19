@@ -1,13 +1,15 @@
 import { applyFeedFilters } from '../../common/feed-search';
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Optional } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import { AppException, validationFailed } from '../../common/errors';
 import appConfig, { type AppConfig } from '../../config/app.config';
 import { ModerationService } from '../announcement/moderation.service';
 import type { AuthUser } from '../auth/auth-user';
 import { CategoriesService } from '../categories/categories.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { gatheringExpiringTemplate } from '../notifications/notifications.templates';
 import { FileStorage } from '../storage/file-storage';
 import { ImageSanitizerService } from '../storage/image-sanitizer.service';
 import { SignedUrlService } from '../storage/signed-url.service';
@@ -50,6 +52,7 @@ export class GatheringsService {
     private readonly sanitizer: ImageSanitizerService,
     private readonly signer: SignedUrlService,
     @Inject(appConfig.KEY) private readonly config: AppConfig,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async findAll(
@@ -205,8 +208,53 @@ export class GatheringsService {
       if (entity.expiresAt.getTime() <= Date.now())
         throw new AppException('GATHERING_ACTION_UNAVAILABLE');
       entity.expiresAt = new Date(entity.expiresAt.getTime() + days * DAY_MS);
+      if (entity.expiresAt.getTime() > Date.now() + DAY_MS) {
+        entity.expiryReminderSentAt = null;
+      }
     });
     return this.getOne(id, user);
+  }
+
+  /** Sends an in-app + e-mail reminder 24 hours before a gathering ends. */
+  async sendExpiryReminders(): Promise<number> {
+    if (!this.notifications) return 0;
+    const due = await this.gatherings
+      .createQueryBuilder('g')
+      .innerJoinAndSelect('g.user', 'user')
+      .where('g.status = :status', { status: GatheringStatus.Active })
+      .andWhere('g.expiryReminderSentAt IS NULL')
+      .andWhere('g.expiresAt > now()')
+      .andWhere(`g.expiresAt <= now() + interval '24 hours'`)
+      .andWhere(`g.expiresAt - g.createdAt > interval '24 hours'`)
+      .limit(100)
+      .getMany();
+
+    let sent = 0;
+    for (const entity of due) {
+      const outboxId = await this.dataSource.transaction(async (manager) => {
+        const claimed = await manager.update(
+          Gathering,
+          { id: entity.id, expiryReminderSentAt: IsNull() },
+          { expiryReminderSentAt: new Date() },
+        );
+        if (!claimed.affected) return null;
+        const tpl = gatheringExpiringTemplate({
+          title: entity.title,
+          link: `/gatherings/${entity.id}`,
+        });
+        return this.notifications!.notify(manager, {
+          userId: entity.user.id,
+          type: 'gathering_expiring',
+          emailKind: 'gathering-expiry-reminder',
+          ...tpl,
+        });
+      });
+      if (outboxId) {
+        await this.notifications.deliverAll([outboxId]);
+      }
+      sent += 1;
+    }
+    return sent;
   }
 
   /**
