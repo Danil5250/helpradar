@@ -84,7 +84,7 @@
                 <span class="text-sage">{{ date(a.createdAt) }}</span>
                 <NuxtLink
                   :to="`/admin/moderation/Announcement/${a.id}?from=user`"
-                  class="text-xs underline text-forest"
+                  class="text-sm underline text-forest hover:text-forest-dark"
                   :data-test="`user-announcement-moderate-${a.id}`"
                   >{{ t('admin.users.open_item') }}</NuxtLink
                 >
@@ -101,7 +101,7 @@
                 <span class="text-sage">{{ date(g.createdAt) }}</span>
                 <NuxtLink
                   :to="`/admin/moderation/Gathering/${g.id}?from=user`"
-                  class="text-xs underline text-forest"
+                  class="text-sm underline text-forest hover:text-forest-dark"
                   :data-test="`user-gathering-moderate-${g.id}`"
                   >{{ t('admin.users.open_item') }}</NuxtLink
                 >
@@ -111,19 +111,21 @@
           <section class="bg-almost-white rounded-3xl p-5 md:p-6">
             <h2 class="font-montserratMedium text-lg mb-3">{{ t('admin.users.complaint_history') }}</h2>
             <p v-if="!card.complaints.length" class="text-sm text-sage">{{ t('admin.moderation.no_complaints') }}</p>
-            <ul class="flex flex-col gap-2">
-              <li v-for="c in card.complaints" :key="c.id" class="rounded-2xl border border-sand p-3 text-sm">
-                <div class="flex flex-wrap items-center gap-2 mb-1">
+            <ul class="flex flex-col gap-3">
+              <li v-for="c in card.complaints" :key="c.id" class="rounded-2xl border border-sand p-4 text-base">
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
                   <span class="font-montserratMedium">{{ t(`report.reasons.${c.reason}`) }}</span>
-                  <span class="text-sage">· {{ t(`admin.type.${c.targetType}`) }}</span>
+                  <span class="text-sm text-sage">· {{ t(`admin.type.${c.targetType}`) }}</span>
                   <AdminStatusBadge :status="c.status" class="ml-auto" />
                 </div>
                 <p v-if="c.comment" class="break-words">{{ c.comment }}</p>
-                <p class="text-xs text-sage mt-1">{{ c.reporterName }} · {{ date(c.createdAt) }}</p>
-                <p v-if="c.decision" class="text-xs mt-1 border-l-2 border-sage pl-2">{{ decisionText(c.decision) }}</p>
-                <NuxtLink :to="`/admin/moderation/${c.targetType}/${c.targetId}`" class="text-xs underline text-forest">{{
-                  t('admin.users.open_item')
-                }}</NuxtLink>
+                <p class="text-sm text-sage mt-1.5">{{ c.reporterName }} · {{ date(c.createdAt) }}</p>
+                <p v-if="c.decision" class="text-sm mt-2 border-l-2 border-sage pl-2.5">{{ decisionText(c.decision) }}</p>
+                <NuxtLink
+                  :to="`/admin/moderation/${c.targetType}/${c.targetId}`"
+                  class="inline-block mt-2 text-sm font-montserratMedium underline text-forest hover:text-forest-dark"
+                  >{{ t('admin.users.open_item') }}</NuxtLink
+                >
               </li>
             </ul>
           </section>
