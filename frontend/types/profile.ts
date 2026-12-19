@@ -19,6 +19,7 @@ export interface Profile {
   supports: SupportType[];
   rating: number | null;
   reviewsCount: number;
+  deletionRequestedAt: string | null;
   createdAt: string;
 }
 
@@ -128,4 +129,23 @@ export interface ReviewPage {
 export interface ReviewPayload {
   rating: number;
   description?: string;
+}
+
+export interface AccountDeletionHolds {
+  activeAssignments: number;
+  openComplaints: number;
+}
+
+export interface AccountDeletionStatus {
+  deletionRequestedAt: string | null;
+  holds: AccountDeletionHolds;
+  blockedByLastAdmin: boolean;
+}
+
+export interface DeleteAccountResult {
+  status: 'deleted' | 'on_hold';
+  code: 'ACCOUNT_DELETED' | 'ACCOUNT_DELETION_ON_HOLD';
+  message: string;
+  deletionRequestedAt: string | null;
+  holds: AccountDeletionHolds;
 }

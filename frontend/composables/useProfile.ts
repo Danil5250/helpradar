@@ -1,4 +1,6 @@
 import type {
+  AccountDeletionStatus,
+  DeleteAccountResult,
   Profile,
   ProfilePayload,
   ProfileStatistics,
@@ -41,4 +43,11 @@ export const useProfile = () => ({
     apiFetch<ReviewSaved>(`/announcements/${announcementId}/comments`, { method: 'POST', body: payload }),
 
   updateReview: (id: number, payload: ReviewPayload): Promise<ReviewSaved> => apiFetch<ReviewSaved>(`/comments/${id}`, { method: 'PATCH', body: payload }),
+
+  deletionStatus: (): Promise<AccountDeletionStatus> => apiFetch<AccountDeletionStatus>('/profile/deletion-status'),
+
+  deleteAccount: (password: string): Promise<DeleteAccountResult> =>
+    apiFetch<DeleteAccountResult>('/profile/delete-account', { method: 'POST', body: { password } }),
+
+  cancelDeletion: (): Promise<{ code: string; message: string }> => apiFetch('/profile/delete-account', { method: 'DELETE' }),
 });

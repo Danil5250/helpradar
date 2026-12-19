@@ -140,6 +140,11 @@ export const ERR = {
     status: 400,
     message: 'Use a JPEG, PNG or WebP image up to 5 MB.',
   },
+  // SRS 3.2.22.5 self-service account deletion
+  PASSWORD_INCORRECT: {
+    status: 400,
+    message: 'The password is incorrect.',
+  },
   // SRS 3.2.14 reviews
   REVIEW_NOT_ALLOWED: {
     status: 403,

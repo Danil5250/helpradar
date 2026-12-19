@@ -16,7 +16,7 @@
         <ProfileAvatarUploader :url="profile.avatarUrl" @uploaded="avatarUploaded" />
         <p class="font-montserratMedium text-xl mt-2" data-test="profile-name">{{ profile.firstName }} {{ profile.lastName }}</p>
         <p class="text-sm">
-          <span class="bg-sand rounded-full px-3 py-1">{{ t(profile.role === 'volunteer' ? 'role_volunteer' : 'role_person_in_need') }}</span>
+          <span class="bg-sand rounded-full px-3 py-1">{{ t(`role_${profile.role}`) }}</span>
         </p>
         <p v-if="profile.city" class="flex items-center gap-1 text-sm"><AppIcon name="pin" class="h-4 w-4 text-forest" />{{ profile.city }}</p>
         <div v-if="profile.rating" class="flex items-center gap-2" data-test="profile-rating">
@@ -24,9 +24,13 @@
           <span class="text-sm text-sage">({{ t('reviews_count', { count: profile.reviewsCount }) }})</span>
         </div>
         <p class="text-xs text-sage">{{ t('member_since', { date: formatDate(profile.createdAt, locale) }) }}</p>
-        <NuxtLink :to="`/users/${profile.id}`" class="mt-2 underline font-montserratMedium hover:text-forest" data-test="public-link">{{
-          t('view_public_profile')
-        }}</NuxtLink>
+        <NuxtLink
+          v-if="profile.role !== 'administrator'"
+          :to="`/users/${profile.id}`"
+          class="mt-2 underline font-montserratMedium hover:text-forest"
+          data-test="public-link"
+          >{{ t('view_public_profile') }}</NuxtLink
+        >
       </aside>
 
       <section class="xl:w-2/3 w-full flex flex-col gap-6">
@@ -128,6 +132,8 @@
           <div v-if="profile.role === 'volunteer' && !showStatistics" class="bg-almost-white rounded-3xl p-6">
             <ProfileReviewsList :user-id="profile.id" @updated="load" />
           </div>
+
+          <ProfileDeleteAccountSection />
         </div>
       </section>
     </div>

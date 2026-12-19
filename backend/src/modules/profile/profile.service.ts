@@ -93,6 +93,7 @@ export class ProfileService {
       supports: volunteer?.supports ?? [],
       rating: volunteer ? volunteer.rating : null,
       reviewsCount: await this.reviewsCount(volunteer),
+      deletionRequestedAt: user.deletionRequestedAt?.toISOString() ?? null,
       createdAt: user.createdAt.toISOString(),
     };
   }

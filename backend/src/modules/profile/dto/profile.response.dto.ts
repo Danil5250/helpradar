@@ -22,5 +22,7 @@ export class ProfileResponseDto {
   /** Volunteers only: average rating (0 while there are no reviews). */
   rating: number | null;
   reviewsCount: number;
+  /** Set when a self-service deletion request is waiting on a retention hold (SRS 3.2.22.5). */
+  deletionRequestedAt: string | null;
   createdAt: string;
 }
