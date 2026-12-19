@@ -44,6 +44,8 @@ const {
 } = require('../dist/modules/announcement/announcement.service');
 
 void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations', () => {
+  // Never let a developer's connection URL override the temporary DB_NAME.
+  process.env.DATABASE_URL = '';
   const config = loadAppConfig();
   const database = `helpradar_help_test_${randomBytes(6).toString('hex')}`;
   let app, admin, db, base, storageDir;
