@@ -14,6 +14,10 @@ import {
   MaxLength,
 } from 'class-validator';
 import { NAME_REGEX, PHONE_REGEX, v } from '../../../common/validation';
+import {
+  DEFAULT_SEARCH_RADII_KM,
+  type DefaultSearchRadiusKm,
+} from '../../users/entities/user.entity';
 import { SupportType } from '../../users/enums/support-type.enum';
 
 const trim = ({ value }: { value: unknown }) =>
@@ -39,6 +43,10 @@ const SUPPORTS = v(
   'Choose the types of help from the list.',
 );
 const EMAIL = v('EMAIL_INVALID', 'Enter a valid email address.');
+const DEFAULT_RADIUS = v(
+  'DEFAULT_RADIUS_INVALID',
+  'Choose a default search radius from 1, 5, 10, 25 or 50 km.',
+);
 
 /** SRS 3.2.12.2 Inputs - editing the personal profile. Fields that are not sent stay unchanged. */
 export class UpdateProfileRequestDto {
@@ -149,4 +157,20 @@ export class UpdateProfileRequestDto {
   @IsOptional()
   @IsIn(['uk', 'en'])
   preferredLanguage?: 'uk' | 'en';
+
+  @ApiPropertyOptional({
+    description:
+      'SRS 3.2.12.3(a): reveal phone number to confirmed active help partner',
+  })
+  @IsOptional()
+  @IsBoolean()
+  showPhoneToConfirmedPartner?: boolean;
+
+  @ApiPropertyOptional({
+    enum: DEFAULT_SEARCH_RADII_KM,
+    description: 'SRS 3.2.12.3(c): default search radius in km',
+  })
+  @IsOptional()
+  @IsIn(DEFAULT_SEARCH_RADII_KM, DEFAULT_RADIUS)
+  defaultSearchRadiusKm?: DefaultSearchRadiusKm;
 }

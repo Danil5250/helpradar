@@ -5,7 +5,11 @@ import { AppException } from '../../common/errors';
 import { SignedUrlService } from '../storage/signed-url.service';
 import { Role } from './enums/role.enum';
 import { PersonInNeed } from './entities/person-in-need.entity';
-import { User } from './entities/user.entity';
+import {
+  DEFAULT_SEARCH_RADII_KM,
+  DefaultSearchRadiusKm,
+  User,
+} from './entities/user.entity';
 import { Volunteer } from './entities/volunteer.entity';
 import { UserResponseDto } from './dto/user.response.dto';
 
@@ -64,6 +68,11 @@ export class UsersService {
       phoneNumber: user.phoneNumber,
       city: await this.getCity(user),
       avatarUrl: this.signer.resolve(user.avatarUrl),
+      defaultSearchRadiusKm: DEFAULT_SEARCH_RADII_KM.includes(
+        user.defaultSearchRadiusKm as DefaultSearchRadiusKm,
+      )
+        ? (user.defaultSearchRadiusKm as DefaultSearchRadiusKm)
+        : 10,
     };
   }
 }

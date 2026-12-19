@@ -1,3 +1,5 @@
+import type { DefaultSearchRadiusKm } from '~/types/announcement';
+
 export type UserRole = 'guest' | 'person_in_need' | 'volunteer' | 'administrator';
 
 export interface AuthUser {
@@ -9,6 +11,7 @@ export interface AuthUser {
   phoneNumber: string | null;
   city: string | null;
   avatarUrl: string;
+  defaultSearchRadiusKm?: DefaultSearchRadiusKm;
 }
 
 interface SessionResponse {

@@ -20,13 +20,31 @@
       </div>
     </NuxtLink>
     <p class="text-sm text-sage leading-relaxed mb-4">{{ t(hint) }}</p>
-    <a v-if="connection.contactPhone" :href="`tel:${connection.contactPhone}`" class="mb-4 font-montserratMedium text-forest underline self-start">{{
-      connection.contactPhone
-    }}</a>
+    <a
+      v-if="connection.contactPhone"
+      :href="`tel:${connection.contactPhone}`"
+      class="mb-4 inline-flex items-center gap-2 rounded-full border border-forest/25 bg-forest/5 px-3.5 py-1.5 font-montserratMedium text-sm text-forest underline hover:bg-forest/10 transition self-start max-w-full break-all"
+      data-test="connection-phone"
+    >
+      <AppIcon name="phone" class="h-4 w-4 shrink-0" />{{ connection.contactPhone }}
+    </a>
+    <div
+      v-else-if="connection.contactPhoneHidden"
+      class="mb-4 inline-flex flex-wrap items-center gap-2 rounded-2xl border border-sand bg-sand/60 px-3.5 py-2 text-xs self-start max-w-full"
+      data-test="connection-phone-hidden"
+    >
+      <span class="inline-flex items-center gap-1.5 font-montserratMedium text-charcoal/80">
+        <AppIcon name="eye-off" class="h-4 w-4 text-sage shrink-0" />
+        <span class="tracking-wider select-none" aria-hidden="true">+380 ** *** ** **</span>
+      </span>
+      <span class="text-sage">{{ t('privacy.partner_phone_hidden_chat') }}</span>
+    </div>
     <div class="flex flex-wrap items-center gap-3 mt-auto">
       <AppButton
         v-for="action in connection.actions"
         :key="action"
+        block
+        class="md:w-auto max-w-full"
         :is-filled="action === 'accept' || action === 'complete'"
         :has-outline="action === 'decline'"
         :loading="busy === action"

@@ -13,6 +13,7 @@ import { SignedUrlService } from '../storage/signed-url.service';
 import { User } from '../users/entities/user.entity';
 import { Volunteer } from '../users/entities/volunteer.entity';
 import { Role } from '../users/enums/role.enum';
+import { isBlocked } from '../users/users.service';
 import { HelpResponse } from '../help/entities/help-response.entity';
 import { CommentSavedResponseDto } from './dto/comment-saved.response.dto';
 import { CommentResponseDto } from './dto/comment.response.dto';
@@ -177,8 +178,9 @@ export class CommentsService {
     query: ListCommentsRequestDto,
   ): Promise<CommentsPageResponseDto> {
     const page = query.page ?? 1;
-    if (!(await this.users.exists({ where: { id: userId } })))
-      throw new AppException('USER_NOT_FOUND');
+    const user = await this.users.findOneBy({ id: userId });
+    if (!user || user.deletedAt) throw new AppException('USER_NOT_FOUND');
+    if (isBlocked(user)) throw new AppException('PROFILE_BLOCKED');
     const volunteer = await this.volunteers.findOneBy({ userId });
     if (!volunteer)
       return { items: [], page, pageSize: COMMENTS_PAGE_SIZE, hasMore: false };

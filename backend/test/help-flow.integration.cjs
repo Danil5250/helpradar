@@ -396,11 +396,57 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
       (await api(actors.volunteer, `/help/${id}/accept`, 'POST')).status,
       409,
     );
-    const accepted = await api(actors.requester, `/help/${id}/accept`, 'POST');
-    assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
-    assert.equal(accepted.body.request.status, 'InProgress');
-    assert.equal(accepted.body.contactPhone, '+380501234567');
-    assert.equal(accepted.body.canReview, false);
+    // Default privacy hides phone even during InProgress until owner opts in (SRS 3.2.12.3, 3.2.15)
+    await api(actors.volunteer, '/profile', 'PATCH', {
+      showPhoneToConfirmedPartner: false,
+    });
+    const acceptedHidden = await api(
+      actors.requester,
+      `/help/${id}/accept`,
+      'POST',
+    );
+    assert.equal(
+      acceptedHidden.status,
+      200,
+      JSON.stringify(acceptedHidden.body),
+    );
+    assert.equal(acceptedHidden.body.request.status, 'InProgress');
+    assert.equal(acceptedHidden.body.contactPhone, null);
+    assert.equal(acceptedHidden.body.contactPhoneHidden, true);
+    assert.equal(acceptedHidden.body.canReview, false);
+
+    // Public profile while opted out: hidden from active partner too
+    const vHidden = await api(
+      actors.requester,
+      `/users/${actors.volunteer.id}`,
+    );
+    assert.equal(vHidden.body.phoneNumber, null);
+    assert.equal(vHidden.body.phoneHidden, true);
+
+    // Opt in: active InProgress partner sees phone on both Help and Public Profile; guest/stranger do not
+    await api(actors.volunteer, '/profile', 'PATCH', {
+      showPhoneToConfirmedPartner: true,
+    });
+    const vPartner = await api(
+      actors.requester,
+      `/users/${actors.volunteer.id}`,
+    );
+    assert.equal(vPartner.body.phoneNumber, '+380501234567');
+    assert.equal(vPartner.body.phoneHidden, false);
+    const vGuest = await api(null, `/users/${actors.volunteer.id}`);
+    assert.equal(vGuest.body.phoneNumber, null);
+    assert.equal(vGuest.body.phoneHidden, true);
+    const vStranger = await api(
+      actors.stranger,
+      `/users/${actors.volunteer.id}`,
+    );
+    assert.equal(vStranger.body.phoneNumber, null);
+    assert.equal(vStranger.body.phoneHidden, true);
+    const mineActive = await api(actors.requester, '/help');
+    const activeConn = mineActive.body.items.find((item) => item.id === id);
+    assert.equal(activeConn.contactPhone, '+380501234567');
+    assert.equal(activeConn.contactPhoneHidden, false);
+
     assert.equal(
       (await api(actors.volunteer, `/help/${id}/complete`, 'POST')).status,
       409,
@@ -412,7 +458,17 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     );
     assert.equal(completed.status, 200, JSON.stringify(completed.body));
     assert.equal(completed.body.request.status, 'Completed');
+    assert.equal(completed.body.contactPhone, null);
+    assert.equal(completed.body.contactPhoneHidden, false);
     assert.equal(completed.body.canReview, true);
+
+    // Revoked on public profile right after completion
+    const vAfterComplete = await api(
+      actors.requester,
+      `/users/${actors.volunteer.id}`,
+    );
+    assert.equal(vAfterComplete.body.phoneNumber, null);
+    assert.equal(vAfterComplete.body.phoneHidden, true);
     const review = await api(
       actors.requester,
       `/announcements/${request.id}/comments`,
@@ -943,7 +999,7 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     }
   });
 
-  void it('persists profile edits and exposes updated identity and contacts to other users', async () => {
+  void it('persists profile edits and privacy/radius settings while keeping phone hidden from non-partners', async () => {
     assert.equal(
       (await api(null, '/profile', 'PATCH', { firstName: 'Guest' })).status,
       401,
@@ -952,20 +1008,35 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
       firstName: 'Olena',
       lastName: 'Shevchenko',
       phoneNumber: '+380671234567',
+      defaultSearchRadiusKm: 25,
+      showPhoneToConfirmedPartner: true,
     });
     assert.equal(changed.status, 200, JSON.stringify(changed.body));
-    assert.equal(
-      (await api(actors.stranger, '/profile')).body.firstName,
-      'Olena',
-    );
+    const ownProfile = (await api(actors.stranger, '/profile')).body;
+    assert.equal(ownProfile.firstName, 'Olena');
+    assert.equal(ownProfile.defaultSearchRadiusKm, 25);
+    assert.equal(ownProfile.showPhoneToConfirmedPartner, true);
+    const me = (await api(actors.stranger, '/auth/me')).body.user;
+    assert.equal(me.defaultSearchRadiusKm, 25);
     const publicProfile = await api(
       actors.volunteer,
       `/users/${actors.stranger.id}`,
     );
     assert.equal(publicProfile.body.name, 'Olena Shevchenko');
-    assert.equal(publicProfile.body.phoneNumber, '+380671234567');
-    // the e-mail stays private (SRS): other users see the name and the phone only
+    // no active InProgress partnership -> phone stays strictly null even when opted in (SRS 3.2.15.3)
+    assert.equal(publicProfile.body.phoneNumber, null);
+    assert.equal(publicProfile.body.phoneHidden, true);
+    // the e-mail stays private (SRS)
     assert.equal(publicProfile.body.email, undefined);
+    // invalid defaultSearchRadiusKm rejected
+    assert.equal(
+      (
+        await api(actors.stranger, '/profile', 'PATCH', {
+          defaultSearchRadiusKm: 3,
+        })
+      ).status,
+      400,
+    );
     assert.equal(
       (
         await api(actors.stranger, '/profile', 'PATCH', {
@@ -978,6 +1049,10 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
     assert.equal(
       (await api(null, `/users/${actors.stranger.id}`)).body.name,
       'Olena Shevchenko',
+    );
+    assert.equal(
+      (await api(null, `/users/${actors.stranger.id}`)).body.phoneNumber,
+      null,
     );
   });
 

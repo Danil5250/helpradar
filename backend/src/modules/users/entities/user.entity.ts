@@ -12,6 +12,9 @@ import { Role } from '../enums/role.enum';
 import { PersonInNeed } from './person-in-need.entity';
 import { Volunteer } from './volunteer.entity';
 
+export const DEFAULT_SEARCH_RADII_KM = [1, 5, 10, 25, 50] as const;
+export type DefaultSearchRadiusKm = (typeof DEFAULT_SEARCH_RADII_KM)[number];
+
 /** SRS 3.4.8 User class (data store D1). `createdAt` is added to support 3.2.1.3 step 9. */
 @Entity('users')
 export class User {
@@ -75,6 +78,14 @@ export class User {
   /** SRS 3.2.12.3(d): preferred language for UI and automated e-mails (default UK). */
   @Column({ type: 'varchar', length: 2, default: 'uk' })
   preferredLanguage: 'uk' | 'en';
+
+  /** SRS 3.2.12.3(a): allow active InProgress help partner to see phoneNumber (default false). */
+  @Column({ type: 'boolean', default: false })
+  showPhoneToConfirmedPartner: boolean;
+
+  /** SRS 3.2.12.3(c): default search radius in km (1, 5, 10, 25, 50; default 10). */
+  @Column({ type: 'smallint', default: 10 })
+  defaultSearchRadiusKm: DefaultSearchRadiusKm;
 
   @Column({ type: 'timestamptz', nullable: true })
   blockedUntil: Date | null;

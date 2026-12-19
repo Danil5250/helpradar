@@ -42,6 +42,7 @@ export class HelpConnectionDto {
   volunteer: HelpPersonDto;
   actions: HelpAction[];
   contactPhone: string | null;
+  contactPhoneHidden: boolean;
   canReview: boolean;
   hasReview: boolean;
 }

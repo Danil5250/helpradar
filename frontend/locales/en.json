@@ -435,10 +435,24 @@
     "empty_unread": "No unread notifications.",
     "view_all": "All notifications",
     "open": "Open",
-    "settings_title": "Notification settings",
+    "settings_title": "Preferences & privacy",
     "email_toggle_label": "E-mail notifications",
     "email_toggle_hint": "Receive e-mails about new responses, help confirmations, reviews, moderation decisions, expiry reminders, and unread chat messages (when offline for over 15 min). Essential security e-mails (activation, password reset, account blocks) are always sent.",
-    "settings_saved": "Notification settings saved."
+    "phone_toggle_label": "Show my phone number to confirmed partner",
+    "phone_toggle_hint": "Your phone number is hidden from everyone by default, including guests and other users. When enabled, only your confirmed partner sees it while help is actively in progress.",
+    "phone_missing_hint": "No phone number is saved in your profile yet. Add one under Personal data so your partner can reach you if needed.",
+    "default_radius_label": "Default search radius",
+    "default_radius_hint": "Applied automatically when you open the announcements list or map. You can always change it in the feed filters.",
+    "settings_saved": "Settings saved."
+  },
+  "privacy": {
+    "status_hidden": "Hidden",
+    "status_partner_only": "Partner only",
+    "own_badge_hidden": "Hidden from others",
+    "own_badge_partner": "Active partner only",
+    "partner_unlocked_badge": "Confirmed partner",
+    "phone_hidden_hint": "Hidden by privacy settings — use chat to connect",
+    "partner_phone_hidden_chat": "Phone number is hidden — send a chat message"
   },
   "member_since": "Member since {date}",
   "view_public_profile": "See my public profile",

@@ -1,3 +1,4 @@
+import type { DefaultSearchRadiusKm } from '~/types/announcement';
 import type { UserRole } from '~/composables/useAuth';
 
 export type SupportType = 'psychological' | 'humanitarian' | 'informational' | 'material';
@@ -22,6 +23,8 @@ export interface Profile {
   deletionRequestedAt: string | null;
   emailNotificationsEnabled: boolean;
   preferredLanguage: 'uk' | 'en';
+  showPhoneToConfirmedPartner: boolean;
+  defaultSearchRadiusKm: DefaultSearchRadiusKm;
   createdAt: string;
 }
 
@@ -38,6 +41,8 @@ export interface ProfilePayload {
   locale?: string;
   emailNotificationsEnabled?: boolean;
   preferredLanguage?: 'uk' | 'en';
+  showPhoneToConfirmedPartner?: boolean;
+  defaultSearchRadiusKm?: DefaultSearchRadiusKm;
 }
 
 export interface ProfileUpdated {
@@ -58,6 +63,7 @@ export interface PublicProfile {
   id: number;
   name: string;
   phoneNumber: string | null;
+  phoneHidden: boolean;
   avatarUrl: string;
   city: string | null;
   role: UserRole;
