@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -51,6 +52,7 @@ import ua.helpradar.app.R
 import ua.helpradar.app.data.model.GatheringItem
 import ua.helpradar.app.data.model.GatheringPhoto
 import ua.helpradar.app.data.model.GatheringStatus
+import ua.helpradar.app.ui.theme.BorderSand
 import ua.helpradar.app.ui.theme.CharcoalDark
 import ua.helpradar.app.ui.theme.DeepSage
 import ua.helpradar.app.ui.theme.Montserrat
@@ -62,6 +64,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import ua.helpradar.app.data.network.Resource
@@ -206,12 +209,14 @@ fun GatheringPhotoPickerSection(
     onRemoveSelected: (Uri) -> Unit
 ) {
     val photoCount = existingPhotos.size + selectedPhotos.size
+    val tileShape = RoundedCornerShape(12.dp)
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = stringResource(R.string.common_photos_counter, photoCount),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
+            fontFamily = Montserrat,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
             color = CharcoalDark
         )
         Row(
@@ -221,23 +226,36 @@ fun GatheringPhotoPickerSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (photoCount < 5) {
-                OutlinedButton(
+                Surface(
                     onClick = onAddClick,
                     enabled = enabled,
-                    modifier = Modifier.size(80.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(0.dp)
+                    shape = tileShape,
+                    color = Color(0xFFFAFAFA),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (error != null) MaterialTheme.colorScheme.error else BorderSand
+                    ),
+                    modifier = Modifier.size(84.dp)
                 ) {
                     Column(
+                        modifier = Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            Icons.Default.AddPhotoAlternate,
+                            imageVector = Icons.Default.AddPhotoAlternate,
                             contentDescription = stringResource(R.string.common_add_photo),
-                            tint = OliveGreen
+                            tint = if (enabled) OliveGreen else DeepSage.copy(alpha = 0.5f),
+                            modifier = Modifier.size(24.dp)
                         )
-                        Text(stringResource(R.string.common_add), fontSize = 11.sp, color = OliveGreen)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.common_add),
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            color = if (enabled) OliveGreen else DeepSage.copy(alpha = 0.5f)
+                        )
                     }
                 }
             }
@@ -261,7 +279,12 @@ fun GatheringPhotoPickerSection(
             }
         }
         error?.let {
-            Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            Text(
+                text = it,
+                fontFamily = Montserrat,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 12.sp
+            )
         }
     }
 }
@@ -273,10 +296,12 @@ private fun GatheringPhotoTile(
     enabled: Boolean,
     onRemove: () -> Unit
 ) {
+    val tileShape = RoundedCornerShape(12.dp)
     Box(
         modifier = Modifier
-            .size(80.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(84.dp)
+            .clip(tileShape)
+            .border(1.dp, BorderSand, tileShape)
     ) {
         SubcomposeAsyncImage(
             model = model,
@@ -289,14 +314,15 @@ private fun GatheringPhotoTile(
             enabled = enabled,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .size(24.dp)
-                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                .padding(4.dp)
+                .size(22.dp)
+                .background(CharcoalDark.copy(alpha = 0.65f), CircleShape)
         ) {
             Icon(
                 Icons.Default.Close,
                 contentDescription = stringResource(R.string.common_remove_photo),
                 tint = Color.White,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(14.dp)
             )
         }
     }
