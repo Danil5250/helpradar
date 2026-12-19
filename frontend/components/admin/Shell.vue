@@ -2,6 +2,20 @@
   <div class="max-w-screen-xl mx-auto pb-8">
     <div class="flex flex-col md:flex-row md:flex-wrap md:items-end md:justify-between gap-4 mt-[2vh]">
       <div class="min-w-0">
+        <NuxtLink
+          v-if="backTo"
+          :to="backTo"
+          class="group inline-flex items-center gap-2.5 mb-3 rounded-full pr-2 text-sm font-montserratMedium text-forest transition hover:text-forest-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive/60"
+          data-test="admin-back"
+        >
+          <span
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-forest bg-almost-white text-forest transition group-hover:bg-forest group-hover:text-almost-white group-hover:ring-2 group-hover:ring-olive/40"
+            aria-hidden="true"
+          >
+            <AppIcon name="arrow-left" class="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+          </span>
+          <span>{{ backLabel || t('back') }}</span>
+        </NuxtLink>
         <p class="text-xs uppercase tracking-widest text-sage mb-1 flex items-center gap-2"><AppIcon name="shield" class="h-4 w-4" />{{ t('admin.title') }}</p>
         <h1 class="font-kharkiv text-h4 md:text-h3 xl:text-h2 break-words">{{ title }}</h1>
         <p v-if="subtitle" class="text-sm text-sage mt-1">{{ subtitle }}</p>
@@ -35,8 +49,11 @@
 </template>
 
 <script setup lang="ts">
+// Imports
+import type { RouteLocationRaw } from 'vue-router';
+
 // Props
-defineProps<{ title: string; subtitle?: string }>();
+defineProps<{ title: string; subtitle?: string; backTo?: RouteLocationRaw; backLabel?: string }>();
 
 // Utils
 const { t } = useI18n();

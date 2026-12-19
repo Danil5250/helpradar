@@ -1,9 +1,5 @@
 <template>
-  <AdminShell :title="item?.target.label || t('admin.moderation.title')">
-    <template #actions>
-      <AppButton :to="backTo" variant="secondary">{{ backLabel }}</AppButton>
-    </template>
-
+  <AdminShell :title="item?.target.label || t('admin.moderation.title')" :back-to="backTo" :back-label="backLabel">
     <LoadingSpinner v-if="loading" />
     <p v-else-if="problem" class="border-l-4 border-radar bg-almost-white rounded-r-lg px-4 py-3" role="alert">{{ problem }}</p>
 
@@ -88,14 +84,14 @@
           </h2>
           <p v-if="item.complaints.length === 0" class="text-sm text-sage">{{ t('admin.moderation.no_complaints') }}</p>
           <ul class="flex flex-col gap-3">
-            <li v-for="complaint in item.complaints" :key="complaint.id" class="rounded-2xl border border-sand p-3 text-sm">
-              <div class="flex items-center justify-between gap-2 mb-1">
+            <li v-for="complaint in item.complaints" :key="complaint.id" class="rounded-2xl border border-sand p-4 text-base">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
                 <span class="font-montserratMedium">{{ t(`report.reasons.${complaint.reason}`) }}</span>
                 <AdminStatusBadge :status="complaint.status" />
               </div>
-              <p v-if="complaint.comment" class="break-words mb-1">{{ complaint.comment }}</p>
-              <p class="text-xs text-sage">{{ complaint.reporterName }} · {{ dateTime(complaint.createdAt) }}</p>
-              <p v-if="complaint.decision" class="text-xs mt-1 border-l-2 border-sage pl-2">{{ decisionText(complaint.decision) }}</p>
+              <p v-if="complaint.comment" class="break-words mb-1.5">{{ complaint.comment }}</p>
+              <p class="text-sm text-sage">{{ complaint.reporterName }} · {{ dateTime(complaint.createdAt) }}</p>
+              <p v-if="complaint.decision" class="text-sm mt-2 border-l-2 border-sage pl-2.5">{{ decisionText(complaint.decision) }}</p>
             </li>
           </ul>
         </section>
