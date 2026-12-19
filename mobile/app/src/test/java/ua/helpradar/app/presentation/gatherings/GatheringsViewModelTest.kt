@@ -33,6 +33,12 @@ class GatheringsViewModelTest {
             authorName = "Аня С.", authorInitials = "АС", status = GatheringStatus.URGENT
         ),
         GatheringItem(
+            id = 2, title = "Аптечки для волонтерів",
+            description = "Завершений збір", category = "Медицина",
+            currentAmount = 20000, targetAmount = 20000, jarUrl = "send.monobank.ua/medkits",
+            authorName = "Олег К.", authorInitials = "ОК", status = GatheringStatus.COMPLETED
+        ),
+        GatheringItem(
             id = 101, title = "Збір на рації для підрозділу",
             description = "Закупівля радіостанцій", category = "ЗСУ",
             currentAmount = 72400, targetAmount = 100000, jarUrl = "send.monobank.ua/radios",
@@ -143,5 +149,24 @@ class GatheringsViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.createSuccess)
+    }
+
+    @Test
+    fun allTabExcludesCompletedGatheringsWhileCompletedTabShowsThem() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = GatheringsViewModel(repositoryMock(), profileMock())
+        advanceUntilIdle()
+
+        // "All" tab (selectedStatusFilter == null) excludes COMPLETED gatherings
+        assertEquals(listOf(1), viewModel.uiState.value.gatherings.map { it.id })
+
+        // "Completed" tab shows COMPLETED gatherings
+        viewModel.selectTab(onlyMine = false, statusFilter = GatheringStatus.COMPLETED)
+        advanceUntilIdle()
+        assertEquals(listOf(2), viewModel.uiState.value.gatherings.map { it.id })
+
+        // Returning to "All" tab excludes COMPLETED gatherings again
+        viewModel.selectTab(onlyMine = false, statusFilter = null)
+        advanceUntilIdle()
+        assertEquals(listOf(1), viewModel.uiState.value.gatherings.map { it.id })
     }
 }
