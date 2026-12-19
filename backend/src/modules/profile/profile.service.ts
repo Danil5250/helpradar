@@ -18,6 +18,7 @@ import type { AuthUser } from '../auth/auth-user';
 import { VERIFICATION_TTL_MS } from '../auth/auth.constants';
 import { EmailSentResponseDto } from '../auth/dto/email-sent.response.dto';
 import { EmailVerificationToken } from '../auth/entities/email-verification-token.entity';
+import { AnnouncementStatus } from '../announcement/enums/announcement-status.enum';
 import { Comment } from '../comments/entities/comment.entity';
 import { MailService } from '../email/mail.service';
 import { emailChangeEmail, MailLocale } from '../email/mail.templates';
@@ -25,7 +26,11 @@ import { FileStorage, STORAGE_KEY_REGEX } from '../storage/file-storage';
 import { ImageSanitizerService } from '../storage/image-sanitizer.service';
 import { SignedUrlService } from '../storage/signed-url.service';
 import { PersonInNeed } from '../users/entities/person-in-need.entity';
-import { User } from '../users/entities/user.entity';
+import {
+  DEFAULT_SEARCH_RADII_KM,
+  DefaultSearchRadiusKm,
+  User,
+} from '../users/entities/user.entity';
 import { Volunteer } from '../users/entities/volunteer.entity';
 import { Role } from '../users/enums/role.enum';
 import { isBlocked, normalizeEmail } from '../users/users.service';
@@ -96,6 +101,12 @@ export class ProfileService {
       deletionRequestedAt: user.deletionRequestedAt?.toISOString() ?? null,
       emailNotificationsEnabled: user.emailNotificationsEnabled,
       preferredLanguage: user.preferredLanguage === 'en' ? 'en' : 'uk',
+      showPhoneToConfirmedPartner: Boolean(user.showPhoneToConfirmedPartner),
+      defaultSearchRadiusKm: DEFAULT_SEARCH_RADII_KM.includes(
+        user.defaultSearchRadiusKm as DefaultSearchRadiusKm,
+      )
+        ? (user.defaultSearchRadiusKm as DefaultSearchRadiusKm)
+        : 10,
       createdAt: user.createdAt.toISOString(),
     };
   }
@@ -124,6 +135,10 @@ export class ProfileService {
           user.emailNotificationsEnabled = dto.emailNotificationsEnabled;
         if (dto.preferredLanguage !== undefined)
           user.preferredLanguage = dto.preferredLanguage;
+        if (dto.showPhoneToConfirmedPartner !== undefined)
+          user.showPhoneToConfirmedPartner = dto.showPhoneToConfirmedPartner;
+        if (dto.defaultSearchRadiusKm !== undefined)
+          user.defaultSearchRadiusKm = dto.defaultSearchRadiusKm;
         await manager.save(User, user);
 
         if (user.volunteer)
@@ -228,7 +243,10 @@ export class ProfileService {
   // 3.2.15 Public profile
   // ---------------------------------------------------------------------------------------------
 
-  async getPublic(id: number): Promise<PublicProfileResponseDto> {
+  async getPublic(
+    id: number,
+    viewer?: AuthUser,
+  ): Promise<PublicProfileResponseDto> {
     const user = await this.loadUser(id);
     // an account deleted by an administrator keeps only an anonymised row (SRS 3.2.22)
     if (!user || user.deletedAt || !PROFILE_ROLES.includes(user.role))
@@ -236,14 +254,25 @@ export class ProfileService {
     if (isBlocked(user)) throw new AppException('PROFILE_BLOCKED');
 
     const { volunteer, personInNeed } = user;
-    const [reviewsCount, statistics] = await Promise.all([
+    const hasPhone = Boolean(user.phoneNumber);
+    const canCheckPartner =
+      hasPhone &&
+      Boolean(user.showPhoneToConfirmedPartner) &&
+      viewer !== undefined &&
+      viewer.id !== user.id;
+    const [reviewsCount, statistics, isActivePartner] = await Promise.all([
       this.reviewsCount(volunteer),
       this.statistics.getPublicSummary(user),
+      canCheckPartner
+        ? this.hasActivePartnership(viewer.id, user.id)
+        : Promise.resolve(false),
     ]);
+    const canRevealPhone = canCheckPartner && isActivePartner;
     return {
       id: user.id,
       name: `${user.firstName} ${user.lastName}`,
-      phoneNumber: user.phoneNumber,
+      phoneNumber: canRevealPhone ? user.phoneNumber : null,
+      phoneHidden: hasPhone && !canRevealPhone,
       avatarUrl: this.signer.resolve(user.avatarUrl),
       city: volunteer?.city ?? personInNeed?.city ?? null,
       role: user.role,
@@ -257,6 +286,47 @@ export class ProfileService {
   // ---------------------------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------------------------
+
+  private async hasActivePartnership(
+    firstUserId: number,
+    secondUserId: number,
+  ): Promise<boolean> {
+    if (!this.dataSource?.query) return false;
+    const rows = await this.dataSource.query<Array<{ exists: boolean }>>(
+      `SELECT EXISTS (
+         SELECT 1
+         FROM "announcements" a
+         INNER JOIN "volunteers" v ON v."id" = a."volunteer_who_complete_id"
+         WHERE a."status" = $1
+           AND (
+             (a."user_id" = $3 AND v."user_id" = $4)
+             OR (a."user_id" = $4 AND v."user_id" = $3)
+           )
+         UNION ALL
+         SELECT 1
+         FROM "help_responses" hr
+         INNER JOIN "volunteers" v ON v."id" = hr."volunteer_id"
+         INNER JOIN "announcements" o ON o."id" = hr."offer_id"
+         WHERE hr."announcement_id" IS NULL
+           AND hr."status" = 'Accepted'
+           AND hr."help_status" = $2
+           AND o."status" NOT IN ($5, $6)
+           AND (
+             (hr."requester_id" = $3 AND v."user_id" = $4)
+             OR (hr."requester_id" = $4 AND v."user_id" = $3)
+           )
+       ) AS "exists"`,
+      [
+        AnnouncementStatus.InProgress,
+        AnnouncementStatus.InProgress,
+        firstUserId,
+        secondUserId,
+        AnnouncementStatus.Deleted,
+        AnnouncementStatus.Hidden,
+      ],
+    );
+    return Boolean(rows[0]?.exists);
+  }
 
   private loadUser(id: number): Promise<User | null> {
     return this.users.findOne({

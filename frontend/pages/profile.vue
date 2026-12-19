@@ -101,7 +101,18 @@
               </div>
               <div>
                 <dt class="text-sm text-sage">{{ t('telephone_number') }}</dt>
-                <dd class="font-montserratMedium">{{ profile.phoneNumber || '—' }}</dd>
+                <dd class="font-montserratMedium flex flex-wrap items-center gap-2">
+                  <span>{{ profile.phoneNumber || '—' }}</span>
+                  <span
+                    v-if="profile.phoneNumber"
+                    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-montserratMedium"
+                    :class="profile.showPhoneToConfirmedPartner ? 'bg-forest/10 text-forest' : 'bg-sand text-sage'"
+                    data-test="profile-phone-privacy-badge"
+                  >
+                    <AppIcon :name="profile.showPhoneToConfirmedPartner ? 'lock' : 'eye-off'" class="h-3 w-3 shrink-0" />
+                    {{ t(profile.showPhoneToConfirmedPartner ? 'privacy.own_badge_partner' : 'privacy.own_badge_hidden') }}
+                  </span>
+                </dd>
               </div>
               <div>
                 <dt class="text-sm text-sage">{{ t('city_of_living') }}</dt>
@@ -135,9 +146,22 @@
 
           <ProfileNotificationSettings
             :enabled="profile.emailNotificationsEnabled"
+            :show-phone="profile.showPhoneToConfirmedPartner"
+            :has-phone-number="Boolean(profile.phoneNumber)"
+            :default-radius="profile.defaultSearchRadiusKm"
             @updated="
               (value) => {
                 if (profile) profile.emailNotificationsEnabled = value;
+              }
+            "
+            @updated-phone="
+              (value) => {
+                if (profile) profile.showPhoneToConfirmedPartner = value;
+              }
+            "
+            @updated-radius="
+              (value) => {
+                if (profile) profile.defaultSearchRadiusKm = value;
               }
             "
           />

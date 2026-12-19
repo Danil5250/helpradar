@@ -670,8 +670,8 @@ export class HelpService {
     const canContact =
       isParticipant &&
       response.status === 'Accepted' &&
-      (progress === AnnouncementStatus.InProgress ||
-        progress === AnnouncementStatus.Completed);
+      progress === AnnouncementStatus.InProgress;
+    const counterparty = user.id === requester.id ? volunteer : requester;
     const person = (account: User) => ({
       id: account.id,
       name: `${account.firstName} ${account.lastName.charAt(0)}.`,
@@ -692,11 +692,14 @@ export class HelpService {
       requester: person(requester),
       volunteer: person(volunteer),
       actions: this.actions(response, user),
-      contactPhone: canContact
-        ? user.id === requester.id
-          ? volunteer.phoneNumber
-          : requester.phoneNumber
-        : null,
+      contactPhone:
+        canContact && Boolean(counterparty.showPhoneToConfirmedPartner)
+          ? counterparty.phoneNumber
+          : null,
+      contactPhoneHidden:
+        canContact &&
+        Boolean(counterparty.phoneNumber) &&
+        !counterparty.showPhoneToConfirmedPartner,
       canReview:
         response.status === 'Accepted' &&
         (await this.comments.canReview(request, user)),

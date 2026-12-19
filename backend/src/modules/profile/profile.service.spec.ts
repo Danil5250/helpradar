@@ -23,6 +23,10 @@ describe('ProfileService', () => {
     lastName: 'Test',
     email: 'private@example.test',
     phoneNumber: '+380501234567',
+    showPhoneToConfirmedPartner: false,
+    defaultSearchRadiusKm: 10,
+    emailNotificationsEnabled: true,
+    preferredLanguage: 'uk',
     avatarUrl: '/placeholder.svg',
     role: Role.PersonInNeed,
     blockedUntil: null,
@@ -84,12 +88,15 @@ describe('ProfileService', () => {
       street: 'Private street',
       rating: null,
       reviewsCount: 0,
+      showPhoneToConfirmedPartner: false,
+      defaultSearchRadiusKm: 10,
     });
     const publicProfile = await service.getPublic(1);
     expect(publicProfile).toMatchObject({
       id: 1,
       name: 'Anna Test',
-      phoneNumber: user.phoneNumber,
+      phoneNumber: null,
+      phoneHidden: true,
       city: 'Kyiv',
       statistics: {
         helpCompleted: 2,
@@ -100,6 +107,77 @@ describe('ProfileService', () => {
     });
     for (const field of ['email', 'street', 'password', 'pendingEmail'])
       expect(publicProfile).not.toHaveProperty(field);
+  });
+  it('enforces phone privacy rules on public profiles (SRS 3.2.15.3)', async () => {
+    const query = jest.fn().mockResolvedValue([{ exists: true }]);
+    Object.assign(service, { dataSource: { query } });
+    const viewer: any = { id: 2, role: Role.Volunteer };
+
+    // opt-in disabled: hidden even from active partner
+    users.findOne.mockResolvedValueOnce({
+      ...user,
+      showPhoneToConfirmedPartner: false,
+    });
+    expect(await service.getPublic(1, viewer)).toMatchObject({
+      phoneNumber: null,
+      phoneHidden: true,
+    });
+    expect(query).not.toHaveBeenCalled();
+
+    // opt-in enabled, guest viewer: still hidden
+    users.findOne.mockResolvedValueOnce({
+      ...user,
+      showPhoneToConfirmedPartner: true,
+    });
+    expect(await service.getPublic(1)).toMatchObject({
+      phoneNumber: null,
+      phoneHidden: true,
+    });
+    expect(query).not.toHaveBeenCalled();
+
+    // opt-in enabled, owner self-preview: still hidden
+    users.findOne.mockResolvedValueOnce({
+      ...user,
+      showPhoneToConfirmedPartner: true,
+    });
+    expect(await service.getPublic(1, actor)).toMatchObject({
+      phoneNumber: null,
+      phoneHidden: true,
+    });
+    expect(query).not.toHaveBeenCalled();
+
+    // opt-in enabled, non-partner: hidden
+    users.findOne.mockResolvedValueOnce({
+      ...user,
+      showPhoneToConfirmedPartner: true,
+    });
+    query.mockResolvedValueOnce([{ exists: false }]);
+    expect(await service.getPublic(1, viewer)).toMatchObject({
+      phoneNumber: null,
+      phoneHidden: true,
+    });
+
+    // opt-in enabled, active InProgress partner: revealed
+    users.findOne.mockResolvedValueOnce({
+      ...user,
+      showPhoneToConfirmedPartner: true,
+    });
+    query.mockResolvedValueOnce([{ exists: true }]);
+    expect(await service.getPublic(1, viewer)).toMatchObject({
+      phoneNumber: '+380501234567',
+      phoneHidden: false,
+    });
+
+    // no phone number on file: phoneHidden is false
+    users.findOne.mockResolvedValueOnce({
+      ...user,
+      phoneNumber: null,
+      showPhoneToConfirmedPartner: false,
+    });
+    expect(await service.getPublic(1, viewer)).toMatchObject({
+      phoneNumber: null,
+      phoneHidden: false,
+    });
   });
   it('includes volunteer rating and review count', async () => {
     users.findOne.mockResolvedValue({
@@ -233,7 +311,8 @@ describe('ProfileService', () => {
       expect(mail.enqueue).not.toHaveBeenCalled();
       expect(await service.getPublic(actor.id)).toMatchObject({
         name: 'Alice Test',
-        phoneNumber: user.phoneNumber,
+        phoneNumber: null,
+        phoneHidden: true,
       });
     });
     it('updates volunteer supports and description without clearing omitted city', async () => {
@@ -259,8 +338,17 @@ describe('ProfileService', () => {
           supports: [],
         }),
       );
-      await service.update(actor, { city: 'Lviv', region: 'Lviv' });
+      await service.update(actor, {
+        city: 'Lviv',
+        region: 'Lviv',
+        showPhoneToConfirmedPartner: true,
+        defaultSearchRadiusKm: 25,
+      });
       expect(current.volunteer).toMatchObject({ city: 'Lviv', region: 'Lviv' });
+      expect(current).toMatchObject({
+        showPhoneToConfirmedPartner: true,
+        defaultSearchRadiusKm: 25,
+      });
     });
     it('normalizes an unchanged email without issuing a token', async () => {
       await service.update(actor, { email: ' PRIVATE@EXAMPLE.TEST ' });

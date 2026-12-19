@@ -49,7 +49,14 @@ describe('CommentsService', () => {
         },
       }),
     };
-    users = { exists: jest.fn().mockResolvedValue(true) };
+    users = {
+      exists: jest.fn().mockResolvedValue(true),
+      findOneBy: jest.fn().mockResolvedValue({
+        id: 1,
+        deletedAt: null,
+        blockedUntil: null,
+      }),
+    };
     volunteers = { findOneBy: jest.fn().mockResolvedValue(null) };
     moderation = { containsStopWord: jest.fn().mockReturnValue(false) };
     service = new CommentsService(
@@ -157,9 +164,25 @@ describe('CommentsService', () => {
       pageSize: 10,
       hasMore: false,
     });
-    users.exists.mockResolvedValue(false);
+    users.findOneBy.mockResolvedValueOnce(null);
     await expect(service.listForUser(99, {})).rejects.toMatchObject({
       code: 'USER_NOT_FOUND',
+    });
+    users.findOneBy.mockResolvedValueOnce({
+      id: 98,
+      deletedAt: new Date(),
+      blockedUntil: null,
+    });
+    await expect(service.listForUser(98, {})).rejects.toMatchObject({
+      code: 'USER_NOT_FOUND',
+    });
+    users.findOneBy.mockResolvedValueOnce({
+      id: 97,
+      deletedAt: null,
+      blockedUntil: new Date('2100-01-01'),
+    });
+    await expect(service.listForUser(97, {})).rejects.toMatchObject({
+      code: 'PROFILE_BLOCKED',
     });
   });
   it('paginates volunteer reviews and reports whether more results exist', async () => {

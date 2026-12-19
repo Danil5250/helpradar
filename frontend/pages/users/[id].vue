@@ -15,7 +15,28 @@
         <img :src="user.avatarUrl" alt="" class="w-32 h-32 rounded-full object-cover border-4 border-sand" />
         <div class="flex flex-col gap-2 items-center md:items-start text-center md:text-left">
           <h1 class="font-kharkiv text-h4 xl:text-h3" data-test="public-name">{{ user.name }}</h1>
-          <a v-if="user.phoneNumber" :href="`tel:${user.phoneNumber}`" class="text-forest underline" data-test="public-phone">{{ user.phoneNumber }}</a>
+          <div
+            v-if="user.phoneNumber"
+            class="inline-flex flex-wrap items-center justify-center md:justify-start gap-2 rounded-2xl border border-forest/25 bg-forest/5 px-3.5 py-2 max-w-full"
+            data-test="public-phone-box"
+          >
+            <AppIcon name="phone" class="h-4 w-4 text-forest shrink-0" />
+            <a :href="`tel:${user.phoneNumber}`" class="font-montserratMedium text-sm text-forest underline hover:text-olive" data-test="public-phone">{{
+              user.phoneNumber
+            }}</a>
+            <span class="rounded-full bg-forest/15 px-2.5 py-0.5 text-xs font-montserratMedium text-forest">{{ t('privacy.partner_unlocked_badge') }}</span>
+          </div>
+          <div
+            v-else-if="user.phoneHidden"
+            class="inline-flex flex-col sm:flex-row sm:flex-wrap items-center justify-center md:justify-start gap-1.5 sm:gap-2.5 rounded-2xl border border-sand bg-sand/60 px-3.5 py-2 text-sm max-w-full"
+            data-test="public-phone-hidden"
+          >
+            <span class="inline-flex items-center gap-2 font-montserratMedium text-charcoal/80">
+              <AppIcon name="eye-off" class="h-4 w-4 text-sage shrink-0" />
+              <span class="tracking-wider select-none" aria-hidden="true">+380 ** *** ** **</span>
+            </span>
+            <span class="text-xs text-sage text-center md:text-left">{{ t('privacy.phone_hidden_hint') }}</span>
+          </div>
           <p class="text-sm">
             <span class="bg-sand rounded-full px-3 py-1">{{ t(user.role === 'volunteer' ? 'role_volunteer' : 'role_person_in_need') }}</span>
           </p>
@@ -32,7 +53,7 @@
       <!-- SRS 3.2.15.3: public activity statistics -->
       <section v-if="user.statistics" class="mt-6" aria-labelledby="public-stats-heading" data-test="public-statistics">
         <h2 id="public-stats-heading" class="sr-only">{{ t('stats.public_title') }}</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <AdminStatTile
             icon="check-circle"
             :label="t(user.role === 'volunteer' ? 'stats.tile.help_provided' : 'stats.tile.help_received')"

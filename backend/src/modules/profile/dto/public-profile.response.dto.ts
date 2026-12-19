@@ -7,6 +7,8 @@ export class PublicProfileResponseDto {
   /** Full display name. */
   name: string;
   phoneNumber: string | null;
+  /** True when the user has a phone number on file that is withheld by privacy rules (SRS 3.2.15.3). */
+  phoneHidden: boolean;
   avatarUrl: string;
   city: string | null;
   role: Role;

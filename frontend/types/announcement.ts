@@ -119,6 +119,9 @@ export interface LocationValue {
 export const SEARCH_RADII_KM = [1, 3, 5, 10, 25, 50] as const;
 export type SearchRadiusKm = (typeof SEARCH_RADII_KM)[number];
 
+export const DEFAULT_SEARCH_RADII_KM = [1, 5, 10, 25, 50] as const;
+export type DefaultSearchRadiusKm = (typeof DEFAULT_SEARCH_RADII_KM)[number];
+
 export interface MapMarker {
   id: number;
   type: AnnouncementType;

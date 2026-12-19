@@ -17,6 +17,7 @@ export interface HelpConnection {
   volunteer: HelpPerson;
   actions: HelpAction[];
   contactPhone: string | null;
+  contactPhoneHidden?: boolean;
   canReview: boolean;
   hasReview: boolean;
 }

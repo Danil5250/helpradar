@@ -40,14 +40,14 @@
 
     <FeedFilters
       v-model="selection"
-      :active="(!!radius && (view === 'list' || mapScale !== 10)) || location.latitude !== null"
+      :active="(!!radius && (view === 'list' || mapScale !== defaultRadius)) || location.latitude !== null"
       :total="view === 'map' ? (filters.q ? mapData?.total : null) : loading || loadError ? null : total"
       @reset="resetLocation"
     >
       <AnnouncementLocationPicker v-model="location" search />
       <template #chips>
         <button
-          v-if="radius && (view === 'list' || mapScale !== 10)"
+          v-if="radius && (view === 'list' || mapScale !== defaultRadius)"
           type="button"
           class="inline-flex gap-1.5 items-center rounded-full bg-forest text-almost-white px-3 py-1 hover:bg-olive transition"
           @click="clearRadius"
@@ -156,11 +156,25 @@ const locationNote = ref('');
 const sentinel = ref<HTMLElement | null>(null);
 const view = ref<'list' | 'map'>('list');
 const locationKey = `feed.${user.value?.id ?? 'guest'}.location`;
-const listRadius = ref<SearchRadiusKm | null>(null);
+const defaultRadius = computed<SearchRadiusKm>(() =>
+  user.value?.defaultSearchRadiusKm && SEARCH_RADII_KM.includes(user.value.defaultSearchRadiusKm) ? user.value.defaultSearchRadiusKm : 10
+);
+const hasProfileCenter = Boolean(cityCoordinates(user.value?.city));
+const radiusCustomized = ref(false);
+const listRadius = ref<SearchRadiusKm | null>(isAuthenticated.value && hasProfileCenter ? defaultRadius.value : null);
+const mapScale = ref<SearchRadiusKm>(defaultRadius.value);
 const location = ref<LocationValue>({ address: '', latitude: null, longitude: null });
 try {
   const saved = JSON.parse(sessionStorage.getItem(locationKey) ?? 'null');
-  if (saved && SEARCH_RADII_KM.includes(saved.radius)) listRadius.value = saved.radius;
+  if (saved?.customized === true) {
+    radiusCustomized.value = true;
+    if (saved.radius === null) listRadius.value = null;
+    else if (SEARCH_RADII_KM.includes(saved.radius)) listRadius.value = saved.radius;
+  } else if (saved && SEARCH_RADII_KM.includes(saved.radius)) {
+    listRadius.value = saved.radius;
+  }
+  if (saved && SEARCH_RADII_KM.includes(saved.mapScale)) mapScale.value = saved.mapScale;
+  else if (listRadius.value) mapScale.value = listRadius.value;
   if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
     location.value = { address: '', latitude: saved.lat, longitude: saved.lng };
   }
@@ -168,7 +182,6 @@ try {
   /* Use defaults when session storage is unavailable. */
 }
 const total = ref(0);
-const mapScale = ref<SearchRadiusKm>(10);
 const mapPosition = ref<{ lat: number; lng: number } | null>(null);
 const mapData = ref<MapAnnouncements | null>(null);
 const mapError = ref<ApiError | null>(null);
@@ -355,6 +368,7 @@ async function switchView(next: 'list' | 'map') {
 
 async function chooseRadius(next: SearchRadiusKm | null) {
   locationNote.value = '';
+  radiusCustomized.value = true;
   if (view.value === 'map') {
     listRadius.value = next;
     position.value = mapCenter.value;
@@ -380,8 +394,9 @@ function changeCenter(point: { lat: number; lng: number }) {
   location.value = { address: '', latitude: point.lat, longitude: point.lng };
 }
 function clearRadius() {
+  radiusCustomized.value = true;
   listRadius.value = null;
-  mapScale.value = 10;
+  mapScale.value = defaultRadius.value;
   refresh();
 }
 function resetLocation() {
@@ -402,10 +417,19 @@ async function mapUnavailable() {
 
 // Watchers
 watch(
-  [listRadius, location],
+  [listRadius, mapScale, radiusCustomized, location],
   () => {
     try {
-      sessionStorage.setItem(locationKey, JSON.stringify({ radius: listRadius.value, lat: location.value.latitude, lng: location.value.longitude }));
+      sessionStorage.setItem(
+        locationKey,
+        JSON.stringify({
+          radius: listRadius.value,
+          mapScale: mapScale.value,
+          customized: radiusCustomized.value,
+          lat: location.value.latitude,
+          lng: location.value.longitude,
+        })
+      );
     } catch {
       /* Keep in-memory filters. */
     }
@@ -449,7 +473,7 @@ watch(
 onMounted(async () => {
   if (isAuthenticated.value) useProfileCity();
   if (location.value.latitude !== null) applyCenter(false);
-  else if (listRadius.value) position.value = await locate();
+  else if (listRadius.value && !position.value) position.value = await locate();
   await load(true);
 });
 onMounted(() => {

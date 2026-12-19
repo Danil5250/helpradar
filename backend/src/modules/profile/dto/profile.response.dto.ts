@@ -1,3 +1,4 @@
+import { DefaultSearchRadiusKm } from '../../users/entities/user.entity';
 import { Role } from '../../users/enums/role.enum';
 import { SupportType } from '../../users/enums/support-type.enum';
 
@@ -28,5 +29,9 @@ export class ProfileResponseDto {
   emailNotificationsEnabled: boolean;
   /** SRS 3.2.12.3(d): preferred language for UI and automated e-mails. */
   preferredLanguage: 'uk' | 'en';
+  /** SRS 3.2.12.3(a): reveal phone number to confirmed active help partner. */
+  showPhoneToConfirmedPartner: boolean;
+  /** SRS 3.2.12.3(c): default search radius in km. */
+  defaultSearchRadiusKm: DefaultSearchRadiusKm;
   createdAt: string;
 }

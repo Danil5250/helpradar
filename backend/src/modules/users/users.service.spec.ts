@@ -50,11 +50,13 @@ describe('UsersService', () => {
       role: Role.Volunteer,
       phoneNumber: null,
       avatarUrl: 'stored',
+      defaultSearchRadiusKm: 25,
     } as User);
     expect(view).toMatchObject({
       id: 1,
       city: 'Lviv',
       avatarUrl: '/signed-avatar',
+      defaultSearchRadiusKm: 25,
     });
     expect(view).not.toHaveProperty('password');
     volunteers.findOneBy.mockResolvedValue(null);

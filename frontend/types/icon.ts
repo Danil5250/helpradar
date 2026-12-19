@@ -37,4 +37,5 @@ export type IconName =
   | 'pencil'
   | 'info'
   | 'bell'
+  | 'phone'
   | 'star';

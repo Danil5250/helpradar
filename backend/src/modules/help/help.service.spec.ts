@@ -21,13 +21,15 @@ describe('HelpService', () => {
     isConfirmedEmail: true,
   };
   const helper: any = { id: 2, role: Role.Volunteer, isConfirmedEmail: true };
-  const account = (id: number) => ({
+  const account = (id: number, extra: object = {}) => ({
     id,
     firstName: 'Anna',
     lastName: 'Test',
     avatarUrl: '/avatar',
     phoneNumber: `phone-${id}`,
+    showPhoneToConfirmedPartner: false,
     blockedUntil: null,
+    ...extra,
   });
   const announcement = (extra: object = {}): any => ({
     id: 7,
@@ -167,29 +169,82 @@ describe('HelpService', () => {
       sentAt: manager.save.mock.calls[0][0].dateCreated,
     });
   });
-  it('exposes contact numbers only after acceptance and only to participants', async () => {
-    const accepted = response({
+  it('exposes contact numbers only after acceptance, only to participants, only while InProgress and when opted in', async () => {
+    const acceptedHidden = response({
       status: 'Accepted',
       announcement: announcement({
         status: AnnouncementStatus.InProgress,
         volunteerWhoCompleteId: 3,
       }),
     });
-    query.getMany.mockResolvedValue([accepted]);
+    query.getMany.mockResolvedValue([acceptedHidden]);
+    expect((await service.mine(requester)).items[0]).toMatchObject({
+      contactPhone: null,
+      contactPhoneHidden: true,
+      actions: ['complete', 'cancel'],
+    });
+    expect((await service.mine(helper)).items[0]).toMatchObject({
+      contactPhone: null,
+      contactPhoneHidden: true,
+      actions: ['cancel'],
+    });
+
+    const acceptedOptedIn = response({
+      status: 'Accepted',
+      requester: account(1, { showPhoneToConfirmedPartner: true }),
+      volunteer: {
+        id: 3,
+        userId: 2,
+        user: account(2, { showPhoneToConfirmedPartner: true }),
+      },
+      announcement: announcement({
+        status: AnnouncementStatus.InProgress,
+        volunteerWhoCompleteId: 3,
+      }),
+    });
+    query.getMany.mockResolvedValue([acceptedOptedIn]);
     expect((await service.mine(requester)).items[0]).toMatchObject({
       contactPhone: 'phone-2',
+      contactPhoneHidden: false,
       actions: ['complete', 'cancel'],
     });
     expect((await service.mine(helper)).items[0]).toMatchObject({
       contactPhone: 'phone-1',
+      contactPhoneHidden: false,
       actions: ['cancel'],
     });
     expect(
       (await service.mine({ ...requester, id: 99 })).items[0],
-    ).toMatchObject({ contactPhone: null, actions: [] });
+    ).toMatchObject({
+      contactPhone: null,
+      contactPhoneHidden: false,
+      actions: [],
+    });
+
+    // Completed revokes phone access immediately even when opted in
+    const completedOptedIn = response({
+      status: 'Accepted',
+      requester: account(1, { showPhoneToConfirmedPartner: true }),
+      volunteer: {
+        id: 3,
+        userId: 2,
+        user: account(2, { showPhoneToConfirmedPartner: true }),
+      },
+      announcement: announcement({
+        status: AnnouncementStatus.Completed,
+        volunteerWhoCompleteId: 3,
+      }),
+    });
+    query.getMany.mockResolvedValue([completedOptedIn]);
+    expect((await service.mine(requester)).items[0]).toMatchObject({
+      contactPhone: null,
+      contactPhoneHidden: false,
+    });
+
     query.getMany.mockResolvedValue([response()]);
     expect((await service.mine(requester)).items[0]).toMatchObject({
       contactPhone: null,
+      contactPhoneHidden: false,
       actions: ['accept', 'decline'],
     });
   });
