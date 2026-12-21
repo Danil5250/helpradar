@@ -24,7 +24,11 @@ describe('Email templates', () => {
         expect(message.html).toContain(
           '&lt;script&gt;&quot;Anna&quot; &amp; &#39;Test&#39;&lt;/script&gt;',
         );
-        expect(message.html).toContain('token=test&amp;locale=en');
+        const href = `href="${url.replace('&', '&amp;')}"`;
+        expect(message.html).toContain(href);
+        expect(message.html?.replace(href, '')).not.toContain(
+          'https://app.test',
+        );
         expect(message.subject.length).toBeGreaterThan(0);
       }
       expect(messages[3].html).toContain('&lt;b&gt;Help&lt;/b&gt;');

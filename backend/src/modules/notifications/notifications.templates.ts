@@ -1,4 +1,4 @@
-import type { MailLocale } from '../email/mail.templates';
+import { type MailLocale, renderEmail } from '../email/mail.templates';
 import type { OutgoingMail } from '../email/mail.types';
 
 export interface InAppPayload {
@@ -24,34 +24,6 @@ type MailContent = Pick<OutgoingMail, 'subject' | 'text' | 'html'>;
 
 const clip = (value: string, max: number): string =>
   value.length > max ? `${value.slice(0, max - 1)}…` : value;
-
-const escapeHtml = (value: string): string =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
-function renderEmail(
-  title: string,
-  paragraphs: string[],
-  button: { label: string; url: string },
-): MailContent {
-  const body = paragraphs
-    .map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`)
-    .join('');
-  return {
-    subject: title,
-    text: `${paragraphs.join('\n\n')}\n${button.url}`,
-    html: `<!doctype html><html><body style="margin:0;padding:24px;background:#EAE6D7;font-family:Arial,Helvetica,sans-serif;color:#1A2421">
-<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
-<h1 style="margin:0 0 16px;font-size:22px;color:#4A5D23">${escapeHtml(title)}</h1>${body}
-<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="background:#4A5D23;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">${escapeHtml(button.label)}</a></p>
-<p style="margin:0;font-size:13px;color:#5B7065;word-break:break-all">${escapeHtml(button.url)}</p>
-</div></body></html>`,
-  };
-}
 
 function buildUrl(appUrl: string, path: string): string {
   const base = appUrl.replace(/\/+$/, '');
