@@ -15,6 +15,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "db:create": "node scripts/ensure-database.js",
+    "seed:admin": "node dist/scripts/create-admin.js",
     "lint": "oxlint --type-aware src/ test/",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:cov": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
