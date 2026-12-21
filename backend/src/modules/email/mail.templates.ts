@@ -21,8 +21,7 @@ function html(
   return `<!doctype html><html><body style="margin:0;padding:24px;background:#EAE6D7;font-family:Arial,Helvetica,sans-serif;color:#1A2421">
 <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
 <h1 style="margin:0 0 16px;font-size:22px;color:#4A5D23">${escapeHtml(title)}</h1>${body}
-<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="background:#4A5D23;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">${escapeHtml(button.label)}</a></p>
-<p style="margin:0;font-size:13px;color:#5B7065;word-break:break-all">${escapeHtml(button.url)}</p>
+<p style="margin:24px 0 0"><a href="${escapeHtml(button.url)}" style="background:#4A5D23;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">${escapeHtml(button.label)}</a></p>
 </div></body></html>`;
 }
 
@@ -165,7 +164,7 @@ export function passwordResetEmail(
 
 type MailContent = Pick<OutgoingMail, 'subject' | 'text' | 'html'>;
 
-function notice(
+export function renderEmail(
   title: string,
   lines: string[],
   button: { label: string; url: string },
@@ -241,7 +240,7 @@ export function moderationNoticeEmail(
   const [subject, line] = texts[kind];
   const lines = [en ? `Hello, ${firstName}!` : `Вітаємо, ${firstName}!`, line];
   if (reason) lines.push(en ? `Reason: ${reason}` : `Причина: ${reason}`);
-  return notice(subject, lines, {
+  return renderEmail(subject, lines, {
     label: en ? 'Open HelpRadar' : 'Відкрити HelpRadar',
     url,
   });
@@ -259,7 +258,7 @@ export function accountBlockedEmail(
     const end = until
       ? `until ${until.toISOString().slice(0, 10)}`
       : 'permanently';
-    return notice(
+    return renderEmail(
       'Your HelpRadar account is blocked',
       [
         `Hello, ${firstName}!`,
@@ -270,7 +269,7 @@ export function accountBlockedEmail(
     );
   }
   const end = until ? `до ${until.toISOString().slice(0, 10)}` : 'назавжди';
-  return notice(
+  return renderEmail(
     'Ваш акаунт HelpRadar заблоковано',
     [
       `Вітаємо, ${firstName}!`,
@@ -287,7 +286,7 @@ export function accountUnblockedEmail(
   url: string,
 ): MailContent {
   return locale === 'en'
-    ? notice(
+    ? renderEmail(
         'Your HelpRadar account is unblocked',
         [
           `Hello, ${firstName}!`,
@@ -295,7 +294,7 @@ export function accountUnblockedEmail(
         ],
         { label: 'Log in', url },
       )
-    : notice(
+    : renderEmail(
         'Ваш акаунт HelpRadar розблоковано',
         [
           `Вітаємо, ${firstName}!`,
@@ -312,7 +311,7 @@ export function accountDeletedEmail(
   url: string,
 ): MailContent {
   return locale === 'en'
-    ? notice(
+    ? renderEmail(
         'Your HelpRadar account was deleted',
         [
           `Hello, ${firstName}!`,
@@ -321,7 +320,7 @@ export function accountDeletedEmail(
         ],
         { label: 'Open HelpRadar', url },
       )
-    : notice(
+    : renderEmail(
         'Ваш акаунт HelpRadar видалено',
         [
           `Вітаємо, ${firstName}!`,

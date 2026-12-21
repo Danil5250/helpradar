@@ -96,6 +96,8 @@ describe('notification templates (uk & en)', () => {
         expect(mail.subject.length).toBeGreaterThan(0);
         expect(mail.text).toContain('https://helpradar.test');
         expect(mail.html).toContain('<!doctype html>');
+        expect(mail.html).toContain('href="https://helpradar.test');
+        expect(mail.html?.match(/https:\/\/helpradar\.test/g)).toHaveLength(1);
         expect(mail.html).not.toContain('<script>');
       }
     }
