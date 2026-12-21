@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ua.helpradar.app.R
+import ua.helpradar.app.data.local.SessionManager
 import ua.helpradar.app.data.network.Resource
 import ua.helpradar.app.data.network.dto.ProfileResponse
 import ua.helpradar.app.data.network.dto.UpdateProfileRequest
@@ -54,6 +55,7 @@ class ProfileViewModel(
             when (val res = repository.getProfile()) {
                 is Resource.Success -> {
                     val p = res.data
+                    SessionManager.currentUserAvatarUrl = p.avatarUrl
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -98,6 +100,7 @@ class ProfileViewModel(
             when (val res = repository.uploadAvatar(context, imageUri)) {
                 is Resource.Success -> {
                     val currentProfile = _uiState.value.profile
+                    SessionManager.currentUserAvatarUrl = res.data
                     _uiState.update {
                         it.copy(
                             isUploadingAvatar = false,

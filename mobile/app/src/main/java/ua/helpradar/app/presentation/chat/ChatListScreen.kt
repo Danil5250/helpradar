@@ -468,7 +468,7 @@ private fun ChatChannelCard(
                         partnerAvatarUrl = if (rawAvatar.startsWith("http")) {
                             rawAvatar
                         } else {
-                            "http://10.0.2.2:3000$rawAvatar"
+                            "https://helpradar-abbbbf5bc2d0.herokuapp.com$rawAvatar"
                         }
                     }
                 }

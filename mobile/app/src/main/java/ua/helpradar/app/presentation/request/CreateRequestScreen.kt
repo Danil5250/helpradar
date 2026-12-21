@@ -526,7 +526,7 @@ fun CreateRequestScreen(
                             }
 
                             state.existingPhotos.forEach { photo ->
-                                val fullPhotoUrl = if (photo.url.startsWith("http")) photo.url else "http://10.0.2.2:3000${photo.url}"
+                                val fullPhotoUrl = if (photo.url.startsWith("http")) photo.url else "https://helpradar-abbbbf5bc2d0.herokuapp.com${photo.url}"
                                 Box(
                                     modifier = Modifier
                                         .size(56.dp)

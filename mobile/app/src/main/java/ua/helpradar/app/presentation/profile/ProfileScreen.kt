@@ -100,7 +100,7 @@ fun ProfileScreen(
     val fullAvatarUrl = remember(profile?.avatarUrl) {
         val raw = profile?.avatarUrl?.trim()
         if (!raw.isNullOrBlank() && !raw.contains("default")) {
-            if (raw.startsWith("http")) raw else "http://10.0.2.2:3000$raw"
+            if (raw.startsWith("http")) raw else "https://helpradar-abbbbf5bc2d0.herokuapp.com$raw"
         } else null
     }
 

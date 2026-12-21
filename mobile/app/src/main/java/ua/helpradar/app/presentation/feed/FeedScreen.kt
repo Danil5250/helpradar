@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -93,13 +94,16 @@ fun FeedScreen(
         }
     }
 
+    LifecycleResumeEffect(Unit) {
+        viewModel.loadFeed(reset = true)
+        onPauseOrDispose {}
+    }
+
     var isNavDrawerOpen by remember { mutableStateOf(false) }
     var isFilterDrawerOpen by remember { mutableStateOf(false) }
-
     var draftCategory by remember { mutableStateOf<String?>(null) }
     var draftRadiusKm by remember { mutableStateOf<Int?>(null) }
     var draftOnlyMy by remember { mutableStateOf(false) }
-
     var pendingSortAfterPermission by remember { mutableStateOf<AnnouncementSortOption?>(null) }
     var pendingFilterApplyAfterPermission by remember { mutableStateOf(false) }
 
@@ -128,8 +132,11 @@ fun FeedScreen(
     }
 
     val fallbackMeInitial = stringResource(R.string.common_me_initial)
-    val avatarLetters = remember(state.userName, fallbackMeInitial) { userInitials(state.userName, fallbackMeInitial) }
-    val fullAvatarUrl = remember(state.userAvatarUrl) { resolveFullAvatarUrl(state.userAvatarUrl) }
+    val avatarLetters = remember(state.userName, fallbackMeInitial) {
+        userInitials(state.userName, fallbackMeInitial)
+    }
+    val activeAvatarUrl = SessionManager.currentUserAvatarUrl ?: state.userAvatarUrl
+    val fullAvatarUrl = remember(activeAvatarUrl) { resolveFullAvatarUrl(activeAvatarUrl) }
 
     val visibleSortOptions = remember(state.selectedType) {
         if (state.selectedType == AnnouncementType.OFFER) {
@@ -159,7 +166,10 @@ fun FeedScreen(
                     contentColor = Color.White,
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.feed_create_cd))
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.feed_create_cd)
+                    )
                 }
             }
         ) { paddingValues ->
@@ -173,7 +183,6 @@ fun FeedScreen(
                     placeholder = stringResource(R.string.feed_search_placeholder),
                     onQueryChange = viewModel::onSearchQueryChange
                 )
-
                 SegmentedTabsRow(
                     tabs = listOf(
                         stringResource(R.string.feed_tab_all) to (state.selectedType == null),
@@ -188,7 +197,6 @@ fun FeedScreen(
                         }
                     }
                 )
-
                 FilterAndSortBar(
                     activeFiltersCount = state.activeFiltersCount,
                     onOpenFilters = {
@@ -215,7 +223,6 @@ fun FeedScreen(
                         }
                     }
                 )
-
                 state.locationStatusNote?.let { note ->
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -243,7 +250,10 @@ fun FeedScreen(
                                 color = CharcoalDark,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(onClick = viewModel::dismissLocationNote, modifier = Modifier.size(22.dp)) {
+                            IconButton(
+                                onClick = viewModel::dismissLocationNote,
+                                modifier = Modifier.size(22.dp)
+                            ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = stringResource(R.string.common_close),
@@ -254,10 +264,14 @@ fun FeedScreen(
                         }
                     }
                 }
-
                 when {
                     state.isLoading -> {
-                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             CircularProgressIndicator(color = OliveGreen)
                         }
                     }
@@ -298,7 +312,9 @@ fun FeedScreen(
                             if (state.hasMore && !state.onlyMyAnnouncements) {
                                 item(key = "load_more_footer") {
                                     Column(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
@@ -318,7 +334,9 @@ fun FeedScreen(
                                             enabled = !state.isLoadingMore,
                                             colors = ButtonDefaults.buttonColors(containerColor = OliveGreen),
                                             shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier.fillMaxWidth().height(44.dp)
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(44.dp)
                                         ) {
                                             if (state.isLoadingMore) {
                                                 CircularProgressIndicator(
@@ -343,7 +361,6 @@ fun FeedScreen(
                 }
             }
         }
-
         AppNavigationDrawer(
             isOpen = isNavDrawerOpen,
             selectedItem = "Announcements",
@@ -358,7 +375,6 @@ fun FeedScreen(
             onProfileClick = onProfileClick,
             onSignOutClick = onSignOutClick
         )
-
         RightFilterDrawer(
             isOpen = isFilterDrawerOpen,
             ownItemsLabel = stringResource(R.string.feed_my_announcements),
@@ -435,13 +451,12 @@ fun AnnouncementCard(
 ) {
     val isOffer = item.type == AnnouncementType.OFFER
     val context = LocalContext.current
-
     val cardBgColor = Color(0xFFFDFDF9)
     val cardBorderColor = if (isOffer) OliveGreen.copy(alpha = 0.45f) else RequestCardBorder
     val isClosed = item.status?.equals("Closed", ignoreCase = true) == true
     var showConfirmDialog by remember { mutableStateOf(false) }
-
     val currentLang by LocaleManager.currentLanguage.collectAsState()
+
     val coordKey = remember(item.latitude, item.longitude, currentLang) {
         if (item.latitude != null && item.longitude != null && item.latitude != 0.0 && item.longitude != 0.0) {
             String.format(Locale.US, "%s:%.4f,%.4f", currentLang, item.latitude, item.longitude)
@@ -513,7 +528,13 @@ fun AnnouncementCard(
     if (showConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmDialog = false },
-            title = { Text(stringResource(R.string.feed_close_dialog_title), fontFamily = Montserrat, fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    stringResource(R.string.feed_close_dialog_title),
+                    fontFamily = Montserrat,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = { Text(stringResource(R.string.feed_close_dialog_text), fontFamily = Montserrat) },
             confirmButton = {
                 Button(
@@ -610,7 +631,6 @@ fun AnnouncementCard(
                         )
                     }
                 }
-
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -662,7 +682,6 @@ fun AnnouncementCard(
                     }
                 }
             }
-
             Text(
                 text = item.title,
                 fontFamily = Montserrat,
@@ -672,7 +691,6 @@ fun AnnouncementCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
             Text(
                 text = item.description,
                 fontFamily = Montserrat,
@@ -681,17 +699,23 @@ fun AnnouncementCard(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-
             if (item.createdDateFormatted != null || item.expiryDateFormatted != null) {
                 Surface(shape = RoundedCornerShape(10.dp), color = DateStripBg, modifier = Modifier.fillMaxWidth()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         item.createdDateFormatted?.let { created ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(imageVector = Icons.Default.Event, contentDescription = null, tint = DeepSage, modifier = Modifier.size(14.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Event,
+                                    contentDescription = null,
+                                    tint = DeepSage,
+                                    modifier = Modifier.size(14.dp)
+                                )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = stringResource(R.string.common_created_date, created),
@@ -703,7 +727,12 @@ fun AnnouncementCard(
                         }
                         item.expiryDateFormatted?.let { expiry ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(imageVector = Icons.Default.AccessTime, contentDescription = null, tint = RadarOrange, modifier = Modifier.size(14.dp))
+                                Icon(
+                                    imageVector = Icons.Default.AccessTime,
+                                    contentDescription = null,
+                                    tint = RadarOrange,
+                                    modifier = Modifier.size(14.dp)
+                                )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = stringResource(R.string.common_expires_date, expiry),
@@ -717,7 +746,6 @@ fun AnnouncementCard(
                     }
                 }
             }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -725,7 +753,9 @@ fun AnnouncementCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.LocationOn,
@@ -748,7 +778,6 @@ fun AnnouncementCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -772,7 +801,12 @@ fun AnnouncementCard(
                     )
                     if (isOffer) {
                         Spacer(modifier = Modifier.width(4.dp))
-                        Icon(imageVector = Icons.Default.Star, contentDescription = null, tint = RadarOrange, modifier = Modifier.size(14.dp))
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = null,
+                            tint = RadarOrange,
+                            modifier = Modifier.size(14.dp)
+                        )
                         Text(
                             text = String.format(Locale.US, "%.1f", authorRating),
                             fontFamily = Montserrat,
@@ -783,7 +817,6 @@ fun AnnouncementCard(
                     }
                 }
             }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -794,9 +827,16 @@ fun AnnouncementCard(
                         onClick = {},
                         enabled = false,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f).height(40.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
                     ) {
-                        Text(text = stringResource(R.string.feed_announcement_closed), fontFamily = Montserrat, fontSize = 13.sp, color = DeepSage)
+                        Text(
+                            text = stringResource(R.string.feed_announcement_closed),
+                            fontFamily = Montserrat,
+                            fontSize = 13.sp,
+                            color = DeepSage
+                        )
                     }
                 } else if (isMyAnnouncement) {
                     OutlinedButton(
@@ -807,14 +847,21 @@ fun AnnouncementCard(
                         contentPadding = PaddingValues(0.dp),
                         modifier = Modifier.size(40.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.Edit, contentDescription = stringResource(R.string.common_edit), tint = OliveGreen, modifier = Modifier.size(18.dp))
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = stringResource(R.string.common_edit),
+                            tint = OliveGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                     OutlinedButton(
                         onClick = { showConfirmDialog = true },
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
-                        modifier = Modifier.weight(1f).height(40.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.feed_mark_completed),
@@ -829,7 +876,9 @@ fun AnnouncementCard(
                         onClick = { onCardClick() },
                         colors = ButtonDefaults.buttonColors(containerColor = if (isOffer) DeepSage else OliveGreen),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f).height(40.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
                     ) {
                         Text(
                             text = stringResource(if (isOffer) R.string.feed_contact_volunteer else R.string.feed_help_action),
@@ -847,7 +896,6 @@ fun AnnouncementCard(
                         )
                     }
                 }
-
                 OutlinedButton(
                     onClick = { shareAnnouncement(context, item) },
                     shape = RoundedCornerShape(8.dp),
@@ -856,7 +904,12 @@ fun AnnouncementCard(
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.size(40.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Share, contentDescription = stringResource(R.string.common_share), tint = DeepSage, modifier = Modifier.size(18.dp))
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = stringResource(R.string.common_share),
+                        tint = DeepSage,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }

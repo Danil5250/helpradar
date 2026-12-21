@@ -10,7 +10,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import ua.helpradar.app.data.network.api.*
 
 object ApiClient {
-    private const val BASE_URL = "http://10.0.2.2:3000/"
+    const val BASE_URL = "https://helpradar-abbbbf5bc2d0.herokuapp.com/"
 
     private val cookieStore = mutableMapOf<String, List<Cookie>>()
 
@@ -36,7 +36,7 @@ object ApiClient {
         .cookieJar(cookieJar)
         .addInterceptor { chain ->
             val request = chain.request().newBuilder()
-                .header("Origin", "http://localhost:5173")
+                .header("Origin", "https://helpradar-nure.vercel.app")
                 .build()
             chain.proceed(request)
         }
