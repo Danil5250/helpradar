@@ -1544,7 +1544,7 @@ private fun MessageAttachmentItem(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = attachment.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_call_title),
+                        text = stringResource(R.string.chat_call_title),
                         fontFamily = Montserrat,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,

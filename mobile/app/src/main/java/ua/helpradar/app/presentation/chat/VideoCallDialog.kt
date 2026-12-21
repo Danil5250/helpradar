@@ -31,7 +31,9 @@ import io.getstream.video.android.core.Call
 import io.getstream.video.android.core.StreamVideo
 import io.getstream.video.android.core.StreamVideoBuilder
 import io.getstream.video.android.model.User
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ua.helpradar.app.R
@@ -55,9 +57,31 @@ fun VideoCallDialog(
 
     var activeCall by remember { mutableStateOf<Call?>(null) }
     var isConnecting by remember { mutableStateOf(true) }
+    var isClosing by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     val failedFallback = stringResource(R.string.chat_call_failed)
     val userFallback = stringResource(R.string.common_user)
+
+    fun cleanupCall(callToLeave: Call?) {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            if (callToLeave != null) {
+                runCatching { callToLeave.camera.setEnabled(false) }
+                runCatching { callToLeave.microphone.setEnabled(false) }
+                runCatching { callToLeave.leave() }
+            }
+            runCatching { StreamVideo.removeClient() }
+        }
+    }
+
+    val leaveAndDismiss: () -> Unit = {
+        if (!isClosing) {
+            isClosing = true
+            val callToLeave = activeCall
+            activeCall = null
+            cleanupCall(callToLeave)
+            onDismiss()
+        }
+    }
 
     LaunchedEffect(callId) {
         isConnecting = true
@@ -103,17 +127,14 @@ fun VideoCallDialog(
         onDispose {
             val callToLeave = activeCall
             activeCall = null
-            scope.launch(Dispatchers.IO) {
-                runCatching { callToLeave?.camera?.setEnabled(false) }
-                runCatching { callToLeave?.microphone?.setEnabled(false) }
-                runCatching { callToLeave?.leave() }
-                runCatching { StreamVideo.removeClient() }
+            if (callToLeave != null) {
+                cleanupCall(callToLeave)
             }
         }
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = leaveAndDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             dismissOnBackPress = true,
@@ -260,7 +281,7 @@ fun VideoCallDialog(
                         }
 
                         FilledIconButton(
-                            onClick = onDismiss,
+                            onClick = leaveAndDismiss,
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = Color(0xFFDC2626),
                                 contentColor = Color.White
@@ -303,7 +324,7 @@ fun VideoCallDialog(
                             textAlign = TextAlign.Center
                         )
                         Button(
-                            onClick = onDismiss,
+                            onClick = leaveAndDismiss,
                             colors = ButtonDefaults.buttonColors(containerColor = RadarOrange),
                             shape = RoundedCornerShape(12.dp)
                         ) {
