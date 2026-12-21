@@ -1,5 +1,7 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
 const { randomBytes } = require('node:crypto');
 const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
@@ -203,6 +205,54 @@ void describe('Help workflow with real HTTP, sessions, PostgreSQL and migrations
         if (storageDir) await rm(storageDir, { recursive: true, force: true });
       }
     }
+  });
+
+  void it('seeds one administrator and preserves credentials and other roles', async () => {
+    const script = join(__dirname, '../dist/scripts/create-admin.js');
+    const password = 'Test!9' + randomBytes(16).toString('hex');
+    const seed = (email, secret = password) =>
+      promisify(execFile)(process.execPath, [script], {
+        env: {
+          ...process.env,
+          DATABASE_URL: '',
+          DB_NAME: database,
+          ADMIN_EMAIL: email,
+          ADMIN_PASSWORD: secret,
+        },
+      });
+
+    const email = 'initial-admin@example.test';
+    await assert.rejects(seed(email, 'Weak123!'), {
+      code: 1,
+      stderr: /\[SEED\] Failed.*ADMIN_PASSWORD/,
+    });
+    const results = await Promise.all([
+      seed(email),
+      seed(' Initial-Admin@Example.TEST '),
+    ]);
+    const logs = results
+      .map(({ stdout, stderr }) => stdout + stderr)
+      .join('\n');
+    assert.match(logs, /\[SEED\] Administrator created/);
+    assert.match(logs, /\[SEED\] Administrator already exists/);
+    assert.ok(!logs.includes(password));
+
+    await seed(email, password + '2');
+    const login = await api(null, '/auth/login', 'POST', { email, password });
+    assert.equal(login.status, 200);
+    assert.equal(login.body.user.role, 'administrator');
+    const cookie = login.response.headers.get('set-cookie').split(';')[0];
+    const status = await api({ cookie }, '/admin/2fa');
+    assert.equal(status.status, 200);
+    assert.equal(status.body.verified, false);
+
+    const volunteer = { email: 'volunteer@example.test' };
+    await assert.rejects(seed(volunteer.email), {
+      code: 1,
+      stderr: /\[SEED\] Failed.*non-admin/,
+    });
+    const unchanged = await db.manager.findOneByOrFail(User, volunteer);
+    assert.equal(unchanged.role, 'volunteer');
   });
 
   void it('credits a gathering once after a signed monobank payment', async () => {
