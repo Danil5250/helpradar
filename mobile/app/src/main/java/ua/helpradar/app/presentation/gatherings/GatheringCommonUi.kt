@@ -303,7 +303,7 @@ private fun GatheringPhotoTile(
 }
 
 private fun String.toGatheringPhotoUrl(): String =
-    if (startsWith("http")) this else "http://10.0.2.2:3000$this"
+    if (startsWith("http")) this else "https://helpradar-abbbbf5bc2d0.herokuapp.com$this"
 
 @Composable
 fun GatheringJarLinkRow(

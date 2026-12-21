@@ -342,7 +342,7 @@ fun AnnouncementDetailsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 item.photos.forEach { photo ->
-                                    val fullPhotoUrl = if (photo.url.startsWith("http")) photo.url else "http://10.0.2.2:3000${photo.url}"
+                                    val fullPhotoUrl = if (photo.url.startsWith("http")) photo.url else "https://helpradar-abbbbf5bc2d0.herokuapp.com${photo.url}"
                                     SubcomposeAsyncImage(
                                         model = fullPhotoUrl,
                                         contentDescription = stringResource(R.string.details_announcement_photo_cd),

@@ -308,7 +308,7 @@ class GatheringRepository(
     }
 
     private fun normalizeImageUrl(url: String): String =
-        if (url.startsWith("http")) url else "http://10.0.2.2:3000$url"
+        if (url.startsWith("http")) url else "https://helpradar-abbbbf5bc2d0.herokuapp.com$url"
 
     private fun serverError(body: String?, @StringRes fallbackResId: Int, code: Int): Resource.Error =
         Resource.Error.fromUiText(
